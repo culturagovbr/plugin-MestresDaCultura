@@ -8,49 +8,37 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 
 /**
- * Aprovação do cadastro dos Mestres: selo do programa, dados públicos, aviso com o link do certificado e cópia
- * para a fase final.
+ * Aprovação do cadastro nas oportunidades do programa (Services\ProgramApproval), barra do certificado e cópia para a
+ * fase final.
  */
 final class Approval
 {
     static function register(Plugin $plugin): void
     {
-        self::applyProgramSeal($plugin);
+        self::applyTheApproval($plugin);
         self::allowFinalPhaseSync($plugin);
     }
 
-    // Selo do programa e dados públicos da busca: entram na aprovação da fase de cadastro e saem quando o cadastro
-    // deixa de estar aprovado.
-    private static function applyProgramSeal(Plugin $plugin): void
+    // A aprovação da fase de cadastro do programa entra e sai com o status da inscrição.
+    private static function applyTheApproval(Plugin $plugin): void
     {
         $app = App::i();
+        $approval = new Services\ProgramApproval($plugin->programOpportunities(), $plugin->programSeal());
 
-        $isRegistrationPhase = fn (Registration $registration): bool => $registration->opportunity->id === $plugin->fixedOpportunity()->get()?->id;
-
-        // Na aprovação da fase de cadastro, nesta ordem: o selo, os dados públicos e o aviso com o link do certificado.
-        $app->hook('entity(Registration).status(approved)', function () use ($plugin, $isRegistrationPhase) {
+        $app->hook('entity(Registration).status(approved)', function () use ($approval) {
             /** @var Registration $this */
-            if ($isRegistrationPhase($this)) {
-                $plugin->programSeal()->apply($this);
-                (new Services\MasterPublicData)->publish($this);
-                (new Services\Moderation)->notifyApproved($this, $plugin->programSeal()->relationOf($this)?->singleUrl);
-            }
+            $approval->approve($this);
         });
 
-        $app->hook('entity(Registration).status(<<draft|sent|invalid|notapproved|waitlist>>)', function () use ($plugin, $isRegistrationPhase) {
+        $app->hook('entity(Registration).status(<<draft|sent|invalid|notapproved|waitlist>>)', function () use ($approval) {
             /** @var Registration $this */
-            if ($isRegistrationPhase($this)) {
-                $plugin->programSeal()->remove($this);
-                (new Services\MasterPublicData)->clear($this->owner);
-            }
+            $approval->revoke($this);
         });
 
-        // O cadastro aprovado excluído leva o selo e os dados públicos.
-        $app->hook('entity(Registration).remove:before', function () use ($plugin, $isRegistrationPhase) {
+        $app->hook('entity(Registration).remove:before', function () use ($approval) {
             /** @var Registration $this */
-            if ($this->status === Registration::STATUS_APPROVED && $isRegistrationPhase($this)) {
-                $plugin->programSeal()->remove($this);
-                (new Services\MasterPublicData)->clear($this->owner);
+            if ($this->status === Registration::STATUS_APPROVED) {
+                $approval->revoke($this);
             }
         });
 
@@ -73,8 +61,8 @@ final class Approval
         });
     }
 
-    // Na oportunidade fixa, o job de cópia para a fase final roda sem controle de acesso, religado ao fim de qualquer
-    // execução do job.
+    // Nas oportunidades do programa, o job de cópia para a fase final roda sem controle de acesso, religado ao fim de
+    // qualquer execução do job.
     private static function allowFinalPhaseSync(Plugin $plugin): void
     {
         $app = App::i();
@@ -82,7 +70,7 @@ final class Approval
 
         $app->hook('job(' . \OpportunityPhases\Jobs\SyncPhaseRegistrations::SLUG . ').execute:before', function () use ($app, $plugin, &$disabled) {
             /** @var \MapasCulturais\Entities\Job $this */
-            if ($plugin->fixedOpportunity()->matches($this->opportunity)) {
+            if ($plugin->programOpportunities()->matches($this->opportunity)) {
                 $app->disableAccessControl();
                 $disabled = true;
             }
