@@ -44,6 +44,7 @@ class FestivityOpportunity extends FixedOpportunity
         $problem = match (true) {
             !$masters->isConfigured() || !$masters->get() => 'está configurada sem a oportunidade das mestras',
             $masters->matches($opportunity) => 'é a oportunidade das mestras ou uma fase dela',
+            $masters->get()->firstPhase?->id === $opportunity->id => 'tem a oportunidade das mestras como fase',
             (bool) $opportunity->parent => 'é uma fase; vale só a oportunidade raiz',
             $opportunity->subsite?->id !== FixedOpportunity::configuredSubsiteId() => 'está fora do subsite da oportunidade das mestras',
             default => null,
