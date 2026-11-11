@@ -10,9 +10,9 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 
 /**
- * Formulário do cadastro dos Mestres: Atuação e festejo no entity-field, validações do envio, leitura da ficha
- * (v1, fotos, PDF), seções, idade, caminho de navegação, uma inscrição por pessoa e links do agente sem mexer nos
- * vídeos.
+ * Formulário do cadastro no programa: Atuação e festejo no entity-field, validações do envio, leitura da ficha
+ * (v1, fotos, PDF), seções, idade, caminho de navegação, uma inscrição por pessoa nas mestras e links do agente sem
+ * mexer nos vídeos.
  */
 final class RegistrationForm
 {
@@ -42,7 +42,7 @@ final class RegistrationForm
 
         $app->hook('controller(opportunity).registerFieldType(agent-owner-field)', function ($field, &$config) use ($app, $plugin) {
             /** @var Opportunity $this */
-            if (($field->config['entityField'] ?? null) !== '@links' || !$plugin->fixedOpportunity()->matches($this)) {
+            if (($field->config['entityField'] ?? null) !== '@links' || !$plugin->programOpportunities()->matches($this)) {
                 return;
             }
 
@@ -155,8 +155,8 @@ final class RegistrationForm
                 }
             }
 
-            // Fotos e vídeos do agente em HTML (AgentMediaView), só na oportunidade do programa.
-            if (!$plugin->fixedOpportunity()->includes($this)) {
+            // Fotos e vídeos do agente em HTML (AgentMediaView), só nas oportunidades do programa.
+            if (!$plugin->programOpportunities()->includes($this)) {
                 return;
             }
 
