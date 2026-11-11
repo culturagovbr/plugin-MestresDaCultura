@@ -118,7 +118,7 @@ class PanelSummary
             'title' => self::titles($candidate)['management'],
             'shortcuts' => $shortcuts,
             'counts' => self::countsBySituation($opportunity->id),
-            'labels' => Moderation::situationLabels(),
+            'labels' => Moderation::situationLabels($candidate instanceof FestivityOpportunity),
         ];
     }
 }

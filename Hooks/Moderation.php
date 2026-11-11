@@ -249,7 +249,7 @@ final class Moderation
                 return;
             }
 
-            $moderation['festivity'] = $plugin->programOpportunities()->of($registration->opportunity) instanceof Services\FestivityOpportunity;
+            $moderation['festivity'] = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity);
             $this->import('mdc-moderation-notice');
             $json = htmlspecialchars(json_encode($moderation), ENT_QUOTES);
 

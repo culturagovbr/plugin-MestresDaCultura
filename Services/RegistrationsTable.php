@@ -5,8 +5,8 @@ namespace MDC\Services;
 use MapasCulturais\i;
 
 /**
- * Lista de cadastros do programa na gestão: a situação da moderação no lugar do resultado da avaliação, a última
- * atualização e sem as colunas que o programa não usa.
+ * Lista de cadastros das oportunidades do programa na gestão: a situação da moderação no lugar do resultado da
+ * avaliação, a última atualização e sem as colunas que o programa não usa.
  */
 class RegistrationsTable
 {
@@ -55,11 +55,11 @@ class RegistrationsTable
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Situação da moderação')];
     }
 
-    /** O nome da situação de uma linha da API da lista. */
-    static function label(array $row): string
+    /** O nome da situação de uma linha da API da lista, com o rótulo da oportunidade. */
+    static function label(array $row, bool $festivity = false): string
     {
         $situation = Moderation::situation((int) ($row['status'] ?? -1), $row['editableFields'] ?? null, $row['editSentTimestamp'] ?? null);
 
-        return $situation ? Moderation::situationLabels()[$situation] : '';
+        return $situation ? Moderation::situationLabels($festivity)[$situation] : '';
     }
 }

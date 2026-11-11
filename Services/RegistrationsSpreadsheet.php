@@ -11,8 +11,8 @@ use MapasCulturais\i;
 
 /**
  * Ajustes na planilha de inscrições do core (job `registrations-spreadsheets`): a atuação e o festejo saem como texto de
- * célula; na oportunidade do programa, também as fotos, os vídeos, os links e as caixas de marcar, a consulta pede o
- * status e os dados dos agentes, saem as colunas sem resposta e entra a idade depois da data de nascimento.
+ * célula; nas oportunidades do programa, também as fotos, os vídeos, os links e as caixas de marcar, a consulta pede
+ * o status e os dados dos agentes e saem as colunas sem resposta; nas mestras, a idade entra depois do nascimento.
  */
 class RegistrationsSpreadsheet
 {
@@ -31,7 +31,7 @@ class RegistrationsSpreadsheet
     /** @var array<string,array{MetadataDefinition, ?callable}> campo => [definição, leitura original] */
     private array $replaced = [];
 
-    function __construct(private FixedOpportunity $fixedOpportunity)
+    function __construct(private ProgramOpportunities $program = new ProgramOpportunities())
     {
     }
 
@@ -42,7 +42,7 @@ class RegistrationsSpreadsheet
      */
     function removeEmptyColumns(Opportunity $opportunity, array &$header): void
     {
-        if (!$this->fixedOpportunity->matches($opportunity)) {
+        if (!$this->program->matches($opportunity)) {
             return;
         }
 
@@ -63,7 +63,10 @@ class RegistrationsSpreadsheet
     {
         $this->birthColumn = null;
 
-        if (!$this->fixedOpportunity->matches($opportunity)) {
+        // A idade só na planilha das mestras.
+        $candidate = $this->program->of($opportunity);
+
+        if (!$candidate || $candidate instanceof FestivityOpportunity) {
             return;
         }
 
@@ -113,7 +116,7 @@ class RegistrationsSpreadsheet
     {
         $this->exporting = true;
 
-        if ($this->fixedOpportunity->matches($opportunity)) {
+        if ($this->program->matches($opportunity)) {
             $select = array_values(array_filter(array_map('trim', explode(',', $query['@select'] ?? ''))));
             $query['@select'] = implode(',', array_unique([...$select, ...self::ALWAYS_SELECTED]));
         }
@@ -168,7 +171,7 @@ class RegistrationsSpreadsheet
             return [FestivityField::class, 'toText'];
         }
 
-        if (!$this->fixedOpportunity->matches($phase)) {
+        if (!$this->program->matches($phase)) {
             return null;
         }
 

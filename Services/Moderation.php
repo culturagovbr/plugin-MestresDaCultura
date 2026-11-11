@@ -87,13 +87,13 @@ class Moderation
     /** Situações da moderação, na ordem do caminho do cadastro. */
     const SITUATIONS = ['draft', 'waiting', 'returned', 'resent', 'approved'];
 
-    /** @return array<string, string> o nome de cada situação, para a gestão */
-    static function situationLabels(): array
+    /** @return array<string, string> o nome de cada situação, na gestão das mestras ou dos festejos */
+    static function situationLabels(bool $festivity = false): array
     {
         return [
             'draft' => i::__('Rascunho'),
             'waiting' => i::__('Aguardando moderação'),
-            'returned' => i::__('Devolvido ao mestre'),
+            'returned' => $festivity ? i::__('Devolvido ao dono') : i::__('Devolvido ao mestre'),
             'resent' => i::__('Reenviado'),
             'approved' => i::__('Aprovado'),
         ];

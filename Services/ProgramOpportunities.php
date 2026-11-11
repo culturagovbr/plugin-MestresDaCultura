@@ -42,6 +42,12 @@ class ProgramOpportunities
         return null;
     }
 
+    // A oportunidade é a dos festejos ou uma fase dela.
+    function isFestivityOpportunity(?Opportunity $opportunity): bool
+    {
+        return $this->of($opportunity) instanceof FestivityOpportunity;
+    }
+
     function matches(?Opportunity $opportunity): bool
     {
         return $this->of($opportunity) !== null;

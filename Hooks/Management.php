@@ -23,11 +23,12 @@ final class Management
         self::showEvaluationSentDate($plugin);
     }
 
-    // A planilha de inscrições ganha a idade e a atuação e formata fotos, vídeos e seções (Services\RegistrationsSpreadsheet).
+    // A planilha ganha a idade (nas mestras) e a atuação e formata fotos, vídeos e seções
+    // (Services\RegistrationsSpreadsheet).
     private static function adjustRegistrationsSpreadsheet(Plugin $plugin): void
     {
         $app = App::i();
-        $spreadsheet = new Services\RegistrationsSpreadsheet($plugin->fixedOpportunity());
+        $spreadsheet = new Services\RegistrationsSpreadsheet($plugin->programOpportunities());
         $job = 'SpreadsheetJob(' . Services\RegistrationsSpreadsheet::JOB . ')';
 
         $app->hook("{$job}.getHeader:after", function ($job, &$header) use ($spreadsheet) {
@@ -50,11 +51,13 @@ final class Management
         });
     }
 
-    // Coluna da moderação e colunas do programa só na lista de inscrições do programa (Services\RegistrationsTable).
+    // Coluna da moderação e colunas do programa só na lista de inscrições das oportunidades do programa
+    // (Services\RegistrationsTable).
     private static function adjustTheRegistrationsList(Plugin $plugin): void
     {
         $app = App::i();
-        $isProgram = fn (?Opportunity $opportunity): bool => Plugin::isTheme() && $plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->matches($opportunity);
+        $program = $plugin->programOpportunities();
+        $isProgram = fn (?Opportunity $opportunity): bool => Plugin::isTheme() && $program->matches($opportunity);
 
         $app->hook('entity(Registration).propertiesMetadata', function (&$result) {
             if (Plugin::isTheme()) {
@@ -70,17 +73,21 @@ final class Management
         });
 
         // Cada linha da lista ganha a situação da moderação.
-        $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $isProgram) {
+        $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $program) {
             $request = $app->request;
 
             if (!$request || $request->controllerId !== 'opportunity' || $request->action !== 'findRegistrations') {
                 return;
             }
 
-            if ($isProgram($app->repo('Opportunity')->find((int) $request->get('@opportunity')))) {
+            $candidate = Plugin::isTheme() ? $program->of($app->repo('Opportunity')->find((int) $request->get('@opportunity'))) : null;
+
+            if ($candidate) {
+                $festivity = $candidate instanceof Services\FestivityOpportunity;
+
                 foreach ($result as &$row) {
                     if (is_array($row) && array_key_exists('status', $row)) {
-                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row);
+                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
                     }
                 }
                 unset($row);
@@ -95,16 +102,16 @@ final class Management
         }, 1000);
     }
 
-    // Data de envio da avaliação na lista de avaliações do programa (Services\EvaluationsTable).
+    // Data de envio da avaliação na lista de avaliações das oportunidades do programa (Services\EvaluationsTable).
     private static function showEvaluationSentDate(Plugin $plugin): void
     {
         $app = App::i();
-        $isProgramList = function () use ($app, $plugin): bool {
+        $program = $plugin->programOpportunities();
+        $isProgramList = function () use ($app, $program): bool {
             $request = $app->request;
 
             return Plugin::isTheme() && $request && $request->controllerId === 'opportunity' && $request->action === 'findEvaluations'
-                && $plugin->fixedOpportunity()->isConfigured()
-                && $plugin->fixedOpportunity()->matches($app->repo('Opportunity')->find((int) $request->get('@opportunity')));
+                && $program->matches($app->repo('Opportunity')->find((int) $request->get('@opportunity')));
         };
 
         $app->hook('ApiQuery(RegistrationEvaluation).params', function (&$params) use ($isProgramList) {
@@ -119,10 +126,10 @@ final class Management
             }
         });
 
-        $app->hook('component(opportunity-evaluations-table).additionalHeaders', function (&$headers) use ($app, $plugin) {
+        $app->hook('component(opportunity-evaluations-table).additionalHeaders', function (&$headers) use ($app, $program) {
             $phase = $app->view->controller->requestedEntity ?? null;
 
-            if (Plugin::isTheme() && $plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->matches($phase)) {
+            if (Plugin::isTheme() && $program->matches($phase)) {
                 Services\EvaluationsTable::adjust($headers, $app->view->controller->action === 'userEvaluations');
                 $app->view->jsObject['config']['mdcEvaluationsTable'] = ['opportunity' => $phase->id, 'visible' => [Services\EvaluationsTable::SLUG], 'tables' => Services\EvaluationsTable::TABLES, 'hidden' => Services\EvaluationsTable::UNUSED];
             }

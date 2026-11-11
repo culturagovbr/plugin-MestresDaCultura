@@ -65,13 +65,13 @@ class ProgramMails
     // O modelo da inscrição: o dos festejos na oportunidade dos festejos; senão, o das mestras recebido.
     function template(Registration $registration, string $masters): string
     {
-        return $this->isFestivity($registration) ? self::FESTIVITY_TEMPLATES[$masters] : $masters;
+        return $this->program->isFestivityOpportunity($registration->opportunity) ? self::FESTIVITY_TEMPLATES[$masters] : $masters;
     }
 
     /** O aviso do sino do tipo de e-mail (o modelo das mestras), com os `%s` na mesma ordem nas duas oportunidades. */
     function notice(Registration $registration, string $masters): string
     {
-        $festivity = $this->isFestivity($registration);
+        $festivity = $this->program->isFestivityOpportunity($registration->opportunity);
 
         return match ($masters) {
             Moderation::MAIL_RETURNED => $festivity
@@ -87,10 +87,5 @@ class ProgramMails
                 ? i::__('O cadastro do seu festejo no Calendário de Festejos Populares foi aprovado. <a href="%s">Veja o cadastro</a>.')
                 : i::__('Seu cadastro na Rede de Mestras e Mestres foi aprovado. <a href="%s">Veja o seu cadastro</a>.'),
         };
-    }
-
-    private function isFestivity(Registration $registration): bool
-    {
-        return $this->program->of($registration->opportunity) instanceof FestivityOpportunity;
     }
 }
