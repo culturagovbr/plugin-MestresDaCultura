@@ -1,0 +1,28 @@
+{{{_header}}}
+<table role="presentation" class="main">
+    <tr>
+        <td class="wrapper">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td>
+                        <p>Olá, <strong>{{userName}}</strong></p>
+                        <p>A equipe do Calendário de Festejos Populares analisou o cadastro do festejo <strong>{{registrationNumber}}</strong> e ele foi <strong>aprovado</strong>.</p>
+                        <p>O festejo agora está publicado no Calendário de Festejos Populares do Brasil.</p>
+                        {{#certificateLink}}
+                        <p>O certificado do festejo já está disponível: <a href="{{certificateLink}}">veja e imprima o certificado</a>.</p>
+                        {{/certificateLink}}
+                        <br>
+                        <a href="{{registrationLink}}">
+                            <div class="status-card status-{{statusNum}}">
+                                <h2 class="status-card--title">Veja o cadastro do festejo clicando aqui</h2>
+                            </div>
+                        </a>
+                        <br><br>
+                        <p>Até mais!</p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+{{{_footer}}}

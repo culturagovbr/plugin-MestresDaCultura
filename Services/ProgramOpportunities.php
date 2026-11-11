@@ -23,11 +23,11 @@ class ProgramOpportunities
         return [$this->masters, $this->festivities];
     }
 
-    // A oportunidade do programa de que esta é a raiz ou uma fase; null fora do programa.
+    // A oportunidade do programa de que esta é a raiz ou uma fase; null fora do programa. Não avisa no log sem chave.
     function of(?Opportunity $opportunity): ?FixedOpportunity
     {
         foreach ($this->all() as $candidate) {
-            if ($candidate->matches($opportunity)) {
+            if ($candidate->isConfigured() && $candidate->matches($opportunity)) {
                 return $candidate;
             }
         }
@@ -52,6 +52,8 @@ class ProgramOpportunities
      */
     function ids(): array
     {
-        return array_values(array_unique([...$this->masters->ids(), ...$this->festivities->ids()]));
+        $ids = array_map(fn ($candidate) => $candidate->isConfigured() ? $candidate->ids() : [], $this->all());
+
+        return array_values(array_unique(array_merge(...$ids)));
     }
 }

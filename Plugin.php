@@ -114,24 +114,18 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\Approval::register($this);
     }
 
-    // Troca o template de e-mail do core pelo da Rede nos cadastros do programa (ver Services\ProgramMails).
+    // Registra os modelos do programa e troca os e-mails de cadastro iniciado e enviado do core pelos da oportunidade
+    // da inscrição (ver Services\ProgramMails).
     private function sendTheNetworkMails(): void
     {
         $app = App::i();
-        $fixedOpportunity = $this->fixedOpportunity();
+        $program = $this->programOpportunities();
+        $mails = new Services\ProgramMails($program);
+        Services\ProgramMails::register();
 
-        $app->config['mailer.templates'][Services\ProgramMails::STARTED] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Seu cadastro foi iniciado'),
-            'template' => Services\ProgramMails::STARTED . '.html',
-        ];
-        $app->config['mailer.templates'][Services\ProgramMails::SENT] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Recebemos o seu cadastro'),
-            'template' => Services\ProgramMails::SENT . '.html',
-        ];
-
-        $app->hook('sendMailNotification.<<registrationStart:beforeEnqueue|registrationSend>>', function ($registration, &$template) use ($fixedOpportunity) {
-            if (isset(Services\ProgramMails::REPLACES[$template]) && $fixedOpportunity->isConfigured() && $fixedOpportunity->includes($registration)) {
-                $template = Services\ProgramMails::REPLACES[$template];
+        $app->hook('sendMailNotification.<<registrationStart:beforeEnqueue|registrationSend>>', function ($registration, &$template) use ($program, $mails) {
+            if (isset(Services\ProgramMails::REPLACES[$template]) && $program->includes($registration)) {
+                $template = $mails->template($registration, Services\ProgramMails::REPLACES[$template]);
             }
         });
     }

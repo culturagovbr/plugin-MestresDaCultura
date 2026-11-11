@@ -128,11 +128,6 @@ final class Moderation
     {
         $app = App::i();
 
-        $app->config['mailer.templates'][Services\Moderation::MAIL_RETURNED] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Seu cadastro está pendente'),
-            'template' => Services\Moderation::MAIL_RETURNED . '.html',
-        ];
-
         // Guarda a avaliação em envio antes da aplicação do resultado.
         $sending = null;
 
@@ -163,15 +158,6 @@ final class Moderation
     private static function reopenEvaluationOnResend(Plugin $plugin): void
     {
         $app = App::i();
-
-        $app->config['mailer.templates'][Services\Moderation::MAIL_RESENT] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Cadastro corrigido para nova análise'),
-            'template' => Services\Moderation::MAIL_RESENT . '.html',
-        ];
-        $app->config['mailer.templates'][Services\Moderation::MAIL_CORRECTION_RECEIVED] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Recebemos a sua correção'),
-            'template' => Services\Moderation::MAIL_CORRECTION_RECEIVED . '.html',
-        ];
 
         $app->hook('entity(Registration).sendEditableFields:after', function () use ($plugin) {
             /** @var Registration $this */

@@ -329,7 +329,8 @@ class Moderation
         $app = App::i();
         $link = $app->createUrl('registration', 'evaluation', [$registration->id]);
 
-        $message = $app->renderMailerTemplate(self::MAIL_RESENT, [
+        $mails = new ProgramMails();
+        $message = $app->renderMailerTemplate($mails->template($registration, self::MAIL_RESENT), [
             'siteName' => $app->siteName,
             'baseUrl' => $app->getBaseUrl(),
             'valuerName' => $valuer->profile->name,
@@ -345,51 +346,43 @@ class Moderation
 
         $notification = new Notification;
         $notification->user = $valuer;
-        $notification->message = sprintf(
-            i::__('O cadastro %s foi corrigido e reenviado pelo mestre. <a href="%s">Avalie de novo</a>.'),
-            $registration->number,
-            $link
-        );
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_RESENT), $registration->number, $link);
         $notification->save(true);
     }
 
-    /** Confirma ao mestre o reenvio da correção, por e-mail e no sino, uma vez por reenvio. */
+    /** Confirma ao dono o reenvio da correção, por e-mail e no sino, uma vez por reenvio. */
     function confirmResend(Registration $registration): void
     {
         $app = App::i();
 
+        $mails = new ProgramMails();
         $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => self::MAIL_CORRECTION_RECEIVED,
+            'template' => $mails->template($registration, self::MAIL_CORRECTION_RECEIVED),
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl],
         ]);
 
         $notification = new Notification;
         $notification->user = $registration->owner->user;
-        $notification->message = sprintf(
-            i::__('Recebemos a correção do seu cadastro, que volta para a moderação. <a href="%s">Acompanhe o seu cadastro</a>.'),
-            $registration->singleUrl
-        );
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_CORRECTION_RECEIVED), $registration->singleUrl);
         $notification->save(true);
     }
 
-    /** Avisa o mestre da aprovação, por e-mail com o certificado e no sino. */
+    /** Avisa o dono da aprovação, por e-mail com o certificado e no sino. */
     function notifyApproved(Registration $registration, ?string $certificateUrl = null): void
     {
         $app = App::i();
 
+        $mails = new ProgramMails();
         $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => self::MAIL_APPROVED,
+            'template' => $mails->template($registration, self::MAIL_APPROVED),
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl, 'certificateLink' => $certificateUrl],
         ]);
 
         $notification = new Notification;
         $notification->user = $registration->owner->user;
-        $notification->message = sprintf(
-            i::__('Seu cadastro na Rede de Mestras e Mestres foi aprovado. <a href="%s">Veja o seu cadastro</a>.'),
-            $registration->singleUrl
-        );
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_APPROVED), $registration->singleUrl);
 
         // Grava o aviso mesmo sem usuário logado (o job da autoaplicação, a linha de comando).
         $app->disableAccessControl();
@@ -406,18 +399,16 @@ class Moderation
     {
         $app = App::i();
 
+        $mails = new ProgramMails();
         $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => self::MAIL_RETURNED,
+            'template' => $mails->template($registration, self::MAIL_RETURNED),
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl, 'campos' => $refused],
         ]);
 
         $notification = new Notification;
         $notification->user = $registration->owner->user;
-        $notification->message = sprintf(
-            i::__('Seu cadastro está pendente: um ou mais dados não foram comprovados. <a href="%s">Veja o motivo e reenvie</a>.'),
-            $registration->singleUrl
-        );
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_RETURNED), $registration->singleUrl);
         $notification->save(true);
     }
 

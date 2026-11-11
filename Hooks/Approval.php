@@ -6,7 +6,6 @@ use MDC\Plugin;
 use MDC\Services;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
-use MapasCulturais\i;
 
 /**
  * Aprovação do cadastro dos Mestres: selo do programa, dados públicos, aviso com o link do certificado e cópia
@@ -17,7 +16,6 @@ final class Approval
     static function register(Plugin $plugin): void
     {
         self::applyProgramSeal($plugin);
-        self::notifyApproval($plugin);
         self::allowFinalPhaseSync($plugin);
     }
 
@@ -73,15 +71,6 @@ final class Approval
                 echo '<mdc-certificate-actions></mdc-certificate-actions>';
             }
         });
-    }
-
-    // Modelo do e-mail de aprovação, enviado em applyProgramSeal depois do selo.
-    private static function notifyApproval(Plugin $plugin): void
-    {
-        App::i()->config['mailer.templates'][Services\Moderation::MAIL_APPROVED] = [
-            'title' => i::__('[Rede de Mestras e Mestres] Seu cadastro foi aprovado'),
-            'template' => Services\Moderation::MAIL_APPROVED . '.html',
-        ];
     }
 
     // Na oportunidade fixa, o job de cópia para a fase final roda sem controle de acesso, religado ao fim de qualquer
