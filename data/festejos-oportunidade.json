@@ -1,0 +1,188 @@
+{
+  "exporterVersion": "1.0.0",
+  "entityType": "opportunity",
+  "exported": {
+    "infos": true,
+    "files": true,
+    "images": true,
+    "dates": true,
+    "vacancyLimits": true,
+    "workplan": true,
+    "statusLabels": true,
+    "appealPhases": true,
+    "monitoringPhases": true
+  },
+  "infos": {
+    "properties": {
+      "name": "Calendário de Festejos Populares",
+      "type": 8,
+      "shortDescription": "Cadastro dos festejos populares do Calendário de Festejos Populares do Brasil",
+      "longDescription": null,
+      "terms": {
+        "tag": [],
+        "area": [
+          "Gestão Cultural"
+        ]
+      },
+      "site": null,
+      "facebook": null,
+      "twitter": null,
+      "instagram": null,
+      "linkedin": null,
+      "vimeo": null,
+      "spotify": null,
+      "youtube": null,
+      "pinterest": null,
+      "tiktok": null
+    },
+    "metalists": []
+  },
+  "files": {
+    "downloads": [],
+    "rules": [],
+    "entities-spreadsheets": [],
+    "evalmaster": [],
+    "evalmaster-history": []
+  },
+  "images": {
+    "header": [],
+    "avatar": [],
+    "gallery": []
+  },
+  "vacancyLimits": {
+    "registrationLimit": null,
+    "registrationLimitPerOwner": null,
+    "totalResource": null,
+    "vacancies": null
+  },
+  "categories": [],
+  "ranges": [],
+  "proponentTypes": {
+    "registrationProponentTypes": [],
+    "useAgentRelationColetivo": "dontUse",
+    "proponentAgentRelation": {},
+    "proponentAgentRelationAvatar": {}
+  },
+  "workplan": {
+    "enableWorkplan": false
+  },
+  "phases": [
+    {
+      "isFirstPhase": true,
+      "isDataCollection": "1",
+      "statusLabels": {
+        "0": "Rascunho",
+        "1": "Em análise",
+        "10": "Aprovado"
+      },
+      "registrationFrom": "2026-11-11 00:00:00",
+      "registrationTo": "2111-01-01 00:00:00",
+      "publishTimestamp": null,
+      "autoPublish": false,
+      "form": {
+        "steps": {
+          "STEP(9m)": {
+            "name": "Apresentação do Festejo",
+            "displayOrder": 0,
+            "metadata": []
+          },
+          "STEP(9n)": {
+            "name": "Localização",
+            "displayOrder": 1,
+            "metadata": []
+          },
+          "STEP(9o)": {
+            "name": "Impacto Cultural, Social e Econômico",
+            "displayOrder": 2,
+            "metadata": []
+          },
+          "STEP(9p)": {
+            "name": "Sobre o Realizador",
+            "displayOrder": 3,
+            "metadata": []
+          },
+          "STEP(9q)": {
+            "name": "Marcadores Sociais",
+            "displayOrder": 4,
+            "metadata": []
+          },
+          "STEP(9r)": {
+            "name": "Apresentação e LGPD",
+            "displayOrder": 5,
+            "metadata": []
+          }
+        },
+        "fields": {
+          "FIELD(qh)": {
+            "step": "STEP(9m)",
+            "title": "Nome do festejo",
+            "description": "",
+            "maxSize": 200,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 1,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qi)": {
+            "step": "STEP(9m)",
+            "title": "Sobre o festejo",
+            "description": "",
+            "maxSize": 2000,
+            "required": true,
+            "fieldType": "textarea",
+            "displayOrder": 2,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          }
+        },
+        "attachments": []
+      },
+      "evaluationPhase": {
+        "name": "Moderação do festejo",
+        "type": "documentary",
+        "mdcOpportunity": {
+          "isContinuousFlow": true,
+          "hasEndDate": false
+        },
+        "infos": {
+          "general": ""
+        },
+        "publishEvaluationDetails": null,
+        "publishValuerNames": null,
+        "autoApplicationAllowed": true,
+        "avaliableEvaluationFields": {
+          "agentsSummary": "true",
+          ":FIELD(qh)": "true",
+          ":FIELD(qi)": "true"
+        },
+        "evaluationFrom": "2026-11-11 00:00:00",
+        "evaluationTo": "2111-01-01 00:00:00"
+      },
+      "appealPhase": null
+    },
+    {
+      "isLastPhase": true,
+      "isDataCollection": "0",
+      "name": "Publicação final do resultado",
+      "statusLabels": {
+        "0": "Rascunho",
+        "1": "Em análise",
+        "10": "Aprovado"
+      },
+      "registrationFrom": null,
+      "registrationTo": null,
+      "publishTimestamp": null,
+      "autoPublish": false,
+      "appealPhase": null
+    }
+  ]
+}

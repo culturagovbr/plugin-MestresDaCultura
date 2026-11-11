@@ -12,9 +12,20 @@ Pelo mesmo mecanismo, a resolução substitui todas as ocorrências do namespace
 
 ## Habilitar
 
-Adicione `MDC` à lista `plugins` da configuração e defina no ambiente `MDC_OPPORTUNITY_ID`, o id da oportunidade do programa, e `MDC_SEAL_ID`, o id do selo "Mestra e Mestre da Cultura", que o gestor cria com o texto do certificado (sem padrão: os ids mudam por ambiente). As chaves são lidas pelo plugin, e não pelo tema, porque os jobs rodam pela linha de comando como site principal. A oportunidade do programa precisa estar no subsite dos Mestres: é o subsite dela que diz para onde vão as páginas do programa abertas em outro site.
+Adicione `MDC` à lista `plugins` da configuração e defina no ambiente `MDC_OPPORTUNITY_ID`, o id da oportunidade das mestras, `MDC_FESTIVITY_OPPORTUNITY_ID`, o da oportunidade dos festejos (ver abaixo), e `MDC_SEAL_ID`, o id do selo "Mestra e Mestre da Cultura", que o gestor cria com o texto do certificado (sem padrão: os ids mudam por ambiente). As chaves são lidas pelo plugin, e não pelo tema, porque os jobs rodam pela linha de comando como site principal. A oportunidade do programa precisa estar no subsite dos Mestres: é o subsite dela que diz para onde vão as páginas do programa abertas em outro site.
 
 Na configuração do subsite dos Mestres, ligue "Filtrar oportunidades do subsite", "Filtrar projetos do subsite" e "Filtrar eventos do subsite" (`filter_subsite_opportunity`, `filter_subsite_project` e `filter_subsite_event`): sem isso, o saasSuperAdmin vê no subsite as oportunidades, os projetos e os eventos dos outros subsites. Agentes ficam sem filtro: mestres e moderadores podem ter se cadastrado por outro subsite.
+
+## Oportunidade dos festejos
+
+Criada do zero em cada ambiente, pela importação do arquivo `data/festejos-oportunidade.json`, que traz a marca do programa (a fase de moderação com autoaplicação, os campos que a comissão vê, o fluxo contínuo e o resultado publicado vêm dela):
+
+1. Entrar como saasSuperAdmin no subsite dos Mestres e importar o arquivo em "Importar oportunidade", como "Rascunho", com "Limites de vagas" desmarcado e vinculada ao mesmo projeto da oportunidade das mestras.
+2. Pôr o id criado em `MDC_FESTIVITY_OPPORTUNITY_ID` e reiniciar a aplicação. Até lá, a oportunidade não tem as travas do programa.
+3. Montar a comissão de moderação na fase "Moderação do festejo", à mão: as pessoas mudam por ambiente.
+4. Publicar a oportunidade: em rascunho, ela não recebe inscrições.
+
+A oportunidade dos festejos precisa ficar no mesmo subsite da das mestras; fora dele, ou como fase de outra oportunidade, o plugin a ignora e registra um aviso no log.
 
 ## Componentes
 
