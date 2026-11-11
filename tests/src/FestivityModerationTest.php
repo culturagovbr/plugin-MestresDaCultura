@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
 use MDC\Services\FestivityOpportunity;
+use MDC\Services\MasterPublicData;
 use MDC\Services\Moderation;
 use MDC\Services\ProgramMails;
 use MDC\Services\ProgramSeal;
@@ -17,8 +18,9 @@ use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
- * A moderação campo a campo na oportunidade dos festejos: devolução, reenvio conferido no servidor, aviso na ficha e
- * caminho de navegação; uma terceira oportunidade segue só com o core.
+ * A moderação campo a campo na oportunidade dos festejos: devolução, reenvio conferido no servidor, aviso na ficha,
+ * caminho de navegação, aprovação sem efeito de mestra e cópia para a fase final; uma terceira oportunidade segue só
+ * com o core.
  */
 class FestivityModerationTest extends TestCase
 {
@@ -27,6 +29,7 @@ class FestivityModerationTest extends TestCase
     use OpportunityBuilder;
     use ProgramOpportunity;
     use RequestFactory;
+    use RunsJobs;
     use UserDirector;
 
     protected function setUp(): void
@@ -164,5 +167,79 @@ class FestivityModerationTest extends TestCase
 
         $this->singlePageFor($registration->owner->user);
         $this->assertSame(404, $this->app->response->getStatusCode(), 'A ficha dela não abre no subsite');
+    }
+
+    // A dona com o selo de mestra e a UF publicada.
+    private function makeTheOwnerAnApprovedMaster(): void
+    {
+        $admin = $this->userDirector->createUser('admin');
+        $this->login($admin);
+        $seal = (new SealBuilder)->reset($admin->profile)->fillRequiredProperties()->save()->getInstance();
+        $this->app->config[ProgramSeal::CONFIG_KEY] = $seal->id;
+        (new ProgramSeal)->apply($this->registration());
+        $this->withoutAccessControl(function (Registration $registration) {
+            $registration->owner->{MasterPublicData::UF} = 'BA';
+            $registration->owner->save(true);
+        });
+    }
+
+    private function assertTheOwnerIsStillAnApprovedMaster(int $ownerId, string $when): void
+    {
+        $this->app->em->clear();
+        $owner = $this->app->repo('Agent')->find($ownerId);
+        $this->assertNotNull((new ProgramSeal)->relationOfAgent($owner), "{$when}: o selo de mestra fica");
+        $this->assertSame('BA', $owner->{MasterPublicData::UF}, "{$when}: os dados de mestra ficam");
+    }
+
+    private function withoutAccessControl(callable $change): void
+    {
+        $registration = $this->registration();
+        $this->app->disableAccessControl();
+
+        try {
+            $change($registration);
+        } finally {
+            $this->app->enableAccessControl();
+        }
+    }
+
+    function testTheFestivityApprovalLeavesTheMastersSealAndDataAlone()
+    {
+        $this->makeTheOwnerAnApprovedMaster();
+        $ownerId = $this->registration()->owner->id;
+
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+        $this->assertSame(Registration::STATUS_APPROVED, $this->registration()->status);
+        $this->assertTheOwnerIsStillAnApprovedMaster($ownerId, 'Aprovado o festejo');
+        $this->assertSame([], $this->jobs(SendMailNotification::SLUG, '%' . Moderation::MAIL_APPROVED . '%'), 'Sem e-mail de aprovação de mestra');
+
+        $this->withoutAccessControl(fn (Registration $registration) => $registration->setStatusToNotApproved());
+        $this->assertTheOwnerIsStillAnApprovedMaster($ownerId, 'Festejo tirado de aprovado');
+
+        $this->withoutAccessControl(fn (Registration $registration) => $registration->setStatusToApproved());
+        $this->withoutAccessControl(fn (Registration $registration) => $registration->delete(true));
+        $this->assertTheOwnerIsStillAnApprovedMaster($ownerId, 'Festejo aprovado excluído');
+    }
+
+    function testTheFestivityApprovalReachesTheFinalPhase()
+    {
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+        $this->runJobs();
+        $registration = $this->registration();
+
+        $copies = (int) $this->app->conn->fetchOne('SELECT count(*) FROM registration WHERE number = :number AND opportunity_id = :last', ['number' => $registration->number, 'last' => $registration->opportunity->lastPhase->id]);
+        $this->assertSame(1, $copies, 'A inscrição chega à fase final');
+    }
+
+    function testTheFestivitySyncRunsWithoutAccessControl()
+    {
+        $job = new \stdClass;
+        $job->opportunity = $this->app->repo('Opportunity')->find($this->app->config[FestivityOpportunity::CONFIG_KEY]);
+
+        $this->app->applyHookBoundTo($job, 'job(' . \OpportunityPhases\Jobs\SyncPhaseRegistrations::SLUG . ').execute:before');
+        $this->assertFalse($this->app->isAccessControlEnabled(), 'Nos festejos, a cópia roda sem o controle de acesso');
+
+        $this->app->applyHookBoundTo($this->app, 'app.executeJob:after');
+        $this->assertTrue($this->app->isAccessControlEnabled());
     }
 }
