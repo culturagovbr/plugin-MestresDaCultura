@@ -4,6 +4,7 @@ namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
 use MDC\Services\FestivityOpportunity;
+use MDC\Services\FestivityPublication;
 use MDC\Services\FixedOpportunity;
 use OpportunityExporter\Importer;
 use Tests\Abstract\TestCase;
@@ -92,5 +93,7 @@ class FestivityImportFileTest extends TestCase
         $fields = array_map(fn ($field) => $field->fieldName, $opportunity->registrationFieldConfigurations);
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
         $this->assertEqualsCanonicalizing(['agentsSummary', ...$fields], $visible, 'Nome e "Sobre", pelos campos importados, visíveis à comissão');
+        $keys = array_map(fn ($field) => ((array) $field->config)[FestivityPublication::EVENT_KEY] ?? null, $opportunity->registrationFieldConfigurations);
+        $this->assertEqualsCanonicalizing(['name', 'longDescription'], $keys, 'Nome e "Sobre" marcados com a chave do evento');
     }
 }

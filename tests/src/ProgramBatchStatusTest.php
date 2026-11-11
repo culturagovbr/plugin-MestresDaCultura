@@ -20,6 +20,7 @@ use Tests\Traits\UserDirector;
  */
 class ProgramBatchStatusTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
     use OutsideTheSubsite;
     use ProgramOpportunity;
@@ -35,6 +36,8 @@ class ProgramBatchStatusTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // O festejo aprovado sem o nome vai ao log.
+        $this->captureLog();
 
         $this->masters = $this->createProgramOpportunity();
         $this->festivities = $this->createFestivityOpportunity();

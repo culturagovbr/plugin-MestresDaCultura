@@ -24,6 +24,7 @@ use Tests\Traits\UserDirector;
  */
 class FestivityMastersOnlyTest extends TestCase
 {
+    use CapturesLog;
     use GalleryPhotos;
     use OpportunityBuilder;
     use ProgramOpportunity;
@@ -37,6 +38,8 @@ class FestivityMastersOnlyTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // O festejo aprovado sem o nome vai ao log.
+        $this->captureLog();
 
         $this->masters = $this->createProgramOpportunity();
         $this->festivities = $this->createFestivityOpportunity();

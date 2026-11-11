@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
+use MDC\Services\FestivityPublication;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Enums\EvaluationMethods;
@@ -23,12 +24,13 @@ trait ModeratedRegistration
     private string $document;
     private string $name;
 
-    private function createModeratedRegistration(): Opportunity
+    // Com `$eventFields`, o formulário ganha o nome do festejo e o "Sobre", marcados com a chave do evento.
+    private function createModeratedRegistration(bool $eventFields = false): Opportunity
     {
         $superAdmin = $this->userDirector->createUser('saasSuperAdmin');
         $this->login($superAdmin);
 
-        $valuer = $this->opportunityBuilder
+        $form = $this->opportunityBuilder
             ->reset(owner: $superAdmin->profile, owner_entity: $superAdmin->profile)
             ->fillRequiredProperties()
             ->save()
@@ -36,8 +38,14 @@ trait ModeratedRegistration
                 ->setRegistrationPeriod(new Open)
                 ->createStep('Dados')
                 ->createField('documento', 'text', title: 'Documento', required: true)
-                ->createField('nome', 'text', title: 'Nome artístico', required: true)
-                ->done()
+                ->createField('nome', 'text', title: 'Nome artístico', required: true);
+
+        if ($eventFields) {
+            $form->createField('festejo', 'text', title: 'Nome do festejo', config: [FestivityPublication::EVENT_KEY => 'name'])
+                ->createField('sobre', 'textarea', title: 'Sobre o festejo', config: [FestivityPublication::EVENT_KEY => 'longDescription']);
+        }
+
+        $valuer = $form->done()
             ->save()
             ->createSentRegistrations(number_of_registrations: 1)
             ->addEvaluationPhase(EvaluationMethods::documentary)
