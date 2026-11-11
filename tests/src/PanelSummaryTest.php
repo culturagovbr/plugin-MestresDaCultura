@@ -59,7 +59,7 @@ class PanelSummaryTest extends TestCase
         $this->app->em->clear();
         $this->login($this->app->repo('User')->find($user->id));
 
-        return (new PanelSummary(new FixedOpportunity))->for($this->app->user);
+        return (new PanelSummary())->for($this->app->user);
     }
 
     function testTheModeratorSeesWhatIsWithHer()
@@ -77,20 +77,22 @@ class PanelSummaryTest extends TestCase
         $evaluation->save(true);
         $this->app->enableAccessControl();
 
-        $moderation = $this->summaryFor($this->moderator)['moderation'];
+        [$moderation] = $this->summaryFor($this->moderator)['moderation'];
 
         $this->assertSame(['pending' => 1, 'started' => 1, 'completed' => 0, 'sent' => 0], array_intersect_key($moderation['counts'], array_flip(['pending', 'started', 'completed', 'sent'])));
         $phase = (new FixedOpportunity)->moderatedBy($this->moderator);
         $this->assertSame($this->app->createUrl('opportunity', 'userEvaluations', [$phase->id]), $moderation['url'], 'O link é o da lista dela, o mesmo do menu');
-        $this->assertNull($this->summaryFor($this->moderator)['management'], 'A moderadora não controla o programa');
+        $this->assertSame('Moderação de cadastros', $moderation['title']);
+        $this->assertSame([], $this->summaryFor($this->moderator)['management'], 'A moderadora não controla o programa');
     }
 
     function testWhoControlsTheProgramSeesTheManagement()
     {
         $this->createProgram();
 
-        $management = $this->summaryFor($this->userDirector->createUser('admin'))['management'];
+        [$management] = $this->summaryFor($this->userDirector->createUser('admin'))['management'];
 
+        $this->assertSame('Gestão do cadastro', $management['title']);
         $this->assertSame(['Cadastros', 'Moderações', 'Comissão'], array_column($management['shortcuts'], 'label'));
         $this->assertSame(2, $management['counts']['waiting'], 'Os dois enviados aguardam moderação');
     }
@@ -99,7 +101,7 @@ class PanelSummaryTest extends TestCase
     {
         $this->createProgram();
 
-        $this->assertSame(['moderation' => null, 'management' => null], $this->summaryFor($this->userDirector->createUser()));
+        $this->assertSame(['moderation' => [], 'management' => []], $this->summaryFor($this->userDirector->createUser()));
     }
 
     // A contagem segue a regra da lista de cadastros (Moderation::situation).

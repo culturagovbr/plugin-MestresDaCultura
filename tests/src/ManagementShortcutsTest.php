@@ -52,7 +52,7 @@ class ManagementShortcutsTest extends TestCase
 
         $this->assertSame('Gestão do cadastro', $group['label'] ?? null);
         $this->assertSame(
-            [['opportunity/registrations', [$this->fixed->id]], ['opportunity/allEvaluations', [$this->fixed->id]], ['panel/mdc-committee', []]],
+            [['opportunity/registrations', [$this->fixed->id]], ['opportunity/allEvaluations', [$this->fixed->id]], ['panel/mdc-committee', [$this->fixed->id]]],
             array_map(fn ($item) => [$item['route'], $item['params'] ?? []], $group['items'] ?? []),
             'Cadastros, Moderações e Comissão, nesta ordem'
         );
@@ -67,11 +67,11 @@ class ManagementShortcutsTest extends TestCase
     {
         $manager = $this->userDirector->createUser('admin');
 
-        [$status, $location] = $this->open($manager, 'panel', 'mdc-committee');
+        [$status, $location] = $this->open($manager, 'panel', 'mdc-committee', [$this->fixed->id]);
         $this->assertContains($status, [301, 302, 303, 307], 'O atalho da comissão redireciona');
         $this->assertSame($this->app->createUrl('opportunity', 'edit', [$this->fixed->id]) . '#config', $location, 'Para a aba de fases, onde fica a comissão');
 
-        [$status] = $this->open($this->userDirector->createUser(), 'panel', 'mdc-committee');
+        [$status] = $this->open($this->userDirector->createUser(), 'panel', 'mdc-committee', [$this->fixed->id]);
         $this->assertSame(404, $status, 'Quem não controla não é levado à gestão');
     }
 }
