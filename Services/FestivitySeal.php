@@ -8,8 +8,8 @@ use MapasCulturais\Entities\EventSealRelation;
 use MapasCulturais\Entities\Seal;
 
 /**
- * Selo dos festejos ("Festejo do Calendário de Festejos Populares do Brasil"): o festejo publicado leva o selo, que dá
- * a página de certificado do core; despublicado, perde. O id vem de MDC_FESTIVITY_SEAL_ID.
+ * Selo dos festejos ("Festejo do Calendário de Festejos Populares do Brasil"): o festejo publicado leva o selo e a
+ * página de certificado; despublicado, perde, salvo o ligado à inscrição. O id vem de MDC_FESTIVITY_SEAL_ID.
  */
 class FestivitySeal
 {
@@ -28,8 +28,8 @@ class FestivitySeal
     }
 
     /**
-     * Publicado e com as 6 etapas, com o selo; fora disso, sem. O certificado conta desde a primeira publicação
-     * (FestivityFields::FIRST_PUBLISHED) e é emitido em nome do dono do selo.
+     * Publicado com as 6 etapas, ou ligado à inscrição, tem o selo; o ligado o guarda fora do ar. O certificado conta
+     * desde a primeira publicação (FestivityFields::FIRST_PUBLISHED) e é emitido em nome do dono do selo.
      */
     function sync(Event $event): void
     {
@@ -46,8 +46,10 @@ class FestivitySeal
             return;
         }
 
-        // O selo só entra com as 6 etapas ou no evento montado pela aprovação; a retirada não depende delas.
-        if ($published && !FestivityPublication::isLinked($event) && FestivityForm::missing($event)) {
+        // O selo só entra com as 6 etapas ou no evento montado pela aprovação, que o guarda fora do ar.
+        $linked = FestivityPublication::isLinked($event);
+
+        if ($published ? !$linked && FestivityForm::missing($event) : $linked) {
             return;
         }
 
@@ -65,6 +67,24 @@ class FestivitySeal
             } else {
                 $event->removeSealRelation($seal);
             }
+        } finally {
+            $app->enableAccessControl();
+        }
+    }
+
+    function remove(Event $event): void
+    {
+        $seal = $this->get();
+
+        if (!$seal) {
+            return;
+        }
+
+        $app = App::i();
+        $app->disableAccessControl();
+
+        try {
+            $event->removeSealRelation($seal);
         } finally {
             $app->enableAccessControl();
         }

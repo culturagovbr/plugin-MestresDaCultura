@@ -9,8 +9,8 @@ use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\i;
 
 /**
- * O festejo aprovado vira evento publicado do mesmo dono, no subsite do programa. A versão aprovada fica na inscrição,
- * em metadado privado, e o evento é escrito a partir dela; inscrição e evento apontam um para o outro.
+ * O evento do festejo segue a inscrição: aprovada, publicado do mesmo dono no subsite do programa, escrito da versão
+ * aprovada guardada na inscrição; fora de aprovada, em rascunho; excluída, na lixeira. Os dois apontam um para o outro.
  */
 class FestivityPublication
 {
@@ -58,11 +58,17 @@ class FestivityPublication
         );
     }
 
+    // O evento que nasceu da aprovação de uma inscrição, ligado a ela ou não.
+    static function isFromRegistration(Event $event): bool
+    {
+        return $event->id && App::i()->conn->fetchOne('SELECT 1 FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::REGISTRATION]);
+    }
+
     /**
-     * Parecer mais novo que a versão guardada, ou falta de evento, escreve a versão aprovada e o evento a partir dela.
-     * Fecha os campos reabertos; erro vai ao log, e a aprovação segue.
+     * Põe o evento na situação da inscrição: aprovada, publicado (e fecha os campos reabertos); fora de aprovada, em
+     * rascunho; com `$removing`, na lixeira. Erro vai ao log, e a mudança da inscrição segue.
      */
-    function publish(Registration $registration): void
+    function sync(Registration $registration, bool $removing = false): void
     {
         $app = App::i();
         $id = $registration->id;
@@ -71,8 +77,14 @@ class FestivityPublication
         $app->disableAccessControl();
 
         try {
-            $this->attempt(fn () => $this->write($registration), 'o festejo da inscrição %d não foi publicado', $id);
-            $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id);
+            if ($removing) {
+                $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id);
+            } elseif ($registration->status === Registration::STATUS_APPROVED) {
+                $this->attempt(fn () => $this->write($registration), 'o festejo da inscrição %d não foi publicado', $id);
+                $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id);
+            } else {
+                $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id);
+            }
         } finally {
             $app->enableAccessControl();
             $this->attempt(fn () => $app->conn->executeQuery("SELECT pg_advisory_unlock({$lock})", ['id' => $id]), 'a trava da inscrição %d fica até o fim da conexão', $id);
@@ -97,7 +109,7 @@ class FestivityPublication
         $isNew = $previous === null || ($evaluatedAt !== null && $evaluatedAt > (string) ($previous['evaluatedAt'] ?? ''));
         $event = $stored['event'] ? $this->linkedEvent($stored['event'], $registration) : null;
 
-        if (!$isNew && $event) {
+        if (!$isNew && $event?->status === Event::STATUS_ENABLED) {
             return;
         }
 
@@ -113,7 +125,38 @@ class FestivityPublication
 
         $event ??= $this->createEvent($registration, $name);
         $this->writeEvent($event, $fields);
-        $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+
+        if ($isNew) {
+            $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        }
+    }
+
+    private function unpublish(Registration $registration): void
+    {
+        $event = $this->linkedEventOf($registration);
+
+        if ($event?->status === Event::STATUS_ENABLED) {
+            $event->status = Event::STATUS_DRAFT;
+            $event->save(true);
+        }
+    }
+
+    // O evento vai para a lixeira sem o selo.
+    private function trash(Registration $registration): void
+    {
+        $event = $this->linkedEventOf($registration);
+
+        if ($event) {
+            (new FestivitySeal)->remove($event);
+            $event->delete(true);
+        }
+    }
+
+    private function linkedEventOf(Registration $registration): ?Event
+    {
+        $id = $this->stored($registration->id)['event'];
+
+        return $id ? $this->linkedEvent($id, $registration) : null;
     }
 
     /** @return array{event: ?int, version: ?array} o vínculo e a versão gravados, lidos do banco */

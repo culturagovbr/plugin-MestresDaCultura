@@ -39,7 +39,7 @@ class FestivityProfile
             'territory' => (string) $event->{FestivityFields::TERRITORY},
             'place' => implode(', ', array_filter([$event->{FestivityFields::CITY}, $event->{FestivityFields::UF}])),
             'region' => (string) $event->{FestivityFields::REGION},
-            'certificateUrl' => $relation ? App::i()->createUrl('seal', 'sealRelation', [$relation->id]) : null,
+            'certificateUrl' => $relation && $event->status === Event::STATUS_ENABLED ? App::i()->createUrl('seal', 'sealRelation', [$relation->id]) : null,
             'inCalendarSince' => $since ? date('d/m/Y', strtotime($since)) : null,
             'masters' => $this->masters($event),
             'economy' => $this->economy((array) $event->{FestivityFields::ECONOMY}),

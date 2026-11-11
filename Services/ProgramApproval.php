@@ -23,7 +23,7 @@ class ProgramApproval
         $program = $this->registrationPhaseOf($registration);
 
         if ($program instanceof FestivityOpportunity) {
-            $this->publication->publish($registration);
+            $this->publication->sync($registration);
         } elseif ($program) {
             $this->seal->apply($registration);
             (new MasterPublicData)->publish($registration);
@@ -31,14 +31,28 @@ class ProgramApproval
         }
     }
 
-    // O cadastro deixou de estar aprovado ou foi excluído aprovado.
+    // O cadastro deixou de estar aprovado.
     function revoke(Registration $registration): void
     {
         $program = $this->registrationPhaseOf($registration);
 
-        if ($program && !$program instanceof FestivityOpportunity) {
+        if ($program instanceof FestivityOpportunity) {
+            $this->publication->sync($registration);
+        } elseif ($program) {
             $this->seal->remove($registration);
             (new MasterPublicData)->clear($registration->owner);
+        }
+    }
+
+    // O cadastro vai ser excluído: o festejo vai para a lixeira; a mestra aprovada perde o selo e os dados públicos.
+    function removing(Registration $registration): void
+    {
+        $program = $this->registrationPhaseOf($registration);
+
+        if ($program instanceof FestivityOpportunity) {
+            $this->publication->sync($registration, removing: true);
+        } elseif ($program && $registration->status === Registration::STATUS_APPROVED) {
+            $this->revoke($registration);
         }
     }
 

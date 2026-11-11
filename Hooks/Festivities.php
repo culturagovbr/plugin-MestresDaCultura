@@ -24,6 +24,18 @@ final class Festivities
         self::openTheFestivitySearch($plugin);
         self::showFestivityProfile($plugin);
         self::callTheEventAFestejo();
+        self::lockTheTrashedRegistrationEvent();
+    }
+
+    // Na lixeira, o evento que nasceu de uma inscrição só é restaurado, alterado ou apagado de vez pelo saasSuperAdmin.
+    private static function lockTheTrashedRegistrationEvent(): void
+    {
+        App::i()->hook('can(Event.<<undelete|modify|destroy>>)', function ($user, &$result) {
+            if ($result && $this->status === Event::STATUS_TRASH && !$user->is('saasSuperAdmin') && Plugin::isFestivity($this)
+                && Services\FestivityPublication::isFromRegistration($this)) {
+                $result = false;
+            }
+        });
     }
 
     // No subsite dos Mestres, os endereços do programa (SubsiteRedirect::PROGRAM_SHORTCUTS: festejo, meus festejos,

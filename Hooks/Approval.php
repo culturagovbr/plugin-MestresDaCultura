@@ -6,6 +6,7 @@ use MDC\Plugin;
 use MDC\Services;
 use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
+use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 
@@ -71,14 +72,21 @@ final class Approval
 
         $app->hook('entity(Registration).remove:before', function () use ($approval) {
             /** @var Registration $this */
-            if ($this->status === Registration::STATUS_APPROVED) {
-                $approval->revoke($this);
-            }
+            $approval->removing($this);
         });
 
         // Certificado de vínculo de selo inexistente responde "não encontrado".
         $app->hook('GET(seal.sealRelation):before', function () use ($app) {
             if (Plugin::isTheme() && !$app->repo('SealRelation')->find((int) ($this->data['id'] ?? 0))) {
+                $app->pass();
+            }
+        });
+
+        // O certificado do festejo fora do ar não abre, em qualquer domínio.
+        $app->hook('GET(seal.<<sealRelation|printSealRelation>>):before', function () use ($app, $plugin) {
+            $relation = $app->repo('SealRelation')->find((int) ($this->data['id'] ?? 0));
+
+            if ($relation?->owner instanceof Event && $plugin->festivitySeal()->isTheFestivitySeal($relation->seal) && $relation->owner->status !== Event::STATUS_ENABLED) {
                 $app->pass();
             }
         });
