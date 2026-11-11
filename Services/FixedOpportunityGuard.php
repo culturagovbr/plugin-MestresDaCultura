@@ -8,7 +8,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\UserInterface;
 
 /**
- * Só o saasSuperAdmin altera a estrutura da oportunidade do programa (ela, as fases e o formulário), e só ele a
+ * Só o saasSuperAdmin altera a estrutura das oportunidades do programa (elas, as fases e o formulário), e só ele as
  * arquiva, exclui ou duplica. A recusa é no servidor.
  */
 class FixedOpportunityGuard
@@ -20,13 +20,19 @@ class FixedOpportunityGuard
     /** Os campos do fluxo contínuo, que mudam as datas finais das fases. */
     private const FLOW = ['hasEndDate', 'isContinuousFlow'];
 
-    function __construct(private FixedOpportunity $fixedOpportunity)
+    function __construct(private ProgramOpportunities $program = new ProgramOpportunities())
     {
     }
 
     function locks(?Opportunity $opportunity, ?UserInterface $user): bool
     {
-        return $user && !$user->is('saasSuperAdmin') && $this->fixedOpportunity->isConfigured() && $this->fixedOpportunity->matches($opportunity);
+        return $user && !$user->is('saasSuperAdmin') && $this->program->matches($opportunity);
+    }
+
+    // A oportunidade é a raiz de uma das oportunidades do programa.
+    function isRoot(Opportunity $opportunity): bool
+    {
+        return $this->program->of($opportunity)?->get()?->id === $opportunity->id;
     }
 
     /**

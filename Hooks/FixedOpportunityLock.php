@@ -11,12 +11,12 @@ use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
 /**
- * Oportunidade do programa: nenhuma outra no subsite dos Mestres, estrutura alterada só pelo saasSuperAdmin e
+ * Oportunidades do programa: nenhuma outra no subsite dos Mestres, estrutura alterada só pelo saasSuperAdmin e
  * importação completa.
  */
 final class FixedOpportunityLock
 {
-    /** Chave que marca, no arquivo exportado, a oportunidade do programa (ver completeOpportunityImport). */
+    /** Chave que marca, no arquivo exportado, as oportunidades do programa (ver completeOpportunityImport). */
     private const IMPORT_MARK = 'mdcOpportunity';
 
     static function register(Plugin $plugin): void
@@ -88,12 +88,11 @@ final class FixedOpportunityLock
         });
     }
 
-    // A oportunidade do programa só é arquivada, excluída, despublicada ou clonada pelo saasSuperAdmin.
+    // As oportunidades do programa só são arquivadas, excluídas, despublicadas ou clonadas pelo saasSuperAdmin.
     private static function protectFixedOpportunity(Plugin $plugin): void
     {
         $app = App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
-        $guard = new Services\FixedOpportunityGuard($fixedOpportunity);
+        $guard = new Services\FixedOpportunityGuard($plugin->programOpportunities());
 
         $app->hook('entity(Opportunity).canUser(<<archive|remove|destroy|unpublish>>)', function ($user, &$result) use ($guard) {
             /** @var Opportunity $this */
@@ -109,17 +108,15 @@ final class FixedOpportunityLock
             }
         });
 
-        // A raiz do programa só sai do ar pelo saasSuperAdmin.
-        $app->hook('entity(Opportunity).setStatus(<<*>>)', function ($status) use ($app, $guard, $fixedOpportunity) {
+        // As raízes do programa só saem do ar pelo saasSuperAdmin.
+        $app->hook('entity(Opportunity).setStatus(<<*>>)', function ($status) use ($app, $guard) {
             /** @var Opportunity $this */
-            $isRoot = $this->id && $this->id === $fixedOpportunity->get()?->id;
-
-            if ($status <= 0 && $this->status > 0 && $isRoot && $app->isAccessControlEnabled() && $guard->locks($this, $app->user)) {
+            if ($status <= 0 && $this->status > 0 && $app->isAccessControlEnabled() && $guard->locks($this, $app->user) && $guard->isRoot($this)) {
                 throw new PermissionDenied($app->user, $this, 'unpublish');
             }
         });
 
-        // Com login, clonar, gerar modelo e tornar modelo público são recusados na oportunidade do programa.
+        // Com login, clonar, gerar modelo e tornar modelo público são recusados nas oportunidades do programa.
         $app->hook('ALL(opportunity.<<duplicate|generatemodel|generateopportunity|modelpublic>>):before', function () use ($app, $guard) {
             if (!$app->user->is('guest') && $guard->locks($this->requestedEntity, $app->user)) {
                 throw new PermissionDenied($app->user, $this->requestedEntity, $this->action);
@@ -134,14 +131,14 @@ final class FixedOpportunityLock
         });
     }
 
-    // Fases, datas e formulário da oportunidade do programa só mudam pelo saasSuperAdmin; na comissão, o gestor
+    // Fases, datas e formulário das oportunidades do programa só mudam pelo saasSuperAdmin; na comissão, o gestor
     // inclui e desabilita moderadores, sem excluir nem reabrir.
     private static function lockFixedOpportunityStructure(Plugin $plugin): void
     {
         $app = App::i();
-        $guard = new Services\FixedOpportunityGuard($plugin->fixedOpportunity());
+        $guard = new Services\FixedOpportunityGuard($plugin->programOpportunities());
 
-        // Fase nova (oportunidade filha ou configuração de avaliação) não é criada na oportunidade do programa.
+        // Fase nova (oportunidade filha ou configuração de avaliação) não é criada nas oportunidades do programa.
         $app->hook('entity(<<Opportunity|EvaluationMethodConfiguration>>).canUser(create)', function ($user, &$result) use ($guard) {
             $opportunity = $this instanceof Opportunity ? $this : $this->opportunity;
 
@@ -176,7 +173,7 @@ final class FixedOpportunityLock
             }
         });
 
-        // Reabrir avaliações pela oportunidade e importar campos são recusados na oportunidade do programa.
+        // Reabrir avaliações pela oportunidade e importar campos são recusados nas oportunidades do programa.
         $app->hook('POST(opportunity.<<importfields|reopenevaluations>>):before', function () use ($app, $guard) {
             $id = strtolower($this->action) === 'importfields' ? ($this->urlData['id'] ?? 0) : ($this->data['opportunityId'] ?? 0);
             $opportunity = $app->repo('Opportunity')->find((int) $id);
@@ -212,16 +209,16 @@ final class FixedOpportunityLock
         });
     }
 
-    // A importação da oportunidade do programa traz a autoaplicação de resultados, os campos que o avaliador vê e o
+    // A importação das oportunidades do programa traz a autoaplicação de resultados, os campos que o avaliador vê e o
     // fluxo contínuo, e publica o resultado; a comissão fica de fora.
     private static function completeOpportunityImport(Plugin $plugin): void
     {
         $app = App::i();
 
-        // A marca vai na exportação da fase de avaliação da oportunidade do programa.
+        // A marca vai na exportação da fase de avaliação das oportunidades do programa.
         $app->hook('evaluationMethod(<<*>>).export:after', function (&$result) use ($plugin) {
             /** @var \MapasCulturais\Entities\EvaluationMethodConfiguration $this */
-            if ($plugin->fixedOpportunity()->matches($this->opportunity)) {
+            if ($plugin->programOpportunities()->matches($this->opportunity)) {
                 $result[self::IMPORT_MARK] = [
                     'isContinuousFlow' => (bool) $this->opportunity->firstPhase->isContinuousFlow,
                     'hasEndDate' => (bool) $this->opportunity->firstPhase->hasEndDate,
