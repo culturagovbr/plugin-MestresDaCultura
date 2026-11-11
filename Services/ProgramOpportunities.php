@@ -73,6 +73,34 @@ class ProgramOpportunities
         return $configuration !== null && isset($this->moderations()[$configuration->id]);
     }
 
+    // O usuário logado controla alguma oportunidade do programa.
+    function controlsAny(): bool
+    {
+        foreach ($this->configured() as $candidate) {
+            if ($candidate->get()?->canUser('@control')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return int[] as oportunidades do programa que o usuário logado não controla, com as fases */
+    function uncontrolledIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->configured() as $candidate) {
+            $opportunity = $candidate->get();
+
+            if ($opportunity && !$opportunity->canUser('@control')) {
+                array_push($ids, ...$candidate->ids());
+            }
+        }
+
+        return $ids;
+    }
+
     /**
      * As duas oportunidades e as fases delas, em qualquer status.
      *

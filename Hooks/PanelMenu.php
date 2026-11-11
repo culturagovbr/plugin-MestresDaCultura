@@ -149,18 +149,18 @@ final class PanelMenu
         });
     }
 
-    // Quem não controla a oportunidade do programa vai da página dela para o painel; o gestor e o saasSuperAdmin
-    // veem a página.
+    // Quem não controla a oportunidade do programa pedida vai da página dela para o painel; quem a controla vê a
+    // página.
     private static function sendTheMasterToThePanel(Plugin $plugin): void
     {
         $app = App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
+        $program = $plugin->programOpportunities();
 
-        $app->hook('GET(opportunity.single):before', function () use ($app, $fixedOpportunity) {
+        $app->hook('GET(opportunity.single):before', function () use ($app, $program) {
             $opportunity = $this->requestedEntity;
 
             // Aberta em outro subsite, quem leva ao subsite dos Mestres é SubsiteIsolation::keepTheProgramOnItsSite.
-            if (Plugin::isTheme() && $fixedOpportunity->isConfigured() && $fixedOpportunity->matches($opportunity)
+            if (Plugin::isTheme() && $program->matches($opportunity)
                 && Services\SubsiteRedirect::isCurrent($opportunity->subsite) && !$opportunity->canUser('@control')) {
                 $app->redirect($app->createUrl('panel', 'index'));
             }

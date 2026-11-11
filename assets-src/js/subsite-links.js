@@ -2,6 +2,7 @@
 // edição do festejo leva ao formulário em etapas.
 (function () {
     const closed = $MAPAS.config.mdcClosedPages;
+    const opportunities = closed?.opportunities ?? [];
     const component = app.component('mc-link');
 
     if (!closed || typeof Entity === 'undefined') {
@@ -9,7 +10,8 @@
     }
 
     const isClosed = (entity) => !!entity && (closed.types.includes(entity.__objectType)
-        || (entity.__objectType === 'agent' && closed.agents.includes(entity.id)));
+        || (entity.__objectType === 'agent' && closed.agents.includes(entity.id))
+        || (entity.__objectType === 'opportunity' && opportunities.includes(entity.id)));
 
     const getUrl = Entity.prototype.getUrl;
     Entity.prototype.getUrl = function (action, params) {

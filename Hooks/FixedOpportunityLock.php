@@ -30,7 +30,6 @@ final class FixedOpportunityLock
     private static function blockOpportunityBrowsing(Plugin $plugin): void
     {
         $app = \MapasCulturais\App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
 
         // No subsite, só o saasSuperAdmin cria oportunidade nova.
         $app->hook('entity(Opportunity).canUser(create)', function ($user, &$result) {
@@ -47,32 +46,44 @@ final class FixedOpportunityLock
             }
         });
 
-        // No subsite, toda ação do controlador só abre a oportunidade do programa; o saasSuperAdmin abre as do subsite
-        // dos Mestres.
-        $app->hook('ALL(opportunity.<<*>>):before', function () use ($app, $fixedOpportunity) {
+        // No subsite, abrem as oportunidades do programa e as fases delas; o saasSuperAdmin abre as do subsite dos
+        // Mestres.
+        $isOpen = function (?Opportunity $opportunity) use ($app, $plugin): bool {
+            if ($app->user->is('saasSuperAdmin')) {
+                return !$opportunity || $opportunity->subsite?->id === $plugin->fixedOpportunity()->subsiteId();
+            }
+
+            return $plugin->programOpportunities()->matches($opportunity);
+        };
+
+        // A oportunidade vem no endereço ou, em ações como reabrir avaliações, em `opportunityId`.
+        $app->hook('ALL(opportunity.<<*>>):before', function () use ($app, $isOpen) {
+            $requested = $this->urlData['id'] ?? $this->data['opportunityId'] ?? null;
+
+            if (Plugin::isTheme() && $requested && (!is_scalar($requested) || !$isOpen($app->repo('Opportunity')->find((int) $requested)))) {
+                $app->pass();
+            }
+        });
+
+        // As ações de API do controlador conferem cada oportunidade pedida, em `@opportunity` e em `id`.
+        $app->hook('API(opportunity.<<*>>):before', function () use ($app, $isOpen) {
             if (!Plugin::isTheme()) {
                 return;
             }
 
-            $requested = $this->urlData['id'] ?? null;
+            foreach (['@opportunity', 'id'] as $key) {
+                $requested = $this->data[$key] ?? null;
 
-            if (!$requested) {
-                return;
-            }
-
-            $opportunity = $app->repo('Opportunity')->find((int) $requested);
-
-            if ($app->user->is('saasSuperAdmin')) {
-                if ($opportunity && $opportunity->subsite?->id !== $fixedOpportunity->subsiteId()) {
-                    $app->pass();
+                if ($requested === null) {
+                    continue;
                 }
 
-                return;
-            }
+                $id = is_scalar($requested) ? (int) $requested : 0;
+                $malformed = !is_scalar($requested) || ($key === '@opportunity' && !is_numeric($requested));
 
-            // Abrem a oportunidade do programa e todas as fases dela (FixedOpportunity::matches).
-            if (!$fixedOpportunity->matches($opportunity)) {
-                $app->pass();
+                if ($malformed || ($id > 0 && !$isOpen($app->repo('Opportunity')->find($id)))) {
+                    $app->pass();
+                }
             }
         });
     }

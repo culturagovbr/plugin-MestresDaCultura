@@ -59,23 +59,24 @@ final class SubsiteIsolation
             $app->pass();
         });
 
-        // As páginas que não abrem para quem vê: espaço, projeto, a oportunidade do programa para quem não a controla e o
-        // dono da página que não é mestra com o selo. Os nomes delas aparecem sem link (subsite-links.js).
+        // Páginas que não abrem para quem vê: espaço, projeto, oportunidade do programa que a pessoa não controla (todas,
+        // se não controla nenhuma) e dono sem o selo de mestra. Os nomes aparecem sem link (subsite-links.js).
         $app->hook('mapas.printJsObject:before', function () use ($isAllowed, $isOwnProfile, $isPublicMaster, $plugin) {
             if (!Plugin::isTheme()) {
                 return;
             }
 
             $types = array_keys(array_filter(['space' => 'spaces', 'project' => 'projects'], fn ($entity) => !$isAllowed($entity)));
-            $fixed = $plugin->fixedOpportunity();
-            if ($fixed->isConfigured() && !$fixed->get()?->canUser('@control')) {
+            $program = $plugin->programOpportunities();
+            $controlsAny = $program->controlsAny();
+            if (!$controlsAny && $plugin->fixedOpportunity()->isConfigured()) {
                 $types[] = 'opportunity';
             }
             $controller = $this->controller ?? null;
             $owner = $controller instanceof \MapasCulturais\Controllers\EntityController ? ($controller->requestedEntity->owner ?? null) : null;
             $agents = $owner instanceof Agent && !$isAllowed('agents') && !$isOwnProfile($owner->id) && !$isPublicMaster('single', $owner->id) ? [$owner->id] : [];
 
-            $this->jsObject['config']['mdcClosedPages'] = ['types' => $types, 'agents' => $agents];
+            $this->jsObject['config']['mdcClosedPages'] = ['types' => $types, 'agents' => $agents, 'opportunities' => $controlsAny ? $program->uncontrolledIds() : []];
         });
 
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
@@ -159,17 +160,18 @@ final class SubsiteIsolation
         });
     }
 
-    // Fora do subsite dos Mestres, a oportunidade do programa sai da busca e da home, e as páginas dela, das inscrições
-    // dela e do programa (mdc) vão para o subsite dos Mestres.
+    // Fora do subsite dos Mestres, as oportunidades do programa saem da busca e da home, e as páginas delas, das
+    // inscrições delas e do programa (mdc) vão para o subsite dos Mestres.
     private static function keepTheProgramOnItsSite(Plugin $plugin): void
     {
         $app = App::i();
         $fixedOpportunity = $plugin->fixedOpportunity();
+        $program = $plugin->programOpportunities();
         $elsewhere = fn (): bool => $fixedOpportunity->isConfigured()
             && ($fixed = $fixedOpportunity->get())
             && !Services\SubsiteRedirect::isCurrent($fixed->subsite);
 
-        $app->hook('ApiQuery(Opportunity).params', function (&$params) use ($app, $fixedOpportunity, $elsewhere) {
+        $app->hook('ApiQuery(Opportunity).params', function (&$params) use ($app, $program, $elsewhere) {
             /** @var ApiQuery $this */
             if ($this->parentQuery || !$app->request?->isAjax() || !$elsewhere()) {
                 return;
@@ -182,15 +184,15 @@ final class SubsiteIsolation
                 return;
             }
 
-            $hidden = API::NOT_IN($fixedOpportunity->ids());
+            $hidden = API::NOT_IN($program->ids());
             $params['id'] = isset($params['id']) ? API::AND($params['id'], $hidden) : $hidden;
         });
 
-        $app->hook('GET(<<opportunity|registration>>.<<*>>):before', function () use ($app, $fixedOpportunity, $elsewhere) {
+        $app->hook('GET(<<opportunity|registration>>.<<*>>):before', function () use ($app, $program, $fixedOpportunity, $elsewhere) {
             $entity = $this->requestedEntity;
             $opportunity = $entity instanceof Registration ? $entity->opportunity : $entity;
 
-            if (!$opportunity instanceof Opportunity || !$fixedOpportunity->matches($opportunity) || !$elsewhere()) {
+            if (!$opportunity instanceof Opportunity || !$program->matches($opportunity) || !$elsewhere()) {
                 return;
             }
 
