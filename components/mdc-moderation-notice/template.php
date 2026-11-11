@@ -13,17 +13,17 @@ $this->import('
 <div v-if="approved" class="mdc-moderation-notice">
     <mc-card class="mdc-moderation-notice__card">
         <template #title>
-            <h3>{{ text('seu cadastro') }}</h3>
-            <mc-status :status-name="text('status aprovado')"></mc-status>
+            <h3>{{ say('seu cadastro') }}</h3>
+            <mc-status :status-name="say('status aprovado')"></mc-status>
         </template>
 
         <template #content>
-            <p class="mdc-moderation-notice__approved">{{ text('aprovado texto') }}</p>
+            <p class="mdc-moderation-notice__approved">{{ say('aprovado texto') }}</p>
 
             <footer class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ text('certificado nota') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('certificado nota') }}</p>
                 <a class="button button--primary button--icon" :href="moderation.certificateUrl">
-                    <mc-icon name="print"></mc-icon> {{ text('ver certificado') }}
+                    <mc-icon name="print"></mc-icon> {{ say('ver certificado') }}
                 </a>
             </footer>
         </template>
@@ -33,15 +33,15 @@ $this->import('
 <div v-else-if="review" class="mdc-moderation-notice">
     <mc-card class="mdc-moderation-notice__card">
         <template #title>
-            <h3>{{ text('seu cadastro') }}</h3>
-            <mc-status :status-name="text('status em análise')"></mc-status>
+            <h3>{{ say('seu cadastro') }}</h3>
+            <mc-status :status-name="say('status em análise')"></mc-status>
         </template>
 
         <template #content>
-            <p class="mdc-moderation-notice__review">{{ text('em análise texto') }}</p>
+            <p class="mdc-moderation-notice__review">{{ say('em análise texto') }}</p>
 
             <footer class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ text('enquanto em análise') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('enquanto em análise') }}</p>
             </footer>
         </template>
     </mc-card>
@@ -50,13 +50,13 @@ $this->import('
 <div v-else class="mdc-moderation-notice mdc-moderation-notice--pending">
     <div class="mdc-moderation-notice__alert" role="status">
         <mc-icon name="exclamation"></mc-icon>
-        <p><strong>{{ text('aviso título') }}</strong> {{ text('aviso texto') }}</p>
+        <p><strong>{{ say('aviso título') }}</strong> {{ say('aviso texto') }}</p>
     </div>
 
     <mc-card class="mdc-moderation-notice__card">
         <template #title>
-            <h3>{{ text('seu cadastro') }}</h3>
-            <mc-status :status-name="text('pendente de moderação')"></mc-status>
+            <h3>{{ say('seu cadastro') }}</h3>
+            <mc-status :status-name="say('pendente de moderação')"></mc-status>
         </template>
 
         <template #content>
@@ -65,7 +65,7 @@ $this->import('
                     <mc-icon :name="field.result === 'invalid' ? 'mdc-not-proven' : 'circle-checked'"></mc-icon>
                     <div class="mdc-moderation-notice__field-body">
                         <p class="mdc-moderation-notice__field-title">
-                            {{ title(field) }} — {{ field.result === 'invalid' ? text('não comprovado') : text('aprovado') }}
+                            {{ title(field) }} — {{ field.result === 'invalid' ? say('não comprovado') : say('aprovado') }}
                         </p>
                         <p v-if="field.result === 'invalid' && field.section" class="mdc-moderation-notice__field-label">{{ field.label }}</p>
                         <p v-if="field.result === 'invalid' && field.obs" class="mdc-moderation-notice__field-obs">{{ field.obs }}</p>
@@ -74,9 +74,9 @@ $this->import('
             </ul>
 
             <footer class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ text('enquanto pendente') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('enquanto pendente') }}</p>
                 <a class="button button--primary button--icon" :href="moderation.editUrl">
-                    {{ text('corrigir') }} <mc-icon name="arrow-right"></mc-icon>
+                    {{ say('corrigir') }} <mc-icon name="arrow-right"></mc-icon>
                 </a>
             </footer>
         </template>

@@ -73,7 +73,7 @@ class Moderation
     }
 
     /**
-     * Os campos não ok, que voltam ao mestre.
+     * Os campos não ok, que voltam ao dono.
      *
      * @return array<array{name: string, label: string, obs: string}>
      */
@@ -126,7 +126,7 @@ class Moderation
     }
 
     /**
-     * O que o mestre vê enquanto o cadastro está pendente: o resultado de cada campo moderado, com o motivo, e o
+     * O que o dono vê enquanto o cadastro está pendente: o resultado de cada campo moderado, com o motivo, e o
      * caminho para corrigir, já na etapa do primeiro campo recusado. O nome de quem avaliou não vai.
      *
      * @return ?array{status: 'pending', fields: array<array{name: string, label: string, result: string, obs: string, section: string}>, editUrl: string}
@@ -264,7 +264,7 @@ class Moderation
         return $names;
     }
 
-    /** Devolve o cadastro ao mestre: reabre os campos recusados e os ligados a eles, e o avisa, com o motivo de cada um. */
+    /** Devolve o cadastro ao dono: reabre os campos recusados e os ligados a eles, e o avisa, com o motivo de cada um. */
     function returnToOwner(Registration $registration, RegistrationEvaluation $evaluation): void
     {
         $refused = self::refusedFields((array) $evaluation->evaluationData, $this->visibleFields($registration), $this->titles($registration));
@@ -281,7 +281,7 @@ class Moderation
             $registration->editableUntil = self::NO_DEADLINE;
             $registration->save(true);
 
-            // Reabre a correção já reenviada, para o mestre reenviar de novo.
+            // Reabre a correção já reenviada, para o dono reenviar de novo.
             if ($registration->editSentTimestamp) {
                 $registration->reopenEditableFields();
             }
@@ -293,7 +293,7 @@ class Moderation
     }
 
     /**
-     * O mestre reenviou a correção: as avaliações enviadas desta inscrição voltam a rascunho, com as marcações, e quem
+     * O dono reenviou a correção: as avaliações enviadas desta inscrição voltam a rascunho, com as marcações, e quem
      * avaliou é avisado; a de moderador desabilitado passa a outro.
      */
     function sendBackToValuers(Registration $registration): void
@@ -302,7 +302,7 @@ class Moderation
         $evaluations = $app->repo('RegistrationEvaluation')->findBy(['registration' => $registration, 'status' => RegistrationEvaluation::STATUS_SENT]);
         $queue = new ModerationQueue;
 
-        // Altera a avaliação sem checar a permissão do mestre que reenviou.
+        // Altera a avaliação sem checar a permissão do dono que reenviou.
         $app->disableAccessControl();
 
         try {

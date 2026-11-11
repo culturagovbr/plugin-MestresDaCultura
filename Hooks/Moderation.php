@@ -12,7 +12,7 @@ use MapasCulturais\i;
 
 /**
  * Moderação documental do cadastro: uma vaga por moderador, repasse do trabalho de quem foi desabilitado, um envio
- * por parecer, devolução do "não ok" à mestra, reenvio da correção e aviso para a dona.
+ * por parecer, devolução do "não ok" ao dono, reenvio da correção conferido e aviso para o dono.
  */
 final class Moderation
 {
@@ -24,6 +24,7 @@ final class Moderation
         self::returnRefusedRegistrations($plugin);
         self::reopenEvaluationOnResend($plugin);
         self::validateOnlyTheReopenedFields($plugin);
+        self::validateTheResend($plugin);
         self::showModerationToOwner($plugin);
     }
 
@@ -123,7 +124,7 @@ final class Moderation
         }, 1000);
     }
 
-    // O "não ok" da moderação devolve o cadastro ao mestre em vez de recusá-lo.
+    // Nas oportunidades do programa, o "não ok" da moderação devolve o cadastro ao dono em vez de recusá-lo.
     private static function returnRefusedRegistrations(Plugin $plugin): void
     {
         $app = App::i();
@@ -137,7 +138,7 @@ final class Moderation
 
         // Na autoaplicação, a avaliação documental recusada mantém o cadastro pendente.
         $app->hook('evaluationMethod(documentary).consolidatedAutoApplicationResult', function (&$result) use (&$sending, $plugin) {
-            if ($result === Registration::STATUS_INVALID && $sending && $plugin->fixedOpportunity()->includes($sending->registration)) {
+            if ($result === Registration::STATUS_INVALID && $sending && $plugin->programOpportunities()->includes($sending->registration)) {
                 $result = Registration::STATUS_SENT;
                 // Sem mudança de status, a inscrição não é copiada para a fase seguinte.
                 $sending->registration->skipSync = true;
@@ -148,20 +149,20 @@ final class Moderation
             /** @var \MapasCulturais\Entities\RegistrationEvaluation $this */
             $registration = $this->registration;
 
-            if ($plugin->fixedOpportunity()->includes($registration) && $registration->status === Registration::STATUS_SENT) {
+            if ($plugin->programOpportunities()->includes($registration) && $registration->status === Registration::STATUS_SENT) {
                 (new Services\Moderation)->returnToOwner($registration, $this);
             }
         });
     }
 
-    // No reenvio da correção, a avaliação volta a quem avaliou e o mestre recebe a confirmação.
+    // No reenvio da correção, a avaliação volta a quem avaliou e o dono recebe a confirmação.
     private static function reopenEvaluationOnResend(Plugin $plugin): void
     {
         $app = App::i();
 
         $app->hook('entity(Registration).sendEditableFields:after', function () use ($plugin) {
             /** @var Registration $this */
-            if ($plugin->fixedOpportunity()->includes($this)) {
+            if ($plugin->programOpportunities()->includes($this)) {
                 $moderation = new Services\Moderation;
                 $moderation->sendBackToValuers($this);
                 $moderation->confirmResend($this);
@@ -176,7 +177,7 @@ final class Moderation
 
         $onlyReopened = function (array &$errors) use ($plugin) {
             /** @var Registration $this */
-            if (!$plugin->fixedOpportunity()->isConfigured() || !$plugin->fixedOpportunity()->includes($this) || !Services\Moderation::isPending($this)) {
+            if (!$plugin->programOpportunities()->includes($this) || !Services\Moderation::isPending($this)) {
                 return;
             }
 
@@ -192,8 +193,22 @@ final class Moderation
         App::i()->hook('entity(Registration).<<validationErrors|sendValidationErrors>>', $onlyReopened, 100);
     }
 
-    // Resultado da moderação para o mestre no `tabs-alert`, acima das abas da inscrição: em análise, devolvido com o
-    // resultado de cada campo, ou aprovado com o certificado.
+    // Recusa no servidor o reenvio com erro nos campos reabertos, para quem pode reenviar.
+    private static function validateTheResend(Plugin $plugin): void
+    {
+        App::i()->hook('POST(registration.sendEditableFields):before', function () use ($plugin) {
+            /** @var \MapasCulturais\Controllers\Registration $this */
+            $registration = $this->requestedEntity;
+
+            if ($registration instanceof Registration && $plugin->programOpportunities()->includes($registration) && $registration->canUser('sendEditableFields')
+                && ($errors = $registration->getSendValidationErrors())) {
+                $this->errorJson($errors);
+            }
+        });
+    }
+
+    // Resultado da moderação para o dono no `tabs-alert`, acima das abas da inscrição: em análise, devolvido com o
+    // resultado de cada campo, ou aprovado com o certificado; no festejo, com o texto do festejo.
     private static function showModerationToOwner(Plugin $plugin): void
     {
         $app = App::i();
@@ -202,7 +217,7 @@ final class Moderation
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */
             $registration = $this->controller->requestedEntity;
 
-            if (!$registration instanceof Registration || !$plugin->fixedOpportunity()->includes($registration)) {
+            if (!$registration instanceof Registration || !$plugin->programOpportunities()->includes($registration)) {
                 return;
             }
 
@@ -223,7 +238,9 @@ final class Moderation
                 $moderation = ['status' => 'review'];
             }
 
-            if (!$moderation && $registration->status === Registration::STATUS_APPROVED && ($seal = $plugin->programSeal()->relationOf($registration))) {
+            // Aprovado com o certificado: só nas mestras.
+            if (!$moderation && $registration->status === Registration::STATUS_APPROVED && $plugin->fixedOpportunity()->includes($registration)
+                && ($seal = $plugin->programSeal()->relationOf($registration))) {
                 Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
                 $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
             }
@@ -232,6 +249,7 @@ final class Moderation
                 return;
             }
 
+            $moderation['festivity'] = $plugin->programOpportunities()->of($registration->opportunity) instanceof Services\FestivityOpportunity;
             $this->import('mdc-moderation-notice');
             $json = htmlspecialchars(json_encode($moderation), ENT_QUOTES);
 

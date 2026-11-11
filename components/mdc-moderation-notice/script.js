@@ -1,8 +1,11 @@
+// Os textos que têm versão própria no festejo.
+const FESTIVITY_TEXTS = ['seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente'];
+
 app.component('mdc-moderation-notice', {
     template: $TEMPLATES['mdc-moderation-notice'],
 
     props: {
-        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView) ou aprovado
+        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView) ou aprovado; `festivity` no festejo
         moderation: {
             type: Object,
             required: true,
@@ -31,6 +34,10 @@ app.component('mdc-moderation-notice', {
     },
 
     methods: {
+        say(key) {
+            return this.text(this.moderation.festivity && FESTIVITY_TEXTS.includes(key) ? `festejo ${key}` : key);
+        },
+
         title(field) {
             return field.section || field.label;
         },

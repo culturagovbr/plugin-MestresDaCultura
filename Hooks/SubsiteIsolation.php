@@ -104,14 +104,14 @@ final class SubsiteIsolation
         });
     }
 
-    // No subsite dos Mestres, a API de inscrições só traz as da oportunidade do programa, para todos
+    // No subsite dos Mestres, a API de inscrições só traz as das oportunidades do programa, para todos
     // (Services\RegistrationScope).
     private static function scopeRegistrationsToFixedOpportunity(Plugin $plugin): void
     {
         $app = App::i();
         $fixedOpportunity = $plugin->fixedOpportunity();
 
-        $app->hook('ApiQuery(Registration).params', function (&$params) use ($app, $fixedOpportunity) {
+        $app->hook('ApiQuery(Registration).params', function (&$params) use ($app, $plugin, $fixedOpportunity) {
             /** @var ApiQuery $this */
             if ($this->parentQuery || !Plugin::isTheme()) {
                 return;
@@ -122,7 +122,7 @@ final class SubsiteIsolation
                 return;
             }
 
-            $allowed = $fixedOpportunity->ids();
+            $allowed = $plugin->programOpportunities()->ids();
 
             if ($allowed) {
                 $params['opportunity'] = API::IN(Services\RegistrationScope::narrow($params['opportunity'] ?? null, $allowed));
@@ -135,8 +135,9 @@ final class SubsiteIsolation
     {
         $app = App::i();
         $fixedOpportunity = $plugin->fixedOpportunity();
+        $program = $plugin->programOpportunities();
 
-        $app->hook('GET(registration.<<*>>):before', function () use ($app, $fixedOpportunity) {
+        $app->hook('GET(registration.<<*>>):before', function () use ($app, $fixedOpportunity, $program) {
             /** @var \MapasCulturais\Controllers\Registration $this */
             if (!Plugin::isTheme() || !$fixedOpportunity->isConfigured()) {
                 return;
@@ -144,7 +145,7 @@ final class SubsiteIsolation
 
             $registration = $this->requestedEntity;
 
-            if (!$registration instanceof Registration || $fixedOpportunity->includes($registration)) {
+            if (!$registration instanceof Registration || $program->includes($registration)) {
                 return;
             }
 

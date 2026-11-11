@@ -18,4 +18,10 @@ return [
     'em análise texto' => i::__('Seu cadastro foi enviado e está com a equipe da Rede, que confere as informações e os documentos. Você recebe um aviso por e-mail quando houver um resultado: a aprovação ou um pedido de correção.'),
     'enquanto em análise' => i::__('Enquanto em análise, seu perfil público não fica visível para outras pessoas.'),
     'enquanto pendente' => i::__('Enquanto pendente, seu perfil público não fica visível para outras pessoas.'),
+    'festejo seu cadastro' => i::__('O cadastro do festejo'),
+    'festejo aviso título' => i::__('O cadastro do seu festejo está pendente de moderação.'),
+    'festejo aviso texto' => i::__('Um ou mais dados não foram comprovados e precisam de correção antes da publicação do festejo no Calendário. Veja abaixo o detalhe, corrija e reenvie.'),
+    'festejo em análise texto' => i::__('O cadastro do festejo foi enviado e está com a equipe do Calendário de Festejos Populares, que confere as informações e os documentos. Você recebe um aviso por e-mail quando houver um resultado: a aprovação ou um pedido de correção.'),
+    'festejo enquanto em análise' => i::__('Enquanto em análise, o festejo não aparece no Calendário.'),
+    'festejo enquanto pendente' => i::__('Enquanto pendente, o festejo não aparece no Calendário.'),
 ];

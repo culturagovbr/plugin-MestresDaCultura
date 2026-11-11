@@ -218,16 +218,16 @@ final class RegistrationForm
     private static function fixTheProgramBreadcrumbs(Plugin $plugin): void
     {
         $app = App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
+        $program = $plugin->programOpportunities();
 
-        $app->hook('mapas.printJsObject:before', function () use ($fixedOpportunity) {
+        $app->hook('mapas.printJsObject:before', function () use ($program) {
             $controller = $this->controller;
             $registration = $controller->requestedEntity ?? null;
             // Lê como lista a propriedade mágica do tema.
             $current = array_values((array) $this->breadcrumb);
 
             if (!Plugin::isTheme() || $controller->id !== 'registration' || !$registration instanceof Registration || !$current
-                || !$fixedOpportunity->isConfigured() || !$fixedOpportunity->includes($registration)) {
+                || !$program->includes($registration)) {
                 return;
             }
 
