@@ -5,7 +5,6 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\EvaluationMethodConfiguration;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\User;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -16,6 +15,7 @@ use Tests\Traits\UserDirector;
 // A mesma pessoa não entra duas vezes na comissão do programa, habilitada, desabilitada ou com o convite pendente.
 class CommitteeMembershipTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use UserDirector;
 
@@ -64,7 +64,7 @@ class CommitteeMembershipTest extends TestCase
     function testTheSamePersonIsNotIncludedTwiceInTheProgramCommittee()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $committee = $fixed->evaluationMethodConfiguration;
         $moderator = $this->userDirector->createUser();
 
@@ -87,7 +87,7 @@ class CommitteeMembershipTest extends TestCase
     {
         $fixed = $this->createOpportunity();
         $other = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $moderator = $this->userDirector->createUser();
 
         $this->assertTrue($this->include($other->evaluationMethodConfiguration, $moderator));

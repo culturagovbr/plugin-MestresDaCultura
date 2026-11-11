@@ -5,7 +5,6 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
 use MapasCulturais\Exceptions\PermissionDenied;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -18,6 +17,7 @@ use Tests\Traits\UserDirector;
 // antiga mudam o parecer enviado.
 class EvaluationSendTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use RequestFactory;
     use UserDirector;
@@ -53,7 +53,7 @@ class EvaluationSendTest extends TestCase
                     ->createConcludedEvaluation();
 
         $this->moderator = $valuer->getInstance()->agent->user;
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->opportunityBuilder->getInstance()->id;
+        $this->useAsProgram($this->opportunityBuilder->getInstance()->id);
         $this->evaluationId = $this->app->repo('RegistrationEvaluation')->findOneBy(['user' => $this->moderator])->id;
 
         // Conta os envios pelo `send:after`, de onde saem a devolução, o e-mail e a notificação.

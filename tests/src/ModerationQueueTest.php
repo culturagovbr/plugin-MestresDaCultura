@@ -7,7 +7,6 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
 use MDC\Jobs\ReleaseStaleDrafts;
-use MDC\Services\FixedOpportunity;
 use MDC\Services\Moderation;
 use MDC\Services\ModerationQueue;
 use Opportunities\Jobs\RedistributeCommitteeRegistrations;
@@ -22,6 +21,7 @@ use Tests\Traits\UserDirector;
 // desabilitado que recebe a correção reenviada e o que deixou o rascunho parado. As avaliações enviadas não mudam.
 class ModerationQueueTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use RunsJobs;
     use UserDirector;
@@ -61,7 +61,7 @@ class ModerationQueueTest extends TestCase
         $phase->redistributeCommitteeRegistrations();
 
         $fixed = $this->opportunityBuilder->getInstance();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $this->registrationIds = array_map('intval', $this->app->conn->fetchFirstColumn('SELECT id FROM registration WHERE opportunity_id = :id ORDER BY id', ['id' => $fixed->id]));
         $this->registrationId = $this->registrationIds[0];
     }
@@ -401,5 +401,42 @@ class ModerationQueueTest extends TestCase
 
         $this->idleFor($draft, 4);
         $this->assertFalse($this->exists($draft), 'Com 4 dias, passa dos 3 configurados');
+    }
+
+    // As opções da fila aparecem na fase de moderação do programa, e não na de outra oportunidade.
+    function testTheQueueOptionsShowOnTheModerationPhase()
+    {
+        $this->createProgram(['Ana']);
+        $admin = $this->app->repo('User')->find($this->superAdmin->id);
+        $this->login($admin);
+        $other = $this->opportunityBuilder
+            ->reset(owner: $admin->profile, owner_entity: $admin->profile)
+            ->fillRequiredProperties()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->done()
+            ->save()
+            ->addEvaluationPhase(EvaluationMethods::documentary)
+                ->setEvaluationPeriod(new ConcurrentEndingAfter)
+                ->save()
+                ->done()
+            ->refresh()
+            ->getInstance()
+            ->evaluationMethodConfiguration;
+        $configuration = $this->registration()->evaluationMethodConfiguration;
+
+        // A tela de edição da oportunidade.
+        $controller = $this->app->controller('opportunity');
+        $controller->action = 'edit';
+        $this->app->view->controller = $controller;
+
+        ob_start();
+        $this->app->applyHookBoundTo($this->app->view, 'component(opportunity-phase-config-evaluation).documentary-config:before');
+        $html = ob_get_clean();
+
+        $this->assertSame(1, preg_match('/v-if="\[([0-9,]*)\]\.includes\(Number\(phase\.id\)\)/', $html, $match));
+        $shown = array_map('intval', explode(',', $match[1]));
+        $this->assertContains($configuration->id, $shown);
+        $this->assertNotContains($other->id, $shown, 'Fora do programa, sem as opções');
     }
 }
