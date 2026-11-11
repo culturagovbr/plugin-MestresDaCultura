@@ -6,7 +6,6 @@ use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\MetaList;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
@@ -16,6 +15,7 @@ use Tests\Traits\UserDirector;
 // O campo de links do agente no cadastro do programa mexe só nos links: os vídeos ficam.
 class LinksKeepVideosTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use RegistrationDirector;
     use UserDirector;
@@ -83,7 +83,7 @@ class LinksKeepVideosTest extends TestCase
     function testSavingTheLinksKeepsTheVideosAndOnlyChangesTheLinks()
     {
         $opportunity = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $this->useAsProgram($opportunity->id);
         $registration = $this->registrationIn($opportunity);
         $agent = $registration->owner;
         $this->metalist($agent, 'videos', 'https://www.youtube.com/watch?v=historia', 'Minha história');
@@ -108,7 +108,7 @@ class LinksKeepVideosTest extends TestCase
     function testAVideoAddressInTheLinksBecomesOneVideoAndIsNotDuplicated()
     {
         $opportunity = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $this->useAsProgram($opportunity->id);
         $registration = $this->registrationIn($opportunity);
         $links = [['title' => 'Vídeo', 'value' => 'https://youtu.be/abc'], ['title' => 'Site', 'value' => 'https://site.org']];
 
