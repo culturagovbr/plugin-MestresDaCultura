@@ -10,8 +10,8 @@ $this->import('
 ');
 ?>
 <div class="mdc-panel-summary">
-    <section v-if="moderation" class="mdc-panel-summary__block">
-        <h2 class="mdc-panel-summary__title">{{ text('moderação') }}</h2>
+    <section v-for="moderation in summary.moderation" :key="moderation.id" class="mdc-panel-summary__block">
+        <h2 class="mdc-panel-summary__title">{{ moderation.title }}</h2>
 
         <mc-card>
             <template #content>
@@ -33,19 +33,19 @@ $this->import('
         </mc-card>
     </section>
 
-    <section v-if="management" class="mdc-panel-summary__block">
-        <h2 class="mdc-panel-summary__title">{{ text('gestão') }}</h2>
+    <section v-for="management in summary.management" :key="management.id" class="mdc-panel-summary__block">
+        <h2 class="mdc-panel-summary__title">{{ management.title }}</h2>
 
         <mc-card>
             <template #content>
-                <ul class="mdc-panel-summary__situations" :aria-label="text('cadastros por situação')">
-                    <li v-for="situation in situations" :key="situation.slug" :class="'mdc-panel-summary__situation--' + situation.slug">
+                <ul class="mdc-panel-summary__situations" :aria-label="text('cadastros por situação') + ': ' + management.title">
+                    <li v-for="situation in situationsOf(management)" :key="situation.slug" :class="'mdc-panel-summary__situation--' + situation.slug">
                         <strong class="mdc-panel-summary__number">{{ situation.count }}</strong>
                         <span>{{ situation.label }}</span>
                     </li>
                 </ul>
 
-                <nav class="mdc-panel-summary__shortcuts" :aria-label="text('gestão')">
+                <nav class="mdc-panel-summary__shortcuts" :aria-label="management.title">
                     <a v-for="shortcut in management.shortcuts" :key="shortcut.url" class="button button--primary-outline button--icon" :href="shortcut.url">
                         <mc-icon :name="shortcut.icon"></mc-icon> {{ shortcut.label }}
                     </a>

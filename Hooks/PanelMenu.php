@@ -25,7 +25,7 @@ final class PanelMenu
     static function register(Plugin $plugin): void
     {
         self::addManagementShortcuts($plugin);
-        self::addModerationShortcut($plugin);
+        self::addModerationShortcuts($plugin);
         self::closeOtherPanelScreens($plugin);
         self::showRoleBlocksInThePanel($plugin);
         self::sendTheMasterToThePanel($plugin);
@@ -48,60 +48,93 @@ final class PanelMenu
         });
     }
 
-    // Quem controla a oportunidade do programa ganha no menu do painel atalhos para os cadastros, as avaliações e a
-    // comissão.
+    // Quem controla uma oportunidade do programa ganha no menu do painel um grupo de atalhos dela: cadastros,
+    // avaliações e comissão.
     private static function addManagementShortcuts(Plugin $plugin): void
     {
         $app = App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
-        $controls = fn (): bool => $fixedOpportunity->isConfigured() && (bool) $fixedOpportunity->get()?->canUser('@control');
+        $program = $plugin->programOpportunities();
 
-        $app->hook('panel.nav', function (&$nav) use ($controls, $fixedOpportunity) {
-            if (!Plugin::isTheme() || !$controls()) {
+        $app->hook('panel.nav', function (&$nav) use ($program) {
+            if (!Plugin::isTheme()) {
                 return;
             }
 
-            $group = ['mdc-gestao' => ['label' => i::__('Gestão do cadastro'), 'column' => 'left', 'items' => Services\PanelSummary::shortcuts($fixedOpportunity->get())]];
+            $groups = [];
+
+            foreach ($program->controlled() as $candidate) {
+                $titles = Services\PanelSummary::titles($candidate);
+                $groups[$titles['managementGroup']] = ['label' => $titles['management'], 'column' => 'left', 'items' => Services\PanelSummary::shortcuts($candidate->get())];
+            }
+
+            if (!$groups) {
+                return;
+            }
+
             // Depois dos festejos, o último grupo do programa no menu do tema.
             $position = array_search('mdc-festejos', array_keys($nav), true);
-            $nav = $position === false ? $group + $nav : array_slice($nav, 0, $position + 1, true) + $group + $nav;
+            $nav = $position === false ? $groups + $nav : array_slice($nav, 0, $position + 1, true) + $groups + $nav;
         }, 1001);
 
-        // O atalho da comissão leva à aba de fases da edição.
-        $app->hook('GET(panel.mdc-committee)', function () use ($app, $controls, $fixedOpportunity) {
+        // O atalho da comissão leva à aba de fases da edição da oportunidade pedida; sem id, a primeira que a pessoa
+        // controla.
+        $app->hook('GET(panel.mdc-committee)', function () use ($app, $program) {
             /** @var \MapasCulturais\Controllers\Panel $this */
             $this->requireAuthentication();
 
-            if (!Plugin::isTheme() || !$controls()) {
+            $requested = (int) ($this->data['id'] ?? 0);
+            $controlled = array_map(fn ($candidate) => $candidate->get(), $program->controlled());
+            $opportunity = $requested
+                ? (current(array_filter($controlled, fn ($opportunity) => $opportunity->id === $requested)) ?: null)
+                : ($controlled[0] ?? null);
+
+            if (!Plugin::isTheme() || !$opportunity) {
                 $app->pass();
             }
 
-            $app->redirect($app->createUrl('opportunity', 'edit', [$fixedOpportunity->get()->id]) . '#config');
+            $app->redirect($app->createUrl('opportunity', 'edit', [$opportunity->id]) . '#config');
         });
     }
 
-    // No subsite dos Mestres, "Minhas avaliações" leva o moderador ativo à lista da moderação e some para os demais;
-    // o saasSuperAdmin mantém o menu do core.
-    private static function addModerationShortcut(Plugin $plugin): void
+    // No subsite dos Mestres, "Minhas avaliações" leva à moderação das mestras quem é moderador dela e some para os
+    // demais; a moderação dos festejos fica no grupo dos festejos; o saasSuperAdmin mantém o menu do core.
+    private static function addModerationShortcuts(Plugin $plugin): void
     {
         $app = App::i();
-        $fixedOpportunity = $plugin->fixedOpportunity();
+        $program = $plugin->programOpportunities();
 
-        $app->hook('panel.nav', function (&$nav) use ($app, $fixedOpportunity) {
+        $app->hook('panel.nav', function (&$nav) use ($app, $program) {
             if (!Plugin::isTheme() || $app->user->is('saasSuperAdmin')) {
                 return;
             }
 
-            $phase = $fixedOpportunity->isConfigured() ? $fixedOpportunity->moderatedBy($app->user) : null;
-            $moderation = $phase ? ['route' => 'opportunity/userEvaluations', 'params' => [$phase->id], 'icon' => 'opportunity', 'label' => i::__('Moderação de cadastros')] : null;
+            // O atalho de cada comissão, pelo grupo do tema em que entra.
+            $shortcuts = [];
+
+            foreach ($program->configured() as $candidate) {
+                if ($phase = $candidate->moderatedBy($app->user)) {
+                    $titles = Services\PanelSummary::titles($candidate);
+                    $shortcuts[$titles['moderationGroup']] = ['route' => 'opportunity/userEvaluations', 'params' => [$phase->id], 'icon' => 'opportunity', 'label' => $titles['moderation']];
+                }
+            }
+
+            // O das mestras no lugar de "Minhas avaliações", que sai para os demais.
+            $masters = $shortcuts['mdc-mestres'] ?? null;
+            unset($shortcuts['mdc-mestres']);
 
             foreach ($nav as &$group) {
                 if (isset($group['items'])) {
-                    $items = array_map(fn ($item) => ($item['route'] ?? '') === 'panel/evaluations' ? $moderation : $item, $group['items']);
+                    $items = array_map(fn ($item) => ($item['route'] ?? '') === 'panel/evaluations' ? $masters : $item, $group['items']);
                     $group['items'] = array_values(array_filter($items));
                 }
             }
             unset($group);
+
+            // O dos festejos no grupo deles; sem o grupo, ele é criado.
+            foreach ($shortcuts as $key => $shortcut) {
+                $nav[$key] ??= ['label' => i::__('Festejos Populares'), 'column' => 'left', 'items' => []];
+                $nav[$key]['items'][] = $shortcut;
+            }
         }, 1001);
     }
 
@@ -136,7 +169,7 @@ final class PanelMenu
         $app = App::i();
 
         $app->hook('template(panel.index.mdc-role-blocks):before', function () use ($app, $plugin) {
-            $summary = (new Services\PanelSummary($plugin->fixedOpportunity()))->for($app->user);
+            $summary = (new Services\PanelSummary($plugin->programOpportunities()))->for($app->user);
 
             if (!$summary['moderation'] && !$summary['management']) {
                 return;

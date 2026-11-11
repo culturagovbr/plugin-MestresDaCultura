@@ -24,10 +24,10 @@ class ProgramOpportunities
         return [$this->masters, $this->festivities];
     }
 
-    /** @return FixedOpportunity[] as que têm a chave configurada */
-    private function configured(): array
+    /** @return list<FixedOpportunity> as que têm a chave configurada */
+    function configured(): array
     {
-        return array_filter($this->all(), fn (FixedOpportunity $candidate) => $candidate->isConfigured());
+        return array_values(array_filter($this->all(), fn (FixedOpportunity $candidate) => $candidate->isConfigured()));
     }
 
     // A oportunidade do programa de que esta é a raiz ou uma fase; null fora do programa. Não avisa no log sem chave.
@@ -73,16 +73,16 @@ class ProgramOpportunities
         return $configuration !== null && isset($this->moderations()[$configuration->id]);
     }
 
+    /** @return list<FixedOpportunity> as oportunidades do programa que o usuário logado controla */
+    function controlled(): array
+    {
+        return array_values(array_filter($this->configured(), fn (FixedOpportunity $candidate) => (bool) $candidate->get()?->canUser('@control')));
+    }
+
     // O usuário logado controla alguma oportunidade do programa.
     function controlsAny(): bool
     {
-        foreach ($this->configured() as $candidate) {
-            if ($candidate->get()?->canUser('@control')) {
-                return true;
-            }
-        }
-
-        return false;
+        return (bool) $this->controlled();
     }
 
     /** @return int[] as oportunidades do programa que o usuário logado não controla, com as fases */
