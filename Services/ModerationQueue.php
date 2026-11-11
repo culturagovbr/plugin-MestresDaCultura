@@ -30,7 +30,7 @@ class ModerationQueue
 
     const STALE_DAYS_RANGE = [1, 180];
 
-    function __construct(private FixedOpportunity $fixedOpportunity = new FixedOpportunity)
+    function __construct(private ProgramOpportunities $program = new ProgramOpportunities())
     {
     }
 
@@ -100,13 +100,16 @@ class ModerationQueue
         $this->delete($drafts);
     }
 
-    /** O job diário: com rascunho parado na moderação, pede a redistribuição, que o libera antes (ver releasePhase). */
+    /**
+     * O job diário: com rascunho parado na moderação de cada oportunidade do programa, pede a redistribuição, que o
+     * libera antes (ver releasePhase).
+     */
     function releaseStaleDrafts(): void
     {
-        $configuration = $this->fixedOpportunity->isConfigured() ? $this->fixedOpportunity->get()?->evaluationMethodConfiguration : null;
-
-        if ($configuration?->{self::RELEASE_STALE} && $this->staleDrafts($configuration)) {
-            $this->redistribute($configuration);
+        foreach ($this->program->moderations() as $configuration) {
+            if ($configuration->{self::RELEASE_STALE} && $this->staleDrafts($configuration)) {
+                $this->redistribute($configuration);
+            }
         }
     }
 

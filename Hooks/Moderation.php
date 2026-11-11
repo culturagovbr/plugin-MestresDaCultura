@@ -36,7 +36,7 @@ final class Moderation
 
         $app->hook('entity(RegistrationEvaluation).save:before', function () use ($plugin, $guard) {
             /** @var \MapasCulturais\Entities\RegistrationEvaluation $this */
-            if ($this->id && $plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->includes($this->registration)) {
+            if ($this->id && $plugin->programOpportunities()->includes($this->registration)) {
                 $guard->check($this);
             }
         });
@@ -47,14 +47,14 @@ final class Moderation
             $registration = $this->requestedEntity;
             $user = (isset($this->postData['uid']) ? $app->repo('User')->find($this->postData['uid']) : null) ?? $app->user;
 
-            if ($registration && !$user->is('guest') && $plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->includes($registration) && Services\EvaluationSendGuard::isSentBy($registration->id, $user->id)) {
+            if ($registration && !$user->is('guest') && $plugin->programOpportunities()->includes($registration) && Services\EvaluationSendGuard::isSentBy($registration->id, $user->id)) {
                 $this->errorJson(Services\EvaluationSendGuard::message(), 403);
             }
         });
 
         $app->hook('entity(Opportunity).sendUserEvaluations:before', function ($user) use ($plugin, $guard) {
             /** @var \MapasCulturais\Entities\Opportunity $this */
-            if ($plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->matches($this)) {
+            if ($plugin->programOpportunities()->matches($this)) {
                 $guard->refreshBatch($this, $user);
             }
         });
@@ -74,8 +74,8 @@ final class Moderation
 
         $app->hook('entity(EvaluationMethodConfigurationAgentRelation).disable:after', function () use ($plugin) {
             /** @var \MapasCulturais\Entities\EvaluationMethodConfigurationAgentRelation $this */
-            if ($plugin->fixedOpportunity()->matches($this->owner->opportunity)) {
-                (new Services\ModerationQueue($plugin->fixedOpportunity()))->releaseFrom($this);
+            if ($plugin->programOpportunities()->matches($this->owner->opportunity)) {
+                (new Services\ModerationQueue($plugin->programOpportunities()))->releaseFrom($this);
             }
         });
 
@@ -83,20 +83,20 @@ final class Moderation
         $app->hook('job(' . \Opportunities\Jobs\RedistributeCommitteeRegistrations::SLUG . ').execute:before', function () use ($plugin) {
             /** @var \MapasCulturais\Entities\Job $this */
             $configuration = $this->evaluationMethodConfiguration ?? null;
-            $moderation = $plugin->fixedOpportunity()->isConfigured() ? $plugin->fixedOpportunity()->get()?->evaluationMethodConfiguration : null;
 
-            if ($configuration && $moderation && $configuration->id === $moderation->id) {
-                (new Services\ModerationQueue($plugin->fixedOpportunity()))->releasePhase($configuration);
+            if ($plugin->programOpportunities()->isModeration($configuration)) {
+                (new Services\ModerationQueue($plugin->programOpportunities()))->releasePhase($configuration);
             }
         });
 
-        // As opções da fila, logo depois das comissões, só na fase de moderação do programa com a distribuição automática.
+        // As opções da fila, logo depois das comissões, só nas fases de moderação do programa com a distribuição automática.
         $app->hook('component(opportunity-phase-config-evaluation).documentary-config:before', function () use ($plugin) {
-            $moderation = Plugin::isTheme() && $plugin->fixedOpportunity()->isConfigured() ? $plugin->fixedOpportunity()->get()?->evaluationMethodConfiguration : null;
+            $moderations = Plugin::isTheme() ? array_keys($plugin->programOpportunities()->moderations()) : [];
 
-            if ($moderation) {
+            if ($moderations) {
+                $ids = htmlspecialchars(json_encode($moderations), ENT_QUOTES);
                 $this->import('mdc-moderation-queue-config');
-                echo "<section v-if=\"phase.id == {$moderation->id} && phase.distributionConfiguration != 'deactivate'\" class=\"evaluation-section col-12\"><mdc-moderation-queue-config :entity=\"phase\"></mdc-moderation-queue-config></section>";
+                echo "<section v-if=\"{$ids}.includes(Number(phase.id)) && phase.distributionConfiguration != 'deactivate'\" class=\"evaluation-section col-12\"><mdc-moderation-queue-config :entity=\"phase\"></mdc-moderation-queue-config></section>";
             }
         });
     }
@@ -108,7 +108,7 @@ final class Moderation
 
         $app->hook('entity(EvaluationMethodConfigurationAgentRelation).validationErrors', function (&$errors) use ($plugin) {
             /** @var \MapasCulturais\Entities\EvaluationMethodConfigurationAgentRelation $this */
-            if ($this->isNew() && $plugin->fixedOpportunity()->isConfigured() && $plugin->fixedOpportunity()->matches($this->owner?->opportunity) && Services\CommitteeMembership::alreadyIn($this->owner, $this->group, $this->agent?->id)) {
+            if ($this->isNew() && $plugin->programOpportunities()->matches($this->owner?->opportunity) && Services\CommitteeMembership::alreadyIn($this->owner, $this->group, $this->agent?->id)) {
                 $errors['agent'] = [Services\CommitteeMembership::message()];
             }
         });

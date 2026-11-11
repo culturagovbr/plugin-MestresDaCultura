@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use MapasCulturais\Entities\EvaluationMethodConfiguration;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 
@@ -23,11 +24,17 @@ class ProgramOpportunities
         return [$this->masters, $this->festivities];
     }
 
+    /** @return FixedOpportunity[] as que têm a chave configurada */
+    private function configured(): array
+    {
+        return array_filter($this->all(), fn (FixedOpportunity $candidate) => $candidate->isConfigured());
+    }
+
     // A oportunidade do programa de que esta é a raiz ou uma fase; null fora do programa. Não avisa no log sem chave.
     function of(?Opportunity $opportunity): ?FixedOpportunity
     {
-        foreach ($this->all() as $candidate) {
-            if ($candidate->isConfigured() && $candidate->matches($opportunity)) {
+        foreach ($this->configured() as $candidate) {
+            if ($candidate->matches($opportunity)) {
                 return $candidate;
             }
         }
@@ -45,6 +52,27 @@ class ProgramOpportunities
         return $this->matches($registration->opportunity);
     }
 
+    /** @return array<int, EvaluationMethodConfiguration> a configuração da moderação de cada oportunidade, pelo id */
+    function moderations(): array
+    {
+        $moderations = [];
+
+        foreach ($this->configured() as $candidate) {
+            $configuration = $candidate->get()?->evaluationMethodConfiguration;
+
+            if ($configuration) {
+                $moderations[$configuration->id] = $configuration;
+            }
+        }
+
+        return $moderations;
+    }
+
+    function isModeration(?EvaluationMethodConfiguration $configuration): bool
+    {
+        return $configuration !== null && isset($this->moderations()[$configuration->id]);
+    }
+
     /**
      * As duas oportunidades e as fases delas, em qualquer status.
      *
@@ -52,7 +80,7 @@ class ProgramOpportunities
      */
     function ids(): array
     {
-        $ids = array_map(fn ($candidate) => $candidate->isConfigured() ? $candidate->ids() : [], $this->all());
+        $ids = array_map(fn (FixedOpportunity $candidate) => $candidate->ids(), $this->configured());
 
         return array_values(array_unique(array_merge(...$ids)));
     }
