@@ -17,7 +17,7 @@ trait ResolvesConfiguredEntity
     // O id da CONFIG_KEY de quem usa o trait, sem buscar a entidade nem registrar no log.
     function configuredId(): ?int
     {
-        return ((int) (App::i()->config[self::CONFIG_KEY] ?? 0)) ?: null;
+        return ((int) (App::i()->config[static::CONFIG_KEY] ?? 0)) ?: null;
     }
 
     /**

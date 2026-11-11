@@ -16,16 +16,16 @@ class FixedOpportunity
     /** Quantos níveis de pai a conferência sobe: raiz, fase e recurso, com folga. */
     private const MAX_DEPTH = 5;
 
+    /** Os avisos no log: sem a chave e com um id que não existe (`%d`). */
+    const MISSING_MESSAGE = 'MDC: a oportunidade fixa não está configurada. Defina MDC_OPPORTUNITY_ID no ambiente.';
+
+    const NOT_FOUND_MESSAGE = 'MDC: a oportunidade fixa %d não existe nesta instalação. Confira MDC_OPPORTUNITY_ID.';
+
     use ResolvesConfiguredEntity;
 
     function get(): ?Opportunity
     {
-        return $this->resolveConfigured(
-            self::CONFIG_KEY,
-            'Opportunity',
-            'MDC: a oportunidade fixa não está configurada. Defina MDC_OPPORTUNITY_ID no ambiente.',
-            'MDC: a oportunidade fixa %d não existe nesta instalação. Confira MDC_OPPORTUNITY_ID.'
-        );
+        return $this->resolveConfigured(static::CONFIG_KEY, 'Opportunity', static::MISSING_MESSAGE, static::NOT_FOUND_MESSAGE);
     }
 
     /**
@@ -36,7 +36,7 @@ class FixedOpportunity
     {
         static $subsites = [];
         $app = App::i();
-        $id = (int) ($app->config[self::CONFIG_KEY] ?? 0);
+        $id = (int) ($app->config[static::CONFIG_KEY] ?? 0);
 
         if (!$id) {
             return false;
@@ -57,7 +57,7 @@ class FixedOpportunity
     function subsiteId(): ?int
     {
         $app = App::i();
-        $id = (int) ($app->config[self::CONFIG_KEY] ?? 0);
+        $id = (int) ($app->config[static::CONFIG_KEY] ?? 0);
         $subsite = $id ? $app->conn->fetchOne('SELECT subsite_id FROM opportunity WHERE id = :id', ['id' => $id]) : false;
 
         if ($subsite === false) {
@@ -70,7 +70,7 @@ class FixedOpportunity
     // Confere só a chave de configuração, sem avisar no log.
     function isConfigured(): bool
     {
-        return (bool) (App::i()->config[self::CONFIG_KEY] ?? null);
+        return (bool) (App::i()->config[static::CONFIG_KEY] ?? null);
     }
 
     // A oportunidade fixa ou uma das fases dela, em qualquer nível, pelo pai gravado.
