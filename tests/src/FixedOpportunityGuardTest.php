@@ -5,7 +5,6 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\User;
 use MapasCulturais\Exceptions\PermissionDenied;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -16,6 +15,7 @@ use Tests\Traits\UserDirector;
 
 class FixedOpportunityGuardTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use RequestFactory;
     use UserDirector;
@@ -69,7 +69,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testRemovalIsRefusedOnTheFixedOpportunityAndItsPhasesToWhoIsNotSuperAdmin()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
 
         foreach ([$fixed, $this->phaseOf($fixed)] as $opportunity) {
@@ -83,7 +83,7 @@ class FixedOpportunityGuardTest extends TestCase
     {
         $fixed = $this->createOpportunity();
         $other = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
         $superAdmin = $this->userDirector->createUser('saasSuperAdmin');
 
@@ -97,7 +97,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testDuplicateAndModelAreRefusedOnTheFixedOpportunityToWhoIsNotSuperAdmin()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
 
         foreach (['duplicate', 'generatemodel', 'generateopportunity', 'modelpublic'] as $action) {
@@ -111,7 +111,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testAVisitorIsAskedToLogInBeforeDuplicating()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
 
         $this->logout();
         $this->app->reset();
@@ -124,7 +124,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testAPhaseStaysProtectedAfterItsParentIsUnset()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
         $phase = $this->phaseOf($fixed);
 
@@ -138,7 +138,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testTheEvaluationPhaseCannotBeRemovedByTheManager()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
 
         $this->assertFalse($fixed->evaluationMethodConfiguration->canUser('remove', $admin), 'O gestor não exclui a fase de moderação');
@@ -149,7 +149,7 @@ class FixedOpportunityGuardTest extends TestCase
     function testTakingTheFixedOpportunityOffIsRefusedToWhoIsNotSuperAdmin()
     {
         $fixed = $this->createOpportunity();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
         $admin = $this->userDirector->createUser('admin');
 
         $this->assertFalse($fixed->canUser('unpublish', $admin), 'O gestor não despublica a oportunidade do programa');

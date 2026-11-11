@@ -9,7 +9,6 @@ use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\RegistrationStep;
 use MapasCulturais\Entities\User;
 use MapasCulturais\Exceptions\PermissionDenied;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -22,6 +21,7 @@ use Tests\Traits\UserDirector;
 // segue incluindo e desabilitando moderadores, mas não exclui nem reabre.
 class FixedOpportunityStructureTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use OutsideTheSubsite;
     use RequestFactory;
@@ -61,7 +61,7 @@ class FixedOpportunityStructureTest extends TestCase
             ->save();
 
         $this->fixed = $this->opportunityBuilder->refresh()->getInstance();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->fixed->id;
+        $this->useAsProgram($this->fixed->id);
         $this->manager = $this->userDirector->createUser('admin');
     }
 
