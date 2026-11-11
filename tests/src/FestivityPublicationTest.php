@@ -9,7 +9,6 @@ use MDC\Services\FestivityFields;
 use MDC\Services\FestivityForm;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPublication;
-use Monolog\Handler\TestHandler;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -21,83 +20,17 @@ use Tests\Traits\UserDirector;
  */
 class FestivityPublicationTest extends TestCase
 {
-    use BuildsFestivities;
-    use CapturesLog;
-    use ModeratedRegistration;
+    use FestivityRegistration;
     use OpportunityBuilder;
-    use ProgramOpportunity;
     use ProgramSubsite;
     use RequestFactory;
     use RunsJobs;
     use UserDirector;
 
-    private const NAME = 'Samba de Roda de Santa Bárbara';
-    private const ABOUT = 'As sambadeiras do Recôncavo saem em louvor a Santa Bárbara.';
-
-    private TestHandler $log;
-    private int $masters;
-    private string $festivityName;
-    private string $about;
-
     protected function setUp(): void
     {
         parent::setUp();
-        $this->log = $this->captureLog();
-
-        $this->festivitySeal();
-        $this->masters = $this->createProgramOpportunity()->id;
-        $this->app->config[FestivityOpportunity::CONFIG_KEY] = $this->createModeratedRegistration(eventFields: true)->id;
-        $this->festivityName = $this->opportunityBuilder->getFieldName('festejo');
-        $this->about = $this->opportunityBuilder->getFieldName('sobre');
-        $this->fill($this->festivityName, self::NAME);
-        $this->fill($this->about, self::ABOUT);
-    }
-
-    private function approve(): void
-    {
-        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
-    }
-
-    private function meta(string $table, int $id, string $key): string|false
-    {
-        return $this->app->conn->fetchOne("SELECT value FROM {$table} WHERE object_id = ? AND key = ?", [$id, $key]);
-    }
-
-    private function event(): ?Event
-    {
-        $this->app->em->clear();
-        $id = $this->meta('registration_meta', $this->registrationId, FestivityPublication::EVENT);
-
-        return $id ? $this->app->repo('Event')->find((int) $id) : null;
-    }
-
-    private function approvedVersion(): ?array
-    {
-        $version = $this->meta('registration_meta', $this->registrationId, FestivityPublication::APPROVED);
-
-        return $version ? json_decode($version, true) : null;
-    }
-
-    private function sealRelationOf(Event $event): mixed
-    {
-        return $this->app->repo('EventSealRelation')->findOneBy(['seal' => $this->festivitySeal(), 'owner' => $event]);
-    }
-
-    private function linkedEvents(): int
-    {
-        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM event_meta WHERE key = ?', [FestivityPublication::REGISTRATION]);
-    }
-
-    private function approveWithoutEvaluation(): void
-    {
-        $registration = $this->registration();
-        $this->app->disableAccessControl();
-
-        try {
-            $registration->setStatusToApproved();
-        } finally {
-            $this->app->enableAccessControl();
-        }
+        $this->createFestivityRegistration();
     }
 
     function testTheApprovalPublishesTheFestivityFromTheApprovedVersion()
