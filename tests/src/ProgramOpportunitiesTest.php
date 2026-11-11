@@ -16,6 +16,7 @@ use Tests\Traits\UserDirector;
  */
 class ProgramOpportunitiesTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
     use ProgramOpportunity;
     use RegistrationDirector;
@@ -95,5 +96,18 @@ class ProgramOpportunitiesTest extends TestCase
         $this->assertTrue($program->matches($this->masters));
         $this->assertFalse($program->matches($this->festivities));
         $this->assertSame([], (new FestivityOpportunity)->ids());
+    }
+
+    function testWithoutAnyKeyNothingIsLogged()
+    {
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = null;
+        $this->app->config[FestivityOpportunity::CONFIG_KEY] = null;
+        $log = $this->captureLog();
+        $program = new ProgramOpportunities();
+
+        $this->assertNull($program->of($this->masters));
+        $this->assertSame([], $program->ids());
+        $this->assertFalse($program->includes($this->registrationDirector->createDraftRegistrations($this->other, 1)[0]));
+        $this->assertSame([], $log->getRecords(), 'Sem as chaves, o programa fica desligado sem escrever no log');
     }
 }
