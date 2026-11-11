@@ -4,12 +4,14 @@ namespace MDC\Hooks;
 
 use MDC\Plugin;
 use MDC\Services;
+use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\i;
 
 /**
- * Aprovação do cadastro nas oportunidades do programa (Services\ProgramApproval), barra do certificado e cópia para a
- * fase final.
+ * Aprovação do cadastro nas oportunidades do programa (Services\ProgramApproval), barra do certificado, cópia para a
+ * fase final e recusa do status em lote.
  */
 final class Approval
 {
@@ -17,6 +19,33 @@ final class Approval
     {
         self::applyTheApproval($plugin);
         self::allowFinalPhaseSync($plugin);
+        self::refuseTheBatchStatusRoute($plugin);
+    }
+
+    // Nas inscrições do programa, a rota de status em lote do core é recusada.
+    private static function refuseTheBatchStatusRoute(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $app->hook('POST(registration.setMultipleStatus):before', function () use ($app, $plugin) {
+            /** @var \MapasCulturais\Controllers\Registration $this */
+            $ids = array_values(array_unique(array_filter(array_map('intval', array_column((array) ($this->data['evaluations'] ?? []), 'reg_id')))));
+            $program = $ids ? $plugin->programOpportunities()->ids() : [];
+
+            if (!$program) {
+                return;
+            }
+
+            $inProgram = (int) $app->conn->fetchOne(
+                'SELECT count(*) FROM registration WHERE id IN (:ids) AND opportunity_id IN (:program)',
+                ['ids' => $ids, 'program' => $program],
+                ['ids' => ArrayParameterType::INTEGER, 'program' => ArrayParameterType::INTEGER]
+            );
+
+            if ($inProgram) {
+                $this->errorJson(i::__('Nas oportunidades do programa, o status muda pela aplicação dos resultados ou por inscrição.'), 403);
+            }
+        });
     }
 
     // A aprovação da fase de cadastro do programa entra e sai com o status da inscrição.
