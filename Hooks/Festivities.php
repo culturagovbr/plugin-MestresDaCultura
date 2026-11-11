@@ -226,7 +226,8 @@ final class Festivities
             }
         });
 
-        // O PATCH e o PUT do festejo também não mudam a situação; a data da primeira publicação nunca vem da requisição.
+        // O PATCH e o PUT do festejo também não mudam a situação; a data da primeira publicação e o vínculo com a
+        // inscrição nunca vêm da requisição.
         $app->hook('<<PATCH|PUT>>(event.single):data', function (&$data) {
             if (Plugin::isTheme()) {
                 self::dropStatus($data);
@@ -234,7 +235,7 @@ final class Festivities
         });
 
         $app->hook('<<PATCH|PUT>>(event.single):data, POST(event.index):data', function (&$data) {
-            unset($data[Services\FestivityFields::FIRST_PUBLISHED]);
+            unset($data[Services\FestivityFields::FIRST_PUBLISHED], $data[Services\FestivityPublication::REGISTRATION]);
         });
 
         // Local na agenda de um festejo não é excluído, em qualquer domínio e rota; o erro, só para quem pode remover,
@@ -347,7 +348,7 @@ final class Festivities
 
             $errors += Services\FestivityForm::invalid($this);
 
-            if ($publishing || $this->status > Event::STATUS_DRAFT) {
+            if (($publishing || $this->status > Event::STATUS_DRAFT) && !Services\FestivityPublication::isLinked($this)) {
                 $missing = Services\FestivityForm::missing($this);
                 $errors += $missing;
 

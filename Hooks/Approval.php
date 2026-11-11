@@ -64,6 +64,11 @@ final class Approval
             $approval->revoke($this);
         });
 
+        // A versão aprovada e o vínculo com o evento nunca vêm da requisição.
+        $app->hook('<<PATCH|PUT>>(registration.single):data, POST(registration.index):data', function (&$data) {
+            unset($data[Services\FestivityPublication::APPROVED], $data[Services\FestivityPublication::EVENT]);
+        });
+
         $app->hook('entity(Registration).remove:before', function () use ($approval) {
             /** @var Registration $this */
             if ($this->status === Registration::STATUS_APPROVED) {

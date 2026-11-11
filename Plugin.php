@@ -52,8 +52,12 @@ class Plugin extends \MapasCulturais\Plugin
         }
 
         // O festejo é um Evento do core (ver Services\FestivityFields).
-        foreach (Services\FestivityFields::definitions() as $key => $definition) {
+        foreach (Services\FestivityFields::definitions() + Services\FestivityPublication::eventMetadata() as $key => $definition) {
             $this->registerEventMetadata($key, $definition);
+        }
+
+        foreach (Services\FestivityPublication::registrationMetadata() as $key => $definition) {
+            $this->registerRegistrationMetadata($key, $definition);
         }
         $app->registerFileGroup('event', new FileGroup(Services\FestivityFields::LAW_FILE, ['^application/pdf$', '^image/(jpeg|png)$'], i::__('Envie a lei em PDF ou em imagem (JPG ou PNG).'), true));
     }

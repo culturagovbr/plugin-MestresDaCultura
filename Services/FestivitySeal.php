@@ -46,8 +46,8 @@ class FestivitySeal
             return;
         }
 
-        // O selo só entra com as 6 etapas; a retirada não depende delas.
-        if ($published && FestivityForm::missing($event)) {
+        // O selo só entra com as 6 etapas ou no evento montado pela aprovação; a retirada não depende delas.
+        if ($published && !FestivityPublication::isLinked($event) && FestivityForm::missing($event)) {
             return;
         }
 

@@ -122,7 +122,9 @@
             "fieldType": "text",
             "displayOrder": 1,
             "fieldOptions": [],
-            "config": [],
+            "config": {
+              "mdcEventKey": "name"
+            },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -137,7 +139,9 @@
             "fieldType": "textarea",
             "displayOrder": 2,
             "fieldOptions": [],
-            "config": [],
+            "config": {
+              "mdcEventKey": "longDescription"
+            },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],

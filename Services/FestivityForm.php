@@ -131,7 +131,7 @@ class FestivityForm
     {
         $app = App::i();
 
-        if ((int) $event->status !== Event::STATUS_ENABLED) {
+        if ((int) $event->status !== Event::STATUS_ENABLED || FestivityPublication::isLinked($event)) {
             return;
         }
 

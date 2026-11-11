@@ -5,21 +5,26 @@ namespace MDC\Services;
 use MapasCulturais\Entities\Registration;
 
 /**
- * A aprovação na fase de cadastro do programa: nas mestras, o selo, os dados públicos e o aviso com o certificado.
- * Nos festejos, nas outras fases e fora do programa, a aprovação não tem efeito aqui.
+ * A aprovação na fase de cadastro do programa: nas mestras, o selo, os dados públicos e o aviso com o certificado; nos
+ * festejos, o evento publicado. Nas outras fases e fora do programa, a aprovação não tem efeito aqui.
  */
 class ProgramApproval
 {
     function __construct(
         private ProgramOpportunities $program = new ProgramOpportunities(),
         private ProgramSeal $seal = new ProgramSeal(),
+        private FestivityPublication $publication = new FestivityPublication(),
     ) {
     }
 
-    // Nesta ordem: o selo, os dados públicos e o aviso com o link do certificado.
+    // Nas mestras, nesta ordem: o selo, os dados públicos e o aviso com o link do certificado.
     function approve(Registration $registration): void
     {
-        if ($this->isMastersRegistrationPhase($registration)) {
+        $program = $this->registrationPhaseOf($registration);
+
+        if ($program instanceof FestivityOpportunity) {
+            $this->publication->publish($registration);
+        } elseif ($program) {
             $this->seal->apply($registration);
             (new MasterPublicData)->publish($registration);
             (new Moderation)->notifyApproved($registration, $this->seal->relationOf($registration)?->singleUrl);
@@ -29,17 +34,19 @@ class ProgramApproval
     // O cadastro deixou de estar aprovado ou foi excluído aprovado.
     function revoke(Registration $registration): void
     {
-        if ($this->isMastersRegistrationPhase($registration)) {
+        $program = $this->registrationPhaseOf($registration);
+
+        if ($program && !$program instanceof FestivityOpportunity) {
             $this->seal->remove($registration);
             (new MasterPublicData)->clear($registration->owner);
         }
     }
 
-    // A inscrição está na fase de cadastro (a raiz) da oportunidade das mestras.
-    private function isMastersRegistrationPhase(Registration $registration): bool
+    // A oportunidade do programa cuja fase de cadastro (a raiz) recebeu a inscrição.
+    private function registrationPhaseOf(Registration $registration): ?FixedOpportunity
     {
         $program = $this->program->of($registration->opportunity);
 
-        return $program !== null && !$program instanceof FestivityOpportunity && $program->get()?->id === $registration->opportunity->id;
+        return $program?->get()?->id === $registration->opportunity->id ? $program : null;
     }
 }
