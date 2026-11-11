@@ -22,6 +22,10 @@ class Plugin extends \MapasCulturais\Plugin
 
     private ?Services\FixedOpportunity $fixedOpportunity = null;
 
+    private ?Services\FestivityOpportunity $festivityOpportunity = null;
+
+    private ?Services\ProgramOpportunities $programOpportunities = null;
+
     private ?Services\ProgramSeal $programSeal = null;
 
     private ?Services\FestivitySeal $festivitySeal = null;
@@ -30,8 +34,9 @@ class Plugin extends \MapasCulturais\Plugin
     {
         $app = App::i();
 
-        // Ids da oportunidade e dos selos, do ambiente e sem padrão; valem também nos jobs da linha de comando.
+        // Ids das oportunidades e dos selos, do ambiente e sem padrão; valem também nos jobs da linha de comando.
         $app->config[Services\FixedOpportunity::CONFIG_KEY] ??= env('MDC_OPPORTUNITY_ID');
+        $app->config[Services\FestivityOpportunity::CONFIG_KEY] ??= env('MDC_FESTIVITY_OPPORTUNITY_ID');
         $app->config[Services\ProgramSeal::CONFIG_KEY] ??= env('MDC_SEAL_ID');
         $app->config[Services\FestivitySeal::CONFIG_KEY] ??= env('MDC_FESTIVITY_SEAL_ID');
 
@@ -216,6 +221,17 @@ class Plugin extends \MapasCulturais\Plugin
     function fixedOpportunity(): Services\FixedOpportunity
     {
         return $this->fixedOpportunity ??= new Services\FixedOpportunity();
+    }
+
+    function festivityOpportunity(): Services\FestivityOpportunity
+    {
+        return $this->festivityOpportunity ??= new Services\FestivityOpportunity();
+    }
+
+    // A oportunidade das mestras e a dos festejos, com as fases de cada uma.
+    function programOpportunities(): Services\ProgramOpportunities
+    {
+        return $this->programOpportunities ??= new Services\ProgramOpportunities($this->fixedOpportunity(), $this->festivityOpportunity());
     }
 
     function programSeal(): Services\ProgramSeal
