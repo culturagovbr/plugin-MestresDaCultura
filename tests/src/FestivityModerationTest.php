@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\MDC;
+
+use MailNotification\JobTypes\SendMailNotification;
+use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\RegistrationEvaluation;
+use MapasCulturais\Entities\User;
+use MDC\Services\FestivityOpportunity;
+use MDC\Services\Moderation;
+use MDC\Services\ProgramMails;
+use MDC\Services\ProgramSeal;
+use Tests\Abstract\TestCase;
+use Tests\Builders\SealBuilder;
+use Tests\Traits\OpportunityBuilder;
+use Tests\Traits\RequestFactory;
+use Tests\Traits\UserDirector;
+
+/**
+ * A moderação campo a campo na oportunidade dos festejos: devolução, reenvio conferido no servidor, aviso na ficha e
+ * caminho de navegação; uma terceira oportunidade segue só com o core.
+ */
+class FestivityModerationTest extends TestCase
+{
+    use CapturesLog;
+    use ModeratedRegistration;
+    use OpportunityBuilder;
+    use ProgramOpportunity;
+    use RequestFactory;
+    use UserDirector;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->captureLog();
+
+        $this->createProgramOpportunity();
+        $this->app->config[FestivityOpportunity::CONFIG_KEY] = $this->createModeratedRegistration()->id;
+    }
+
+    private function noticesOf(User $user): int
+    {
+        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM notification WHERE user_id = :user', ['user' => $user->id]);
+    }
+
+    private function festivityMails(string $masters): array
+    {
+        return $this->jobs(SendMailNotification::SLUG, '%' . ProgramMails::FESTIVITY_TEMPLATES[$masters] . '%');
+    }
+
+    function testANotOkSendsTheFestivityBackWithItsDependents()
+    {
+        // O nome passa a depender do documento.
+        $this->app->conn->executeStatement('UPDATE registration_field_configuration SET conditional = true, conditional_field = :parent, conditional_value = :value WHERE id = :id', [
+            'parent' => $this->document,
+            'value' => 'sim',
+            'id' => (int) substr($this->name, strlen('field_')),
+        ]);
+
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $registration = $this->registration();
+
+        $this->assertSame(Registration::STATUS_SENT, $registration->status, 'Pendente, e não inválida');
+        $this->assertEqualsCanonicalizing([$this->document, $this->name], (array) $registration->editableFields, 'Reabrem o recusado e o que depende dele');
+        $this->assertTrue(Moderation::isPending($registration));
+        $this->assertCount(1, $this->festivityMails(Moderation::MAIL_RETURNED), 'O e-mail de pendência do festejo');
+        $this->assertSame(1, $this->noticesOf($registration->owner->user), 'E o aviso no sino do dono');
+    }
+
+    function testTheResendSendsTheEvaluationBackAndWarnsTheValuer()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $this->fill($this->document, '123');
+
+        $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
+        $this->assertSame(RegistrationEvaluation::STATUS_DRAFT, (int) $this->app->conn->fetchOne('SELECT status FROM registration_evaluation WHERE id = ?', [$this->evaluationId]), 'O parecer volta à moderadora');
+        $this->assertSame(1, $this->noticesOf($this->moderator), 'Quem avaliou é avisado');
+        $this->assertCount(1, $this->festivityMails(Moderation::MAIL_CORRECTION_RECEIVED), 'O dono recebe a confirmação');
+    }
+
+    function testAResendWithAnInvalidReopenedFieldIsRefused()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+
+        $this->assertSame(400, $this->resendAs($this->registration()->owner->user));
+        $this->assertArrayHasKey($this->document, json_decode((string) $this->app->response->getBody(), true)['data'] ?? []);
+        $this->assertNull($this->registration()->editSentTimestamp, 'A correção não foi enviada');
+    }
+
+    function testTheOwnerSeesTheFestivityNoticeWhilePendingAndUnderReview()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $owner = $this->registration()->owner->user;
+
+        $notice = $this->noticeFor($owner);
+        $this->assertSame('pending', $notice['status'] ?? null);
+        $this->assertTrue($notice['festivity'] ?? null, 'Com o texto do festejo');
+
+        $this->fill($this->document, '123');
+        $this->resendAs($owner);
+
+        $notice = $this->noticeFor($owner);
+        $this->assertSame('review', $notice['status'] ?? null);
+        $this->assertTrue($notice['festivity'] ?? null);
+    }
+
+    // O festejo aprovado fica sem aviso: o selo de mestra do dono não aparece na ficha do festejo.
+    function testAnApprovedFestivityDoesNotShowTheMastersApproval()
+    {
+        $admin = $this->userDirector->createUser('admin');
+        $this->login($admin);
+        $seal = (new SealBuilder)->reset($admin->profile)->fillRequiredProperties()->save()->getInstance();
+        $this->app->config[ProgramSeal::CONFIG_KEY] = $seal->id;
+        (new ProgramSeal)->apply($this->registration());
+
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+        $this->assertSame(Registration::STATUS_APPROVED, $this->registration()->status);
+
+        $body = $this->singlePageFor($this->registration()->owner->user);
+        $this->assertSame(200, $this->app->response->getStatusCode());
+        $this->assertFalse(str_contains($body, '<mdc-moderation-notice'), 'Sem o aviso de aprovação das mestras');
+    }
+
+    function testTheFestivityNoticeTextsHaveNoMastersText()
+    {
+        $component = dirname((new \ReflectionClass(Moderation::class))->getFileName(), 2) . '/components/mdc-moderation-notice';
+        $texts = require "{$component}/texts.php";
+        $festivity = array_filter($texts, fn ($key) => str_starts_with($key, 'festejo '), ARRAY_FILTER_USE_KEY);
+
+        // A lista de textos com versão de festejo, lida do componente.
+        $this->assertSame(1, preg_match('/const FESTIVITY_TEXTS = \[([^\]]*)\]/', file_get_contents("{$component}/script.js"), $match));
+        preg_match_all("/'([^']+)'/", $match[1], $keys);
+        $this->assertNotEmpty($keys[1]);
+
+        foreach ($keys[1] as $key) {
+            $this->assertArrayHasKey("festejo {$key}", $festivity, "O festejo tem o seu \"{$key}\"");
+        }
+
+        $this->assertStringContainsStringIgnoringCase('festejo', implode(' ', $festivity));
+
+        foreach ($festivity as $key => $text) {
+            $this->assertDoesNotMatchRegularExpression('/mestr|Rede|perfil/iu', $text, $key);
+        }
+    }
+
+    function testTheFestivityPathGoesThroughThePanel()
+    {
+        $body = $this->singlePageFor($this->registration()->owner->user);
+
+        $this->assertTrue(str_contains($body, '{"label":"Cadastro"}'), 'A ficha do festejo segue o caminho do programa');
+    }
+
+    function testAThirdOpportunityKeepsTheCoreModeration()
+    {
+        // A dos festejos passa a ser outra: a deste cadastro fica fora do programa.
+        $this->createFestivityOpportunity();
+
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $registration = $this->registration();
+
+        $this->assertSame(Registration::STATUS_INVALID, $registration->status, 'O core aplica o "não ok"');
+        $this->assertEmpty((array) $registration->editableFields, 'Nada reabre');
+        $this->assertSame([], $this->jobs(SendMailNotification::SLUG, '%_pendente%'), 'Sem e-mail de pendência do programa');
+
+        $this->singlePageFor($registration->owner->user);
+        $this->assertSame(404, $this->app->response->getStatusCode(), 'A ficha dela não abre no subsite');
+    }
+}
