@@ -5,8 +5,8 @@ namespace Tests\MDC;
 use Laminas\Diactoros\ServerRequest;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\RegistrationEvaluation;
+use MapasCulturais\Request;
 use MDC\Services\EvaluationsTable;
-use MDC\Services\FixedOpportunity;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -18,11 +18,12 @@ use Tests\Traits\UserDirector;
 // no subsite.
 class EvaluationsTableTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use UserDirector;
 
     /** A fase de avaliação, com um cadastro distribuído a um moderador e o parecer dele enviado em 20/10/2026 14:35. */
-    private function evaluationPhaseWithASentEvaluation(): Opportunity
+    private function evaluationPhaseWithASentEvaluation(bool $asProgram = true): Opportunity
     {
         $manager = $this->userDirector->createUser('saasSuperAdmin');
         $this->login($manager);
@@ -42,7 +43,9 @@ class EvaluationsTableTest extends TestCase
         $moderator = $phase->addValuer('Moderação', 'Moderadora')->getInstance();
         $phase->redistributeCommitteeRegistrations();
         $evaluationPhase = $phase->getInstance()->opportunity;
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->opportunityBuilder->getInstance()->id;
+        if ($asProgram) {
+            $this->useAsProgram($this->opportunityBuilder->getInstance()->id);
+        }
 
         $this->app->disableAccessControl();
         $evaluation = new RegistrationEvaluation;
@@ -101,8 +104,34 @@ class EvaluationsTableTest extends TestCase
         // Na lista do próprio moderador, saem as colunas sobre o moderador.
         $own = $headers();
         EvaluationsTable::adjust($own, true);
-        $this->assertSame(['Número do cadastro', 'Resultado da sua moderação', 'Data de envio', 'Ações'], array_column($own, 'text'), 'A lista do próprio moderador, com o vocabulário da moderação (D5)');
-        $this->assertSame('inscrição', $all[0]['text'], 'O gestor segue com o termo do core (D5)');
+        $this->assertSame(['Número do cadastro', 'Resultado da sua moderação', 'Data de envio', 'Ações'], array_column($own, 'text'), 'A lista do próprio moderador, com o vocabulário da moderação');
+        $this->assertSame('inscrição', $all[0]['text'], 'O gestor segue com o termo do core');
+    }
+
+    // A lista de avaliações da oportunidade em teste recebe as colunas do programa e a configuração da tela.
+    function testTheListOfTheProgramGetsTheProgramColumns()
+    {
+        $phase = $this->evaluationPhaseWithASentEvaluation();
+        $other = $this->evaluationPhaseWithASentEvaluation(asProgram: false);
+
+        $headersOf = function (Opportunity $phase): array {
+            $this->app->request = new Request(new ServerRequest(method: 'GET', uri: '/'), 'opportunity', 'allEvaluations', ['id' => $phase->id]);
+            $controller = $this->app->controller('opportunity');
+            $controller->action = 'allEvaluations';
+            $controller->setRequestData(['id' => $phase->id]);
+            $this->app->view->controller = $controller;
+
+            $headers = [['text' => 'Resultado do avaliador', 'value' => 'evaluation?.resultString', 'slug' => 'result']];
+            $this->app->applyHook('component(opportunity-evaluations-table).additionalHeaders', [&$headers]);
+
+            return array_column($headers, 'text');
+        };
+
+        $this->assertNotContains('Data de envio', $headersOf($other), 'Fora do programa, a lista fica como o core monta');
+        $this->assertArrayNotHasKey('mdcEvaluationsTable', $this->app->view->jsObject['config'] ?? []);
+
+        $this->assertContains('Data de envio', $headersOf($phase));
+        $this->assertSame($phase->id, $this->app->view->jsObject['config']['mdcEvaluationsTable']['opportunity'] ?? null);
     }
 
     function testTheListShowsWhenEachEvaluationWasSent()
@@ -116,9 +145,7 @@ class EvaluationsTableTest extends TestCase
     function testOtherOpportunitiesListNothingInTheSubsite()
     {
         $this->evaluationPhaseWithASentEvaluation();
-        $program = $this->app->config[FixedOpportunity::CONFIG_KEY];
-        $phase = $this->evaluationPhaseWithASentEvaluation();
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $program;
+        $phase = $this->evaluationPhaseWithASentEvaluation(asProgram: false);
 
         // No subsite dos Mestres, nem o saasSuperAdmin vê as inscrições de outra oportunidade (Services\RegistrationScope).
         $this->assertSame([], $this->listRows($phase), 'A lista de outra oportunidade vem vazia');

@@ -7,7 +7,6 @@ use MapasCulturais\Entities\Registration;
 use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 use MDC\Services\ActingField;
-use MDC\Services\FixedOpportunity;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -18,7 +17,8 @@ use Tests\Traits\UserDirector;
 // A planilha de inscrições, com o job montado e rodado pelos métodos públicos do core.
 class RegistrationsSpreadsheetTest extends TestCase
 {
-    use OpportunityBuilder,
+    use MastersAsProgram,
+        OpportunityBuilder,
         RegistrationDirector,
         UserDirector;
 
@@ -46,7 +46,7 @@ class RegistrationsSpreadsheetTest extends TestCase
             ->refresh()
             ->getInstance();
 
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $this->useAsProgram($opportunity->id);
 
         $registration = $this->registrationDirector->createDraftRegistrations($opportunity, 1)[0];
         $registration->opportunity->registerRegistrationMetadata();

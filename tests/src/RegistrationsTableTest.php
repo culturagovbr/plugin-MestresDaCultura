@@ -6,7 +6,7 @@ use Laminas\Diactoros\ServerRequest;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\User;
-use MDC\Services\FixedOpportunity;
+use MapasCulturais\Request;
 use MDC\Services\Moderation;
 use MDC\Services\RegistrationsTable;
 use Tests\Abstract\TestCase;
@@ -18,6 +18,7 @@ use Tests\Traits\UserDirector;
 // última atualização à vista e sem as colunas que o programa não usa; as outras oportunidades não aparecem no subsite.
 class RegistrationsTableTest extends TestCase
 {
+    use MastersAsProgram;
     use OpportunityBuilder;
     use UserDirector;
 
@@ -101,13 +102,49 @@ class RegistrationsTableTest extends TestCase
         $this->assertContains('updateTimestamp', explode(',', $select), 'A última atualização vem na consulta');
     }
 
+    // A lista de inscrições da oportunidade em teste recebe a coluna da moderação e a configuração da tela.
+    function testTheListOfTheProgramGetsTheModerationColumn()
+    {
+        $manager = $this->userDirector->createUser('saasSuperAdmin');
+        $this->login($manager);
+        $fixed = $this->createOpportunity($manager);
+        $other = $this->createOpportunity($manager);
+        $this->useAsProgram($fixed->id);
+
+        $headersOf = function (Opportunity $opportunity): array {
+            $this->app->request = new Request(new ServerRequest(method: 'GET', uri: '/'), 'opportunity', 'registrations', ['id' => $opportunity->id]);
+            $controller = $this->app->controller('opportunity');
+            $controller->action = 'registrations';
+            $controller->setRequestData(['id' => $opportunity->id]);
+            $this->app->view->controller = $controller;
+
+            $headers = [['text' => 'agente', 'value' => 'owner?.name', 'slug' => 'agent']];
+            $select = 'number';
+            $this->app->applyHook('component(opportunity-registrations-table).additionalHeaders', [&$headers, &$select]);
+
+            return array_column($headers, 'text');
+        };
+
+        $this->assertNotContains('Situação da moderação', $headersOf($other), 'Fora do programa, a lista fica como o core monta');
+        $this->assertArrayNotHasKey('mdcRegistrationsTable', $this->app->view->jsObject['config'] ?? []);
+
+        $this->assertContains('Situação da moderação', $headersOf($fixed));
+        $this->assertArrayHasKey('mdcRegistrationsTable', $this->app->view->jsObject['config'] ?? []);
+    }
+
+    // O rótulo da situação devolvida na oportunidade em teste.
+    protected function returnedLabel(): string
+    {
+        return 'Devolvido ao mestre';
+    }
+
     function testTheListBringsTheModerationSituationOnlyForTheProgram()
     {
         $manager = $this->userDirector->createUser('saasSuperAdmin');
         $this->login($manager);
         $fixed = $this->createOpportunity($manager);
         $other = $this->createOpportunity($manager);
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $fixed->id;
+        $this->useAsProgram($fixed->id);
 
         $waiting = $this->sentRegistration($fixed);
         $returned = $this->sentRegistration($fixed, ['rfc_41']);
@@ -116,7 +153,7 @@ class RegistrationsTableTest extends TestCase
 
         $rows = $this->listRows($manager, $fixed);
         $this->assertSame('Aguardando moderação', $rows[$waiting->id][RegistrationsTable::MODERATION] ?? null);
-        $this->assertSame('Devolvido ao mestre', $rows[$returned->id][RegistrationsTable::MODERATION] ?? null);
+        $this->assertSame($this->returnedLabel(), $rows[$returned->id][RegistrationsTable::MODERATION] ?? null);
         $this->assertSame('Reenviado', $rows[$resent->id][RegistrationsTable::MODERATION] ?? null);
 
         // No subsite dos Mestres, nem o saasSuperAdmin vê as inscrições de outra oportunidade.
