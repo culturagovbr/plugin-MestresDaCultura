@@ -110,6 +110,18 @@ class FestivityOpportunityTest extends TestCase
         $this->assertSame(1, $records);
     }
 
+    function testTheMastersConfiguredAsAPhaseOfTheFestivitiesIsIgnoredWithOneWarning()
+    {
+        $festivities = $this->createFestivityOpportunity();
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->phaseOf($festivities)->id;
+
+        $log = $this->captureLog();
+        $this->app->config[FestivityOpportunity::CONFIG_KEY] = $festivities->id;
+
+        $this->assertNull((new FestivityOpportunity)->get(), 'A das mestras não pode ser uma fase da dos festejos');
+        $this->assertTrue($log->hasWarningThatContains('tem a oportunidade das mestras como fase'), 'O aviso diz o motivo certo');
+    }
+
     function testAnInvalidConfigurationWarnsOncePerRequest()
     {
         $masters = $this->createProgramOpportunity();

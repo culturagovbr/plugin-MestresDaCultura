@@ -25,18 +25,22 @@ class AgentMediaViewTest extends TestCase
     {
         $owner = $this->userDirector->createUser()->profile;
         [$roda, $renda] = [$this->galleryPhoto($owner), $this->galleryPhoto($owner)];
+        $this->app->disableAccessControl();
+        $roda->description = 'Roda de coco';
+        $roda->save(true);
+        $this->app->enableAccessControl();
         $photos = [
-            ['id' => $roda->id, 'name' => 'roda.jpg', 'url' => $roda->url, 'description' => 'Roda de coco'],
+            ['id' => $roda->id, 'name' => 'roda.jpg', 'url' => $roda->url, 'description' => 'Outro texto vindo da tela'],
             ['id' => $renda->id, 'name' => 'renda.jpg', 'url' => $renda->url, 'description' => null],
         ];
 
         $this->assertSame(
             '<div class="mdc-media-view mdc-media-view--gallery">'
             . "<a class=\"mdc-media-view__photo\" href=\"{$roda->url}\" target=\"_blank\" rel=\"noopener noreferrer\"><img src=\"{$roda->url}\" alt=\"Roda de coco\"></a>"
-            . "<a class=\"mdc-media-view__photo\" href=\"{$renda->url}\" target=\"_blank\" rel=\"noopener noreferrer\"><img src=\"{$renda->url}\" alt=\"renda.jpg\"></a>"
+            . "<a class=\"mdc-media-view__photo\" href=\"{$renda->url}\" target=\"_blank\" rel=\"noopener noreferrer\"><img src=\"{$renda->url}\" alt=\"{$renda->name}\"></a>"
             . '</div>',
             AgentMediaView::toHtml($this->field(AgentMediaView::GALLERY), $photos, $owner),
-            'Sem descrição, o texto alternativo da foto é o nome do arquivo'
+            'O texto alternativo é a descrição do arquivo ou, sem ela, o nome dele'
         );
     }
 
@@ -78,7 +82,7 @@ class AgentMediaViewTest extends TestCase
         $photos = [(object) ['id' => $roda->id, 'name' => 'roda.jpg', 'url' => $roda->url, 'description' => null]];
         $videos = [(object) ['title' => 'Minha história', 'value' => 'https://vimeo.com/123']];
 
-        $this->assertStringContainsString("<img src=\"{$roda->url}\" alt=\"roda.jpg\">", AgentMediaView::toHtml($this->field(AgentMediaView::GALLERY), $photos, $owner));
+        $this->assertStringContainsString("<img src=\"{$roda->url}\" alt=\"{$roda->name}\">", AgentMediaView::toHtml($this->field(AgentMediaView::GALLERY), $photos, $owner));
         $this->assertStringContainsString('<b>Minha história:</b>', AgentMediaView::toHtml($this->field(AgentMediaView::VIDEOS), $videos));
     }
 
@@ -98,7 +102,7 @@ class AgentMediaViewTest extends TestCase
             ['name' => 'sem-id.jpg', 'url' => 'javascript:alert(1)'],
         ];
 
-        $this->assertSame("roda.jpg: {$roda->url} | renda.jpg: {$renda->url}", AgentMediaView::photosAsCell($photos));
+        $this->assertSame("{$roda->name}: {$roda->url} | {$renda->name}: {$renda->url}", AgentMediaView::photosAsCell($photos, $owner->id), 'Com o nome e o endereço do arquivo');
     }
 
     function testWritesTheVideosAndLinksForTheSpreadsheetWithTheirTitles()
@@ -132,6 +136,7 @@ class AgentMediaViewTest extends TestCase
         $this->assertStringContainsString("src=\"{$mine->url}\"", $html, 'Com o endereço do arquivo, e não o gravado');
         $this->assertStringNotContainsString('evil', $html);
         $this->assertStringNotContainsString('painel', $html);
-        $this->assertSame("minha.jpg: {$mine->url} | alheia.jpg: {$theirs->url}", AgentMediaView::photosAsCell($photos), 'Na planilha, a galeria de um agente, também pelo id');
+        $this->assertSame("{$mine->name}: {$mine->url}", AgentMediaView::photosAsCell($photos, $owner->id), 'Na planilha, também só a galeria de quem se inscreveu');
+        $this->assertSame('', AgentMediaView::photosAsCell($photos), 'Sem o dono, nenhuma foto');
     }
 }

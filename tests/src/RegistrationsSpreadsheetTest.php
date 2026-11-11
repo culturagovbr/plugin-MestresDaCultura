@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Registration;
 use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 use MDC\Services\ActingField;
+use MDC\Services\AgentMediaView;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -17,7 +18,8 @@ use Tests\Traits\UserDirector;
 // A planilha de inscrições, com o job montado e rodado pelos métodos públicos do core.
 class RegistrationsSpreadsheetTest extends TestCase
 {
-    use MastersAsProgram,
+    use GalleryPhotos,
+        MastersAsProgram,
         OpportunityBuilder,
         RegistrationDirector,
         UserDirector;
@@ -41,6 +43,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('aceite', 'checkbox', title: 'Aceito que meu telefone fique público')
                 ->createField('lgpd', 'checkbox', title: 'Declaro que as informações são verdadeiras')
                 ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural')
+                ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
             ->refresh()
@@ -188,6 +191,27 @@ class RegistrationsSpreadsheetTest extends TestCase
         $this->assertArrayNotHasKey($program_section, $program_columns, 'Seção não tem resposta: não vira coluna vazia');
         $this->assertArrayNotHasKey('projectName', $program_columns, 'O programa não usa projeto');
         $this->assertArrayHasKey($program_name, $program_columns);
+    }
+
+    // Na planilha, a galeria da inscrição enviada lista só as fotos do dono, mesmo com o id de outra no valor gravado.
+    function testListsOnlyTheOwnersPhotosInTheGallery()
+    {
+        $registration = $this->registration();
+        $field = $this->field('galeria');
+        $mine = $this->galleryPhoto($registration->owner);
+        $theirs = $this->galleryPhoto($this->userDirector->createUser()->profile);
+        $registration->send();
+
+        // O valor que o navegador gravou, com a foto de outra pessoa.
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => $field]);
+        $this->app->conn->executeStatement('INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval(\'registration_meta_id_seq\'), :id, :key, :value)', [
+            'id' => $registration->id, 'key' => $field, 'value' => json_encode([['id' => $mine->id, 'name' => 'minha.jpg'], ['id' => $theirs->id, 'name' => 'alheia.jpg']]),
+        ]);
+        $this->app->em->clear();
+
+        $rows = array_column($this->batch($this->job($this->app->repo('Registration')->find($registration->id), "number,{$field}")), $field, 'number');
+
+        $this->assertSame("{$mine->name}: {$mine->url}", $rows[$registration->number] ?? null, 'A foto de outra pessoa não sai na planilha');
     }
 
     function testCountsTheAgeInCompleteYearsOnTheExportDate()

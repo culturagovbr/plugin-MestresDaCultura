@@ -6,9 +6,6 @@ use MapasCulturais\Entities\EvaluationMethodConfiguration;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\User;
 use Tests\Abstract\TestCase;
-use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
-use Tests\Builders\PhasePeriods\Open;
-use Tests\Enums\EvaluationMethods;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\UserDirector;
 
@@ -17,29 +14,10 @@ class CommitteeMembershipTest extends TestCase
 {
     use MastersAsProgram;
     use OpportunityBuilder;
+    use ProgramOpportunity;
     use UserDirector;
 
     private User $superAdmin;
-
-    private function createOpportunity(): Opportunity
-    {
-        $this->superAdmin ??= $this->userDirector->createUser('saasSuperAdmin');
-        $this->login($this->superAdmin);
-
-        return $this->opportunityBuilder
-            ->reset(owner: $this->superAdmin->profile, owner_entity: $this->superAdmin->profile)
-            ->fillRequiredProperties()
-            ->firstPhase()
-                ->setRegistrationPeriod(new Open)
-                ->done()
-            ->save()
-            ->addEvaluationPhase(EvaluationMethods::documentary)
-                ->setEvaluationPeriod(new ConcurrentEndingAfter)
-                ->save()
-                ->done()
-            ->refresh()
-            ->getInstance();
-    }
 
     private function members(EvaluationMethodConfiguration $committee, string $group): int
     {
@@ -50,6 +28,7 @@ class CommitteeMembershipTest extends TestCase
 
     private function include(EvaluationMethodConfiguration $committee, User $moderator, string $group = 'Moderação'): bool
     {
+        $this->superAdmin ??= $this->userDirector->createUser('saasSuperAdmin');
         $this->login($this->superAdmin);
 
         try {
@@ -63,7 +42,7 @@ class CommitteeMembershipTest extends TestCase
 
     function testTheSamePersonIsNotIncludedTwiceInTheProgramCommittee()
     {
-        $fixed = $this->createOpportunity();
+        $fixed = $this->createModeratedOpportunity();
         $this->useAsProgram($fixed->id);
         $committee = $fixed->evaluationMethodConfiguration;
         $moderator = $this->userDirector->createUser();
@@ -85,8 +64,8 @@ class CommitteeMembershipTest extends TestCase
 
     function testOtherOpportunitiesFollowTheCore()
     {
-        $fixed = $this->createOpportunity();
-        $other = $this->createOpportunity();
+        $fixed = $this->createModeratedOpportunity();
+        $other = $this->createModeratedOpportunity();
         $this->useAsProgram($fixed->id);
         $moderator = $this->userDirector->createUser();
 
