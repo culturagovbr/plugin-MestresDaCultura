@@ -1,0 +1,96 @@
+<?php
+
+namespace Tests\MDC;
+
+use MapasCulturais\Entities\Opportunity;
+use MDC\Services\FestivityOpportunity;
+use MDC\Services\FixedOpportunity;
+use OpportunityExporter\Importer;
+use Tests\Abstract\TestCase;
+use Tests\Traits\UserDirector;
+
+/**
+ * O arquivo de importação da oportunidade dos festejos (data/festejos-oportunidade.json): a marca do programa, as
+ * referências inteiras, sem limite por pessoa, e a oportunidade que ele monta.
+ */
+class FestivityImportFileTest extends TestCase
+{
+    use UserDirector;
+
+    private function file(): array
+    {
+        $path = dirname((new \ReflectionClass(FestivityOpportunity::class))->getFileName(), 2) . '/data/festejos-oportunidade.json';
+
+        return json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
+    }
+
+    /** @return string[] os marcadores de campo e de anexo do formulário (`FIELD(..)`, `FILE(..)`) */
+    private function references(array $form): array
+    {
+        return [...array_keys($form['fields'] ?? []), ...array_keys($form['attachments'] ?? [])];
+    }
+
+    function testTheFileCarriesTheProgramMarkAndNoLimitPerPerson()
+    {
+        $file = $this->file();
+        $evaluation = $file['phases'][0]['evaluationPhase'] ?? [];
+
+        $this->assertSame('documentary', $evaluation['type'] ?? null, 'A moderação documental na raiz');
+        $this->assertTrue($evaluation['mdcOpportunity']['isContinuousFlow'] ?? null, 'Com a marca do programa e o fluxo contínuo');
+        $this->assertTrue($evaluation['autoApplicationAllowed'] ?? null, 'Com a autoaplicação');
+        $this->assertEmpty($file['vacancyLimits']['registrationLimitPerOwner'] ?? null, 'Sem limite de inscrição por pessoa');
+        $this->assertCount(6, $file['phases'][0]['form']['steps'] ?? [], 'As 6 etapas');
+    }
+
+    function testEveryVisibleFieldAndConditionPointsToTheForm()
+    {
+        $form = $this->file()['phases'][0]['form'];
+        $references = $this->references($form);
+
+        foreach (array_keys($this->file()['phases'][0]['evaluationPhase']['avaliableEvaluationFields'] ?? []) as $key) {
+            if ($key !== 'agentsSummary') {
+                $this->assertContains(ltrim($key, ':%'), $references, "O campo visível à comissão {$key} existe no arquivo");
+            }
+        }
+
+        foreach ([...($form['fields'] ?? []), ...($form['attachments'] ?? [])] as $reference => $item) {
+            if ($item['conditional'] ?? false) {
+                $this->assertContains($item['conditionalField'] ?? null, $references, "A condição de {$reference} aponta para um campo do arquivo");
+            }
+
+            $this->assertArrayHasKey($item['step'] ?? '', $form['steps'], "{$reference} está numa etapa do arquivo");
+        }
+    }
+
+    // Importado, o arquivo monta a oportunidade dos festejos com o que a marca completa.
+    function testTheImportBuildsTheFestivityOpportunity()
+    {
+        $admin = $this->userDirector->createUser('saasSuperAdmin');
+        $this->login($admin);
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = null;
+
+        // Importa em rascunho e sem os limites de vagas.
+        $opportunity = (new Importer(
+            onwerEntity: $admin->profile,
+            data: $this->file(),
+            dates: true,
+            statusLabels: true,
+            status: Opportunity::STATUS_DRAFT,
+        ))->import();
+
+        $this->app->em->clear();
+        $opportunity = $this->app->repo('Opportunity')->find($opportunity->id);
+        $configuration = $opportunity->evaluationMethodConfiguration;
+
+        $this->assertCount(6, $opportunity->registrationSteps);
+        $this->assertSame('documentary', $configuration?->type?->id);
+        $this->assertTrue((bool) $configuration->autoApplicationAllowed, 'A autoaplicação vem da marca');
+        $this->assertTrue((bool) $opportunity->isContinuousFlow, 'O fluxo contínuo vem da marca');
+        $this->assertTrue((bool) $opportunity->lastPhase->isContinuousFlow, 'Também na fase final');
+        $this->assertTrue((bool) $opportunity->publishedRegistrations, 'O resultado sai publicado');
+        $this->assertEmpty($opportunity->registrationLimitPerOwner, 'Sem limite por pessoa');
+        $fields = array_map(fn ($field) => $field->fieldName, $opportunity->registrationFieldConfigurations);
+        $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
+        $this->assertEqualsCanonicalizing(['agentsSummary', ...$fields], $visible, 'Nome e "Sobre", pelos campos importados, visíveis à comissão');
+    }
+}
