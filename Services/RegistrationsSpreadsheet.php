@@ -142,7 +142,7 @@ class RegistrationsSpreadsheet
             $original = $definition->unserialize;
             $this->replaced[$field->fieldName] = [$definition, $original];
 
-            $definition->unserialize = fn ($value, ...$args) => $cell($original ? $original($value, ...$args) : $value);
+            $definition->unserialize = fn ($value, ...$args) => $cell($original ? $original($value, ...$args) : $value, ...$args);
         }
     }
 
@@ -157,10 +157,36 @@ class RegistrationsSpreadsheet
         $this->replaced = [];
     }
 
+    // As fotos da galeria do dono da inscrição, vinda como entidade ou como linha da consulta do lote.
+    static function galleryCell(array $photos, mixed $registration = null): string
+    {
+        return AgentMediaView::photosAsCell($photos, self::ownerIdOf($registration));
+    }
+
+    // O agente dono: da entidade, da linha (o lote da fase traz o id em `owner`) ou, nas fases anteriores, do banco.
+    private static function ownerIdOf(mixed $registration): ?int
+    {
+        if ($registration instanceof Registration) {
+            return $registration->owner?->id;
+        }
+
+        if (!is_object($registration)) {
+            return null;
+        }
+
+        if (is_numeric($registration->owner ?? null)) {
+            return (int) $registration->owner;
+        }
+
+        $id = (int) ($registration->id ?? 0);
+
+        return $id ? ((int) App::i()->conn->fetchOne('SELECT agent_id FROM registration WHERE id = :id', ['id' => $id]) ?: null) : null;
+    }
+
     private function cellFor(RegistrationFieldConfiguration $field, Opportunity $phase): ?\Closure
     {
         // Valor fora do formato esperado segue como veio.
-        $list = fn (callable $format) => fn ($value) => is_array($value) ? $format($value) : $value;
+        $list = fn (callable $format) => fn ($value, ...$args) => is_array($value) ? $format($value, ...$args) : $value;
 
         if ($field->fieldType === ActingField::SLUG) {
             return $list([ActingField::class, 'toCell']);
@@ -181,7 +207,7 @@ class RegistrationsSpreadsheet
         }
 
         return match ($field->config['entityField'] ?? null) {
-            AgentMediaView::GALLERY => $list([AgentMediaView::class, 'photosAsCell']),
+            AgentMediaView::GALLERY => $list([self::class, 'galleryCell']),
             AgentMediaView::VIDEOS, AgentMediaView::LINKS => $list([AgentMediaView::class, 'linksAsCell']),
             default => null,
         };

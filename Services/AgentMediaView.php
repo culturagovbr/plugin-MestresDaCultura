@@ -56,7 +56,7 @@ class AgentMediaView
             $html .= sprintf(
                 '<a class="mdc-media-view__photo" href="%1$s" target="_blank" rel="noopener noreferrer"><img src="%1$s" alt="%2$s"></a>',
                 self::escape($url),
-                self::escape((string) (($photo['description'] ?? null) ?: ($photo['name'] ?? '')))
+                self::escape((string) ($file->description ?: $file->name))
             );
         }
 
@@ -89,16 +89,18 @@ class AgentMediaView
         return $html === '' ? '' : "<div class=\"mdc-media-view\">{$html}</div>";
     }
 
-    // Fotos para a planilha de inscrições: "nome: endereço", separados por " | ".
-    static function photosAsCell(array $photos): string
+    // Fotos da galeria de quem se inscreveu (`$ownerId`) para a planilha: "nome: endereço", separados por " | ".
+    static function photosAsCell(array $photos, ?int $ownerId = null): string
     {
         $cells = [];
         $photos = array_map(fn ($photo) => (array) $photo, $photos);
         $files = self::galleryFiles($photos);
 
         foreach ($photos as $photo) {
-            if ($file = $files[(int) ($photo['id'] ?? 0)] ?? null) {
-                $cells[] = (($photo['description'] ?? null) ?: ($photo['name'] ?? '')) . ": {$file->url}";
+            $file = $files[(int) ($photo['id'] ?? 0)] ?? null;
+
+            if ($ownerId && $file?->owner?->id === $ownerId) {
+                $cells[] = ($file->description ?: $file->name) . ": {$file->url}";
             }
         }
 
