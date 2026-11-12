@@ -12,6 +12,7 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityForm;
+use MDC\Services\FestivityList;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPlace;
 use MDC\Services\FestivitySeal;
@@ -132,6 +133,23 @@ class Controller extends \MapasCulturais\Controller
 
         $this->layout = 'panel';
         $this->render('places');
+    }
+
+    // "Meus festejos" (views/mdc/my-festivities.php, `/meus-festejos/`), no painel: as inscrições de festejo da conta.
+    function GET_myFestivities()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $app->view->jsObject['config']['mdcMyFestivities'] = ['festivities' => FestivityList::of($app->user)];
+
+        $this->layout = 'panel';
+        $this->render('my-festivities');
     }
 
     // `/cadastrar-festejo/`: o festejo novo é uma inscrição em rascunho na oportunidade dos festejos; o rascunho vazio

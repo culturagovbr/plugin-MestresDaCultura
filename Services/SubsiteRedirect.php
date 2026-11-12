@@ -15,7 +15,7 @@ class SubsiteRedirect
     // Atalhos de rota do subsite dos Mestres, à frente dos do core.
     const PROGRAM_SHORTCUTS = [
         'festejo' => ['event', 'single'],
-        'meus-festejos' => ['panel', 'events'],
+        'meus-festejos' => ['mdc', 'myFestivities'],
         'certificado' => ['seal', 'sealRelation'],
         'perfil' => ['agent', 'single'],
         'editar-perfil' => ['agent', 'edit'],
