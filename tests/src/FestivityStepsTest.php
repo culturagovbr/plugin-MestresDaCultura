@@ -47,13 +47,13 @@ class FestivityStepsTest extends TestCase
         $this->assertSame(['BA', 'Cachoeira', 'Nordeste'], [$event->{FestivityFields::UF}, $event->{FestivityFields::CITY}, $event->{FestivityFields::REGION}], 'O primeiro período, pela data');
 
         $place = $this->place($event, 'Belém', 'PA');
-        $aracaju->delete(true);
+        $this->asSystem(fn () => $aracaju->delete(true));
         $this->period($event, $place, '2026-11-20');
         $this->app->em->refresh($event);
         $this->assertSame(['PA', 'Belém', 'Norte'], [$event->{FestivityFields::UF}, $event->{FestivityFields::CITY}, $event->{FestivityFields::REGION}]);
 
         $place->En_Municipio = 'Ananindeua';
-        $place->save(true);
+        $this->asSystem(fn () => $place->save(true));
         $this->app->em->refresh($event);
         $this->assertSame('Ananindeua', $event->{FestivityFields::CITY}, 'Mudar o endereço do local muda o festejo');
 
@@ -66,7 +66,7 @@ class FestivityStepsTest extends TestCase
         $this->app->em->clear();
         $place = $this->app->repo('Space')->find($place->id);
         $place->name = 'Praça renomeada';
-        $place->save(true);
+        $this->asSystem(fn () => $place->save(true));
         $this->assertSame(0, $saves, 'Renomear o local não regrava o festejo');
     }
 
@@ -75,7 +75,7 @@ class FestivityStepsTest extends TestCase
         $event = $this->draft();
         $this->period($event, $this->place($event, '', ''));
         $event->{FestivityFields::LAW} = 'Sim';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->app->em->refresh($event);
 
         $missing = FestivityForm::missing($event, 1);

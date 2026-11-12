@@ -43,10 +43,12 @@ class FestivityDoorsTest extends TestCase
         return $this->app->repo('EventOccurrence')->findBy(['event' => $this->app->repo('Event')->find($event->id)]);
     }
 
-    // Pelo Mapa principal, o festejo sem as 6 etapas não passa a publicado.
-    function testOutsideTheSubsiteAnIncompleteFestivityStaysDraft()
+    // Pelo Mapa principal, nem o saasSuperAdmin publica o festejo sem a inscrição aprovada.
+    function testOutsideTheSubsiteAFestivityWithoutRegistrationStaysDraft()
     {
         $event = $this->draft();
+        $this->complete($event);
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
 
         $this->outsideTheSubsite(function () use ($event) {
             $found = $this->app->repo('Event')->find($event->id);
@@ -103,15 +105,15 @@ class FestivityDoorsTest extends TestCase
         }
 
         $this->outsideTheSubsite(function () use ($event) {
-            $this->app->repo('Event')->find($event->id)->publish(true);
-            $this->app->repo('Event')->find($event->id)->unpublish(true);
+            $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
+            $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->unpublish(true));
         });
 
         $this->assertSame(Space::STATUS_ENABLED, $this->statusOf('space', $theirs->id), 'O espaço alheio fica como estava');
     }
 
-    // Só quem altera o festejo apaga o período, e o festejo publicado não fica sem agenda.
-    function testOnlyWhoEditsTheFestivityRemovesAPeriodAndThePublishedKeepsOne()
+    // Só o saasSuperAdmin apaga o período, e o festejo publicado não fica sem agenda.
+    function testOnlyTheSaasSuperAdminRemovesAPeriodAndThePublishedKeepsOne()
     {
         $event = $this->draft();
         $owner = $event->owner->user;
@@ -123,8 +125,11 @@ class FestivityDoorsTest extends TestCase
         $this->assertFalse($canRemove(), 'Outra conta não apaga');
 
         $this->login($owner);
-        $this->assertTrue($canRemove(), 'A dona apaga do rascunho');
-        $this->app->repo('Event')->find($event->id)->publish(true);
+        $this->assertFalse($canRemove(), 'Nem a dona');
+
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertTrue($canRemove(), 'O saasSuperAdmin apaga do rascunho');
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
         $this->assertFalse($canRemove(), 'Publicado, o único período fica');
 
         $published = $this->app->repo('Event')->find($event->id);
@@ -140,10 +145,12 @@ class FestivityDoorsTest extends TestCase
         $this->complete($event);
         $occurrence = $this->occurrencesOf($event)[0];
         $space = $occurrence->space->id;
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
 
         $this->app->reset();
-        $this->app->run($this->requestFactory->PATCH('eventoccurrence', 'single', [$occurrence->id], ['spaceId' => $theirs->id, 'SpaceId' => $theirs->id]), false);
+        $this->app->run($this->requestFactory->PATCH('eventoccurrence', 'single', [$occurrence->id], ['spaceId' => $theirs->id, 'SpaceId' => $theirs->id, 'description' => 'Na praça']), false);
 
+        $this->assertSame(200, $this->app->response->getStatusCode(), 'O resto do pedido grava');
         $this->assertSame($space, (int) $this->app->conn->fetchOne('SELECT space_id FROM event_occurrence WHERE id = ?', [$occurrence->id]));
     }
 
@@ -165,20 +172,6 @@ class FestivityDoorsTest extends TestCase
         $this->assertSame('Salvador', $this->app->conn->fetchOne('SELECT value FROM event_meta WHERE object_id = ? AND key = ?', [$event->id, FestivityFields::CITY]));
     }
 
-    // No festejo publicado, o PATCH cobra também as etapas que faltam fora dos campos enviados.
-    function testAPublishedFestivityKeepsTheSixSteps()
-    {
-        $event = $this->draft();
-        $this->complete($event);
-        $this->app->repo('Event')->find($event->id)->publish(true);
-
-        $this->app->reset();
-        $this->app->run($this->requestFactory->PATCH('event', 'single', [$event->id], [FestivityFields::HAS_ACCESSIBILITY => 'Sim']), false);
-
-        $this->assertSame(400, $this->app->response->getStatusCode(), 'Sem a lista de recursos, não grava');
-        $this->assertFalse($this->app->conn->fetchOne('SELECT value FROM event_meta WHERE object_id = ? AND key = ?', [$event->id, FestivityFields::HAS_ACCESSIBILITY]));
-    }
-
     // O dono de festejo publicado do subsite não fica sem o nome completo; os outros campos do perfil seguem editáveis.
     function testTheOwnerOfAPublishedFestivityKeepsTheFullName()
     {
@@ -197,7 +190,7 @@ class FestivityDoorsTest extends TestCase
         $this->assertEmpty($name());
         $this->assertSame(200, $patch(['nomeCompleto' => 'Celina Pereira dos Santos']));
 
-        $this->app->repo('Event')->find($event->id)->publish(true);
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
         $this->assertSame(400, $patch(['nomeCompleto' => '   ']), 'Publicado, o nome fica');
         $this->assertSame('Celina Pereira dos Santos', $name());
         $this->assertSame(200, $patch(['shortDescription' => 'Sambadeira do Recôncavo']), 'Os outros campos gravam');

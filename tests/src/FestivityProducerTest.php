@@ -48,13 +48,12 @@ class FestivityProducerTest extends TestCase
         $owner->emailPrivado = 'celina.privado@example.com';
         $owner->telefone1 = '(75) 99999-0000';
         $owner->emailPublico = 'samba.santabarbara@example.com';
-        $owner->save(true);
+        $this->asSystem(fn () => $owner->save(true));
         $event->{FestivityFields::PRODUCER} = 'Pessoa Jurídica sem fins lucrativos';
         $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
         $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
-        // Festejo publicado.
-        $event->status = Event::STATUS_ENABLED;
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
+        $event = $this->publishThroughApproval($event);
         $this->logout();
 
         $agent = (new ApiQuery(Agent::class, ['@select' => 'id,nomeCompleto,dataDeNascimento,genero,emailPrivado,telefone1,emailPublico', 'id' => "EQ({$owner->id})"]))->findOne();
@@ -73,18 +72,18 @@ class FestivityProducerTest extends TestCase
     {
         $event = $this->draft();
         $event->{FestivityFields::CONSENT} = '1';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
 
         $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/', (string) $event->{FestivityFields::CONSENT});
         $this->assertLessThan(60, abs(time() - strtotime($event->{FestivityFields::CONSENT})), 'A hora é a do servidor');
 
         $stamped = $event->{FestivityFields::CONSENT};
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertSame($stamped, $event->{FestivityFields::CONSENT}, 'Salvar de novo não muda a data do aceite');
 
         // Uma data mandada pelo cliente não vale.
         $event->{FestivityFields::CONSENT} = '2019-05-05 10:00:00';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertLessThan(60, abs(time() - strtotime($event->{FestivityFields::CONSENT})), 'Nem uma data forjada');
     }
 
@@ -93,7 +92,7 @@ class FestivityProducerTest extends TestCase
     {
         $event = $this->draft();
         $event->owner->nomeCompleto = 'Celina Pereira dos Santos';
-        $event->owner->save(true);
+        $this->asSystem(fn () => $event->owner->save(true));
 
         $this->login($this->userDirector->createUser());
         $this->app->em->clear();
@@ -103,37 +102,6 @@ class FestivityProducerTest extends TestCase
         $this->assertArrayNotHasKey('responsible', FestivityForm::missing($event, 3));
     }
 
-    // O formulário recebe do servidor os dados da pessoa só para quem pode editar o perfil dela.
-    function testTheFormBringsThePersonToWhoCanEditIt()
-    {
-        $event = $this->draft();
-        $event->owner->nomeCompleto = 'Celina Pereira dos Santos';
-        $event->owner->save(true);
-        $person = function () use ($event) {
-            $this->app->reset();
-            $this->app->run($this->requestFactory->GET('mdc', 'festivity', [$event->id]), false);
-            return $this->app->view->jsObject['config']['mdcFestivity']['person'] ?? null;
-        };
-
-        $own = $person();
-        $this->assertTrue($own['canEdit']);
-        $this->assertTrue($own['isOwn']);
-        $this->assertSame('Celina Pereira dos Santos', $own['data']['nomeCompleto'] ?? null);
-
-        $this->login($this->userDirector->createUser('admin'));
-        $admin = $person();
-        $this->assertFalse($admin['isOwn'], 'O suporte não autoriza em nome da pessoa');
-        // Quem edita o festejo (agente com controle) e não edita a dona não recebe os dados dela.
-        $editor = $this->userDirector->createUser();
-        $this->app->disableAccessControl();
-        $this->app->repo('Event')->find($event->id)->createAgentRelation($editor->profile, 'group-admin', true, true);
-        $this->app->enableAccessControl();
-        $this->login($editor);
-        $other = $person();
-        $this->assertFalse($other['canEdit']);
-        $this->assertNull($other['data'], 'Sem o nome, o nascimento, o e-mail e o telefone da dona');
-    }
-
     // No festejo novo (`/cadastrar-festejo/` sem id), as etapas 4 e 5 já abrem com a pessoa de quem cadastra.
     function testANewFestivityBringsThePersonOfWhoRegisters()
     {
@@ -141,7 +109,7 @@ class FestivityProducerTest extends TestCase
         $user = $this->userDirector->createUser();
         $this->login($user);
         $user->profile->nomeCompleto = 'Celina Pereira dos Santos';
-        $user->profile->save(true);
+        $this->asSystem(fn () => $user->profile->save(true));
 
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('mdc', 'festivity'), false);
@@ -160,15 +128,15 @@ class FestivityProducerTest extends TestCase
         $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
         $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
         $event->{FestivityFields::INSTITUTION_IS_POINT} = 'Sim';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
 
         $event->{FestivityFields::PRODUCER} = 'Grupo/Coletivo Cultural';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertEmpty($event->{FestivityFields::CNPJ}, 'O grupo não tem CNPJ');
         $this->assertSame('Associação Filhas do Recôncavo', $event->{FestivityFields::INSTITUTION});
 
         $event->{FestivityFields::PRODUCER} = 'Pessoa Física';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertEmpty($event->{FestivityFields::INSTITUTION});
         $this->assertEmpty($event->{FestivityFields::INSTITUTION_IS_POINT});
     }
@@ -185,13 +153,13 @@ class FestivityProducerTest extends TestCase
         $event->{FestivityFields::OTHER_ACCESSIBILITY} = 'Guia-intérprete';
         $event->$funding = 'Sim';
         $event->{"{$funding}Anos"} = '2023';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertSame('Sim', $event->traducaoLibras);
 
         $event->{FestivityFields::WITH_MASTERS} = 'Não';
         $event->{FestivityFields::HAS_ACCESSIBILITY} = 'Não';
         $event->$funding = 'Não';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->app->em->refresh($event);
 
         $this->assertEmpty($event->{FestivityFields::MASTERS});

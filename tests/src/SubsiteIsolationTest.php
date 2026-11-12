@@ -47,14 +47,14 @@ class SubsiteIsolationTest extends TestCase
         $published = $this->draft();
         $this->complete($published, false);
         $seen = $this->period($published, $this->place($published));
-        $published->publish(true);
+        $published = $this->publishThroughApproval($published);
         $draft = $this->draft();
         $hidden = $this->period($draft, $this->place($draft));
         $owner = $draft->owner->user;
         $elsewhere = $this->draft();
         $this->complete($elsewhere, false);
         $this->period($elsewhere, $this->place($elsewhere));
-        $elsewhere->publish(true);
+        $elsewhere = $this->publishThroughApproval($elsewhere);
         $this->putInSubsite('event', $elsewhere->id, $this->other);
 
         $this->logout();
@@ -72,7 +72,7 @@ class SubsiteIsolationTest extends TestCase
     function testAnEventOfAnotherSubsiteGoesHome()
     {
         $event = $this->draft();
-        $event->publish(true);
+        $event = $this->publishThroughApproval($event);
         $this->putInSubsite('event', $event->id, $this->other);
         $this->logout();
 
@@ -111,7 +111,7 @@ class SubsiteIsolationTest extends TestCase
         $this->putInSubsite('event', $event->id, $this->other);
         $this->login($this->userDirector->createUser('admin'));
         $other = $this->app->repo('Event')->find($event->id);
-        $other->publish(true);
+        $other = $this->publishThroughApproval($other);
 
         $this->assertFalse(FestivityField::isValid((string) $event->id), 'Evento publicado de outro subsite não é festejo');
     }

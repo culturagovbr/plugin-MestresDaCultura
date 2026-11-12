@@ -48,33 +48,24 @@ class FestivityFormTest extends TestCase
         $this->assertStatus401($this->requestFactory->GET('mdc', 'festivity'), 'O visitante é mandado entrar');
     }
 
-    function testOnlyWhoEditsTheFestivityContinuesIt()
+    function testOnlyTheSaasSuperAdminContinuesTheFestivity()
     {
         $event = $this->draft();
-        $this->assertStatus200($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'A dona continua o rascunho');
-        $this->assertStatus200($this->requestFactory->GET('mdc', 'editFestivity', [$event->id]), 'Também pela edição');
+        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'A dona não continua pelo evento');
 
         $this->login($this->userDirector->createUser());
         $this->assertStatus403($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'Outra pessoa não');
         $this->assertStatus403($this->requestFactory->GET('mdc', 'editFestivity', [$event->id]), 'Nem pela edição');
         $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'Nem confere as etapas');
-    }
 
-    function testTheCoreEventScreensLeadToTheForm()
-    {
-        $event = $this->draft();
-
-        [, , $location] = $this->call($this->requestFactory->GET('event', 'create'));
-        $this->assertSame($this->app->createUrl('mdc', 'festivity'), $location, 'O "Criar evento" do core');
-
-        [, , $location] = $this->call($this->requestFactory->GET('event', 'edit', [$event->id]));
-        $this->assertSame($this->app->createUrl('mdc', 'editFestivity', [$event->id]), $location, 'A edição do core');
-        $this->assertStringEndsWith("/editar-festejo/{$event->id}/", $location);
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertStatus200($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'O saasSuperAdmin abre');
     }
 
     function testEachStepAsksOnlyForItsOwnFields()
     {
         $event = $this->draft();
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $check = fn (int $step) => $this->call($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => $step], ajax: true))[1];
 
         $first = $check(0);
@@ -88,36 +79,20 @@ class FestivityFormTest extends TestCase
         $this->assertSame([], (array) $check(0));
     }
 
-    function testADraftSavesIncompleteButPublishingAsksForEveryStep()
+    // A situação do festejo não muda pela edição, em qualquer caixa de letra, nem nas mãos do saasSuperAdmin.
+    function testTheStatusDoesNotChangeThroughTheEdit()
     {
         $event = $this->draft();
-
-        [$status] = $this->call($this->requestFactory->PATCH_entity($event, ['name' => 'Samba de Roda de Santa Bárbara (Cachoeira)']));
-        $this->assertSame(200, $status, 'O rascunho salva sem o resto');
-
-        [$status, $body] = $this->call($this->requestFactory->POST('event', 'publish', [$event->id]));
-        $this->assertSame(400, $status, 'Publicar cobra todas as etapas');
-        foreach ([FestivityFields::SIZE, 'occurrences', FestivityFields::TERRITORY, 'responsible', FestivityFields::CONSENT] as $key) {
-            $this->assertArrayHasKey($key, $body['data'], "Falta {$key}");
-        }
-
         $this->complete($event);
-        [$status] = $this->call($this->requestFactory->POST('event', 'publish', [$event->id]));
-        $this->assertSame(200, $status, 'Completo, publica');
-        $this->assertSame(Event::STATUS_ENABLED, $this->app->repo('Event')->find($event->id)->status);
-    }
-
-    // A situação do festejo muda só pelas rotas próprias (Publicar, que confere as 6 etapas).
-    function testTheStatusChangesOnlyThroughThePublishRoute()
-    {
-        $event = $this->draft();
+        $event = $this->publishThroughApproval($event);
+        $this->asSystem(fn () => $event->unpublish(true));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $status = fn (): int => (int) $this->app->conn->fetchOne('SELECT status FROM event WHERE id = ?', [$event->id]);
 
         $this->call($this->requestFactory->PATCH_entity($event, ['status' => Event::STATUS_ENABLED, 'name' => 'Samba de Roda']));
         $this->assertSame(Event::STATUS_DRAFT, $status(), 'PATCH não publica');
         $this->assertSame('Samba de Roda', $this->app->conn->fetchOne('SELECT name FROM event WHERE id = ?', [$event->id]), 'O resto da edição segue');
 
-        // O PUT, montado a partir do PATCH.
         [$code] = $this->call($this->requestFactory->PATCH_entity($event, ['status' => Event::STATUS_ENABLED, 'name' => 'Samba de Roda no PUT'])->withMethod('PUT'));
         $this->assertSame(200, $code, 'O PUT grava');
         $this->assertSame(Event::STATUS_DRAFT, $status(), 'Nem PUT publica');
@@ -125,10 +100,20 @@ class FestivityFormTest extends TestCase
         [$code] = $this->call($this->requestFactory->POST('event', 'single', [$event->id], ['status' => Event::STATUS_ENABLED, 'name' => 'Samba de Roda no POST']));
         $this->assertSame(200, $code, 'O POST na entidade grava');
         $this->assertSame(Event::STATUS_DRAFT, $status(), 'Nem POST na entidade publica');
-        $this->assertSame('Samba de Roda no POST', $this->app->conn->fetchOne('SELECT name FROM event WHERE id = ?', [$event->id]));
 
-        // A chave da situação em qualquer caixa de letra.
         $this->call($this->requestFactory->PATCH_entity($event, ['Status' => Event::STATUS_ENABLED]));
         $this->assertSame(Event::STATUS_DRAFT, $status(), 'Nem com a chave em outra caixa');
+    }
+
+    function testTheCoreEventScreensLeadToTheForm()
+    {
+        $event = $this->draft();
+
+        [, , $location] = $this->call($this->requestFactory->GET('event', 'create'));
+        $this->assertSame($this->app->createUrl('mdc', 'festivity'), $location, 'O "Criar evento" do core');
+
+        [, , $location] = $this->call($this->requestFactory->GET('event', 'edit', [$event->id]));
+        $this->assertSame($this->app->createUrl('mdc', 'editFestivity', [$event->id]), $location, 'A edição do core');
+        $this->assertStringEndsWith("/editar-festejo/{$event->id}/", $location);
     }
 }

@@ -17,8 +17,7 @@ class PanelRoutesTest extends TestCase
     use RequestFactory;
     use UserDirector;
 
-    // "Meus eventos" é a lista dos festejos de quem cadastra.
-    private const OPEN = ['index', 'my-account', 'registrations', 'evaluations', 'events'];
+    private const OPEN = ['index', 'my-account', 'registrations', 'evaluations'];
 
     private const CLOSED = ['apps', 'my-app', 'validations', 'accountability'];
 

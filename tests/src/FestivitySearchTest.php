@@ -33,10 +33,10 @@ class FestivitySearchTest extends TestCase
         $event->name = $name;
         $event->{FestivityFields::SEGMENT} = 'Celebrações e Rituais';
         $event->{FestivityFields::TYPOLOGIES} = $typologies;
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->period($event, $this->place($event), $startsOn);
         $this->app->em->refresh($event);
-        $event->publish(true);
+        $event = $this->publishThroughApproval($event);
 
         return $event;
     }
@@ -66,11 +66,10 @@ class FestivitySearchTest extends TestCase
     function testTheMonthListHasOnlyFestivities()
     {
         $samba = $this->published('Samba de Roda de Santa Bárbara', ['Festas de Santos/Devocional'], '2026-12-03');
+        // Publicado sem o selo.
         $event = $this->draft();
         $this->period($event, $this->place($event), '2026-12-05');
-        $this->app->em->refresh($event);
-        $event->publish(true);
-        $this->assertSame(Event::STATUS_DRAFT, (int) $this->app->conn->fetchOne('SELECT status FROM event WHERE id = ?', [$event->id]), 'Sem as 6 etapas, nem publica');
+        $this->app->conn->executeStatement('UPDATE event SET status = ? WHERE id = ?', [Event::STATUS_ENABLED, $event->id]);
 
         $this->assertSame([$samba->id], FestivitySearch::idsInMonth(12));
     }
@@ -82,9 +81,9 @@ class FestivitySearchTest extends TestCase
         $this->complete($event, withPeriod: false);
         $occurrence = $this->period($event, $this->place($event), '2027-01-10');
         $occurrence->rule = ['startsOn' => '2027-01-10', 'until' => '2027-03-20', 'startsAt' => '18:00', 'duration' => 300, 'frequency' => 'daily'];
-        $occurrence->save(true);
+        $this->asSystem(fn () => $occurrence->save(true));
         $this->app->em->refresh($event);
-        $event->publish(true);
+        $event = $this->publishThroughApproval($event);
 
         $this->assertContains($event->id, FestivitySearch::idsInMonth(2));
         $this->assertNotContains($event->id, FestivitySearch::idsInMonth(4));
@@ -110,7 +109,7 @@ class FestivitySearchTest extends TestCase
             $event = $this->app->repo('Event')->find($event->id);
             $event->{FestivityFields::WITH_MASTERS} = 'Sim';
             $event->{FestivityFields::MASTERS} = "|{$agent->id}|";
-            $event->save(true);
+            $this->asSystem(fn () => $event->save(true));
         }
         $this->app->enableAccessControl();
 

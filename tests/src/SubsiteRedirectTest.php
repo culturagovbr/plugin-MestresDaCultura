@@ -230,7 +230,9 @@ class SubsiteRedirectTest extends TestCase
         $event->name = 'Festa do Divino';
         $event->owner = $user->profile;
         $event->status = Event::STATUS_DRAFT;
+        $this->app->disableAccessControl();
         $event->save(true);
+        $this->app->enableAccessControl();
 
         $this->app->conn->executeStatement('UPDATE event SET subsite_id = ? WHERE id = ?', [$subsite->id, $event->id]);
         $this->app->em->clear();

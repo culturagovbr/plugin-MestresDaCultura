@@ -110,30 +110,31 @@ class FestivityPlaceTest extends TestCase
         $occurrence = $this->period($event, $this->app->repo('Space')->find($place->id));
         $this->assertSame(Space::STATUS_DRAFT, $status(), 'O festejo em rascunho não publica o local');
 
-        $this->app->repo('Event')->find($event->id)->publish(true);
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
         $this->assertSame(Space::STATUS_ENABLED, $status(), 'Publicado com o festejo');
 
-        $this->app->repo('Event')->find($event->id)->unpublish(true);
+        $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->unpublish(true));
         $this->assertSame(Space::STATUS_DRAFT, $status(), 'Volta a rascunho com ele');
 
-        // O único período do festejo publicado não sai.
-        $this->app->repo('Event')->find($event->id)->publish(true);
+        // O único período do festejo publicado não sai, nem pelo saasSuperAdmin.
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
         $this->assertSame(Space::STATUS_ENABLED, $status(), 'Publicado de novo');
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         try {
             $this->app->repo('EventOccurrence')->find($occurrence->id)->delete(true);
             $this->fail('O último período do festejo publicado não sai');
         } catch (\MapasCulturais\Exceptions\PermissionDenied) {
         }
         // O festejo publicado na lixeira ou apagado de vez devolve o local a rascunho.
-        $this->app->repo('Event')->find($event->id)->delete(true);
+        $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->delete(true));
         $this->assertSame(Space::STATUS_DRAFT, $status(), 'O festejo na lixeira devolve o local a rascunho');
 
         $other = $this->draft($this->app->repo('Space')->find($place->id)->owner->user);
         $this->complete($other, false);
         $this->period($other, $this->app->repo('Space')->find($place->id));
-        $this->app->repo('Event')->find($other->id)->publish(true);
+        $this->publishThroughApproval($this->app->repo('Event')->find($other->id));
         $this->assertSame(Space::STATUS_ENABLED, $status());
-        $this->app->repo('Event')->find($other->id)->destroy(true);
+        $this->asSystem(fn () => $this->app->repo('Event')->find($other->id)->destroy(true));
         $this->assertSame(Space::STATUS_DRAFT, $status(), 'O festejo apagado de vez também: o endereço não fica no Mapa sem festejo');
     }
 
@@ -160,7 +161,7 @@ class FestivityPlaceTest extends TestCase
         $this->app->em->clear();
 
         $this->login($this->app->repo('User')->find($user->id));
-        $this->app->repo('Event')->find($event->id)->destroy(true);
+        $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->destroy(true));
 
         $this->assertSame(Space::STATUS_ENABLED, (int) $this->app->conn->fetchOne('SELECT status FROM space WHERE id = ?', [$space->id]), 'O espaço segue publicado');
     }
@@ -186,7 +187,7 @@ class FestivityPlaceTest extends TestCase
         $this->assertSame(Space::STATUS_DRAFT, $this->app->repo('Space')->find($place->id)->status);
 
         // O festejo na lixeira não prende o local.
-        $this->app->repo('Event')->find($event->id)->delete(true);
+        $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->delete(true));
         [$status] = $delete();
         $this->assertContains($status, [200, 302], 'Com o festejo na lixeira, a dona exclui (fora do AJAX o core redireciona)');
         $this->app->em->clear();
@@ -260,7 +261,7 @@ class FestivityPlaceTest extends TestCase
         $occurrence->status = \MapasCulturais\Entities\EventOccurrence::STATUS_PENDING;
         $occurrence->save(true);
         $this->app->enableAccessControl();
-        $this->app->repo('Event')->find($event->id)->publish(true);
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
 
         $status = fn (): int => (int) $this->app->conn->fetchOne('SELECT status FROM space WHERE id = ?', [$place->id]);
         $this->assertSame(Space::STATUS_DRAFT, $status(), 'O pendente não publica o local');

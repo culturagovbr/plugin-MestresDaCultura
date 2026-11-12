@@ -38,7 +38,7 @@ class FestivityImpactTest extends TestCase
 
         // A mestra já ligada que sai da Rede segue gravada sem travar o festejo; quem entra agora precisa do selo.
         $event->{FestivityFields::MASTERS} = "|{$master->id}|";
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->app->disableAccessControl();
         $master->removeSealRelation($seal);
         $this->app->enableAccessControl();
@@ -59,11 +59,11 @@ class FestivityImpactTest extends TestCase
         $event = $this->draft();
         $event->{FestivityFields::HAS_ACCESSIBILITY} = 'Sim';
         $event->{FestivityFields::ACCESSIBILITY} = ['Rampas', 'Intérprete de libras', 'Audiodescrição'];
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertSame(['Sim', 'Sim'], [$event->traducaoLibras, $event->descricaoSonora]);
 
         $event->{FestivityFields::ACCESSIBILITY} = ['Rampas'];
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $this->assertEmpty($event->traducaoLibras, 'Desmarcado, volta a não informado');
         $this->assertEmpty($event->descricaoSonora);
     }

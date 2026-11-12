@@ -65,8 +65,8 @@ class FestivityLinkTest extends TestCase
         $event = $this->draft();
         $this->complete($event);
         $event->name = $name;
-        $event->save(true);
-        $event->publish(true);
+        $this->asSystem(fn () => $event->save(true));
+        $event = $this->publishThroughApproval($event);
 
         return $event;
     }
@@ -75,12 +75,12 @@ class FestivityLinkTest extends TestCase
     private function master(string $answer): Agent
     {
         $this->login($this->admin);
-        $registration = $this->registrationDirector->createDraftRegistrations($this->opportunity, 1)[0];
+        $registration = $this->registrationDirector->createDraftRegistrations($this->app->repo('Opportunity')->find($this->opportunity->id), 1)[0];
         $registration->opportunity->registerRegistrationMetadata();
         $this->app->disableAccessControl();
         $registration->{$this->opportunityBuilder->getFieldName('festejo')} = $answer;
         $registration->save(true);
-        $registration->owner->createSealRelation($this->seal, true, true);
+        $registration->owner->createSealRelation($this->app->repo('Seal')->find($this->seal->id), true, true);
         $this->app->enableAccessControl();
         $this->app->conn->executeStatement('UPDATE registration SET status = 10 WHERE id = :id', ['id' => $registration->id]);
 
@@ -120,14 +120,14 @@ class FestivityLinkTest extends TestCase
         $marking = $this->published('Roda de Coco de São João');
         $marking->{FestivityFields::WITH_MASTERS} = 'Sim';
         $marking->{FestivityFields::MASTERS} = "|{$master->id}|";
-        $marking->save(true);
+        $this->asSystem(fn () => $marking->save(true));
 
         // Publicado sem o selo, não é festejo do Calendário.
         $unsealed = $this->draft();
         $unsealed->{FestivityFields::WITH_MASTERS} = 'Sim';
         $unsealed->{FestivityFields::MASTERS} = "|{$master->id}|";
-        $unsealed->save(true);
-        $unsealed->publish(true);
+        $this->asSystem(fn () => $unsealed->save(true));
+        $this->app->conn->executeStatement('UPDATE event SET status = ? WHERE id = ?', [Event::STATUS_ENABLED, $unsealed->id]);
         $this->logout();
 
         $this->app->em->clear();

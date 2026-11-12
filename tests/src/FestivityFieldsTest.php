@@ -81,11 +81,10 @@ class FestivityFieldsTest extends TestCase
 
     function testAVisitorSeesOnlyThePublicFields()
     {
-        // Festejo publicado, com as 6 etapas.
+        // Festejo publicado pela inscrição aprovada.
         $event = $this->draft();
         $this->complete($event);
-        $event->status = Event::STATUS_ENABLED;
-        $event->save(true);
+        $this->publishThroughApproval($event);
         $this->logout();
 
         $found = (new ApiQuery(Event::class, ['@select' => 'id,' . FestivityFields::SIZE . ',' . FestivityFields::CONSENT, 'id' => "EQ({$event->id})"]))->find();

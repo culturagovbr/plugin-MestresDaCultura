@@ -120,13 +120,13 @@ class FestivityPublicationTest extends TestCase
         $this->assertNotEmpty(FestivityForm::missing($linked), 'Faltam etapas ao evento montado');
         $this->assertSame([], array_intersect_key($linked->validationErrors, FestivityForm::missing($linked)), 'Sem a cobrança das etapas');
 
-        // Um festejo de fora, com o vínculo gravado só do lado do evento, segue cobrado.
+        // Um festejo de fora, com o vínculo gravado só do lado do evento, não publica.
         $other = $this->draft();
         $this->app->conn->executeStatement('INSERT INTO event_meta (id, object_id, key, value) VALUES (nextval(\'event_meta_id_seq\'), ?, ?, ?)', [$other->id, FestivityPublication::REGISTRATION, (string) $this->registrationId]);
         $this->app->em->refresh($other);
-        $other->publish(true);
+        $this->asSystem(fn () => $other->publish(true));
 
-        $this->assertSame(Event::STATUS_DRAFT, (int) $this->app->conn->fetchOne('SELECT status FROM event WHERE id = ?', [$other->id]), 'Sem as 6 etapas, fica em rascunho');
+        $this->assertSame(Event::STATUS_DRAFT, (int) $this->app->conn->fetchOne('SELECT status FROM event WHERE id = ?', [$other->id]), 'Sem o vínculo dos dois lados, fica em rascunho');
         $this->assertNull($this->sealRelationOf($other), 'E sem o selo');
     }
 
@@ -174,6 +174,7 @@ class FestivityPublicationTest extends TestCase
     function testTheRequestDoesNotWriteTheLink()
     {
         $event = $this->draft();
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
 
         $this->app->reset();
         $this->app->run($this->requestFactory->PATCH('event', 'single', [$event->id], ['name' => 'Novo nome', FestivityPublication::REGISTRATION => (string) $this->registrationId]), false);

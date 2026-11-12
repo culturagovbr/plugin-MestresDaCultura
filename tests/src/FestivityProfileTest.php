@@ -40,7 +40,7 @@ class FestivityProfileTest extends TestCase
         $agent = $this->userDirector->createUser()->profile;
         $this->app->disableAccessControl();
         $agent->name = $name;
-        $agent->save(true);
+        $this->asSystem(fn () => $agent->save(true));
         if ($sealed) {
             $agent->createSealRelation($seal, true, true);
         }
@@ -57,7 +57,7 @@ class FestivityProfileTest extends TestCase
         $owner->nomeCompleto = 'Celina Pereira dos Santos';
         $owner->emailPrivado = 'celina.privado@example.com';
         $owner->emailPublico = 'samba.santabarbara@example.com';
-        $owner->save(true);
+        $this->asSystem(fn () => $owner->save(true));
         $event->{FestivityFields::PRODUCER} = 'Pessoa Jurídica sem fins lucrativos';
         $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
         $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
@@ -66,11 +66,11 @@ class FestivityProfileTest extends TestCase
         $event->mdcFestejoRouanet = 'Sim';
         $event->mdcFestejoRouanetAnos = '2023, 2024';
         $event->{FestivityFields::CONSENT} = '1';
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
         $consent = $event->{FestivityFields::CONSENT};
         $this->period($event, $this->place($event));
         $this->app->em->refresh($event);
-        $event->publish(true);
+        $event = $this->publishThroughApproval($event);
         $this->logout();
 
         $profile = $this->profile($event);
@@ -95,7 +95,7 @@ class FestivityProfileTest extends TestCase
         // Grava direto uma mestra da Rede e uma que perdeu o selo.
         $event->{FestivityFields::WITH_MASTERS} = 'Sim';
         $event->{FestivityFields::MASTERS} = "|{$master->id}|{$former->id}|";
-        $event->save(true);
+        $this->asSystem(fn () => $event->save(true));
 
         $this->assertSame([$master->id], array_column($this->profile($event)['masters'], 'id'));
     }
@@ -104,7 +104,7 @@ class FestivityProfileTest extends TestCase
     {
         $event = $this->draft();
         $this->complete($event);
-        $event->publish(true);
+        $event = $this->publishThroughApproval($event);
         $this->logout();
 
         $this->app->reset();
