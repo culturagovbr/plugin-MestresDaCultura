@@ -211,7 +211,7 @@ class FestivityPlaceTest extends TestCase
         $places = array_column(FestivityPlace::ofUser($this->app->repo('User')->find($user->id)), null, 'id');
 
         $this->assertEqualsCanonicalizing([$used->id, $free->id], array_keys($places), 'Só os da pessoa, fora da lixeira');
-        $this->assertSame([['id' => $event->id, 'name' => $event->name, 'status' => Event::STATUS_DRAFT]], $places[$used->id]['festivities']);
+        $this->assertSame([['id' => $event->id, 'name' => $event->name, 'status' => Event::STATUS_DRAFT, 'registration' => null]], $places[$used->id]['festivities']);
         $this->assertSame([], $places[$free->id]['festivities']);
         $this->assertSame('Recife', $places[$free->id]['city']);
     }

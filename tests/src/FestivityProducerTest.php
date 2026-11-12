@@ -102,24 +102,6 @@ class FestivityProducerTest extends TestCase
         $this->assertArrayNotHasKey('responsible', FestivityForm::missing($event, 3));
     }
 
-    // No festejo novo (`/cadastrar-festejo/` sem id), as etapas 4 e 5 já abrem com a pessoa de quem cadastra.
-    function testANewFestivityBringsThePersonOfWhoRegisters()
-    {
-        $this->festivitySeal();
-        $user = $this->userDirector->createUser();
-        $this->login($user);
-        $user->profile->nomeCompleto = 'Celina Pereira dos Santos';
-        $this->asSystem(fn () => $user->profile->save(true));
-
-        $this->app->reset();
-        $this->app->run($this->requestFactory->GET('mdc', 'festivity'), false);
-        $person = $this->app->view->jsObject['config']['mdcFestivity']['person'] ?? null;
-
-        $this->assertSame($user->profile->id, $person['id'] ?? null);
-        $this->assertTrue($person['canEdit'] && $person['isOwn']);
-        $this->assertSame('Celina Pereira dos Santos', $person['data']['nomeCompleto'] ?? null);
-    }
-
     // Mudar o tipo de realizador apaga o que não vale mais para ele.
     function testChangingWhoRealizesClearsTheInstitution()
     {

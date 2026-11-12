@@ -36,30 +36,16 @@ class FestivityFormTest extends TestCase
         );
     }
 
-    function testAnyoneWithAnAccountOpensTheForm()
-    {
-        $this->login($this->userDirector->createUser());
-        [$status, $body] = $this->call($this->requestFactory->GET('mdc', 'festivity'));
-
-        $this->assertSame(200, $status);
-        $this->assertStringContainsString('<mdc-festivity-form', $body);
-
-        $this->logout();
-        $this->assertStatus401($this->requestFactory->GET('mdc', 'festivity'), 'O visitante é mandado entrar');
-    }
-
-    function testOnlyTheSaasSuperAdminContinuesTheFestivity()
+    function testOnlyTheSaasSuperAdminChecksTheSteps()
     {
         $event = $this->draft();
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'A dona não continua pelo evento');
+        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'A dona não confere pelo evento');
 
         $this->login($this->userDirector->createUser());
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'Outra pessoa não');
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'editFestivity', [$event->id]), 'Nem pela edição');
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'Nem confere as etapas');
+        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'Nem outra pessoa');
 
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
-        $this->assertStatus200($this->requestFactory->GET('mdc', 'festivity', [$event->id]), 'O saasSuperAdmin abre');
+        $this->assertStatus200($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'O saasSuperAdmin confere');
     }
 
     function testEachStepAsksOnlyForItsOwnFields()
@@ -105,15 +91,15 @@ class FestivityFormTest extends TestCase
         $this->assertSame(Event::STATUS_DRAFT, $status(), 'Nem com a chave em outra caixa');
     }
 
-    function testTheCoreEventScreensLeadToTheForm()
+    function testTheCoreEventScreensLeadToTheRegistration()
     {
         $event = $this->draft();
 
         [, , $location] = $this->call($this->requestFactory->GET('event', 'create'));
         $this->assertSame($this->app->createUrl('mdc', 'festivity'), $location, 'O "Criar evento" do core');
 
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         [, , $location] = $this->call($this->requestFactory->GET('event', 'edit', [$event->id]));
-        $this->assertSame($this->app->createUrl('mdc', 'editFestivity', [$event->id]), $location, 'A edição do core');
-        $this->assertStringEndsWith("/editar-festejo/{$event->id}/", $location);
+        $this->assertSame('', $location, 'O festejo sem inscrição fica na edição do core');
     }
 }
