@@ -12,6 +12,7 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityForm;
+use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPlace;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
@@ -19,8 +20,6 @@ use MDC\Services\FixedOpportunity;
 use MDC\Services\Curators;
 use MDC\Services\OtherQueue;
 use MDC\Services\ProgramSeal;
-use MDC\Services\PageTitles;
-use MDC\Services\ProgramVocabulary;
 use MDC\Services\TreeCuration;
 use MDC\Services\TreeDuplicates;
 use MDC\Services\TreeEquivalence;
@@ -135,8 +134,8 @@ class Controller extends \MapasCulturais\Controller
         $this->render('places');
     }
 
-    // O cadastro do festejo em 6 etapas (views/mdc/festivity.php): `/cadastrar-festejo/` começa um e
-    // `/editar-festejo/{id}/` continua. Quem tem conta cadastra; continua quem edita o evento.
+    // `/cadastrar-festejo/`: o festejo novo é uma inscrição em rascunho na oportunidade dos festejos; o rascunho vazio
+    // de quem entra é retomado.
     function GET_festivity()
     {
         $app = App::i();
@@ -147,37 +146,57 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
-        // O festejo pela API, com as imagens, os anexos, os vídeos e os links.
-        if ($this->festivity = $this->requestedFestivity()) {
-            $app->view->addRequestedEntityToJs(Event::class, $this->festivity->id);
+        $festivities = new FestivityOpportunity;
+        $opportunity = $festivities->isConfigured() ? $festivities->get() : null;
+
+        if (!$opportunity || $opportunity->status !== Opportunity::STATUS_ENABLED) {
+            $app->log->error($opportunity ? "MDC: a oportunidade dos festejos {$opportunity->id} não está publicada." : 'MDC: a oportunidade dos festejos não está configurada.');
+            $this->render('unavailable', ['festivity' => true]);
+
+            return;
         }
 
-        ProgramVocabulary::apply(['Adicionar imagem de perfil' => i::__('Adicionar foto do festejo')]);
+        // Busca e criação do festejo em fila por usuário.
+        $lock = "mdc-festivity-{$app->user->id}";
+        $app->lock($lock, wait_for_unlock: 5);
 
-        $app->view->jsObject['config']['mdcFestivity'] = [
-            'steps' => FestivityForm::steps(),
-            'required' => FestivityForm::requiredKeys(),
-            'classification' => FestivityFields::classification(),
-            'classificationKeys' => ['segment' => FestivityFields::SEGMENT, 'typologies' => FestivityFields::TYPOLOGIES, 'other' => FestivityFields::OTHER_TYPOLOGY],
-            'lists' => FestivityForm::lists(),
-            'funding' => FestivityForm::funding(),
-            'producers' => ['institution' => FestivityFields::WITH_INSTITUTION, 'cnpj' => FestivityFields::WITH_CNPJ],
-            'dependencies' => FestivityFields::dependencies(),
-            'person' => FestivityForm::person($this->festivity),
-            // Só mestras e mestres da Rede entram no festejo (FestivityForm::invalid).
-            'sealId' => (new ProgramSeal)->configuredId(),
-            'formUrl' => $app->createUrl('mdc', 'festivity'),
-            'editUrl' => $app->createUrl('mdc', 'editFestivity'),
-            'editTitle' => PageTitles::of('mdc', 'editFestivity'),
-            'checkUrl' => $app->createUrl('mdc', 'festivityCheck'),
-        ];
-        $this->render('festivity');
+        try {
+            $registration = $this->emptyDraftIn($opportunity) ?? ($opportunity->canUser('register') ? $this->create($opportunity) : null);
+
+            if (!$registration) {
+                $app->log->error("MDC: festejo novo recusado na oportunidade {$opportunity->id}; o período está fechado ou a inscrição foi recusada.");
+                $this->render('unavailable', ['festivity' => true]);
+
+                return;
+            }
+
+            $app->redirect($registration->editUrl);
+        } finally {
+            $app->unlock($lock);
+        }
     }
 
-    // A edição do festejo em `/editar-festejo/{id}/`, no mesmo formulário.
+    // `/editar-festejo/{número da inscrição}/` leva à página da inscrição: formulário, correção ou ficha.
     function GET_editFestivity()
     {
-        $this->GET_festivity();
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $festivities = new FestivityOpportunity;
+        $registration = $app->repo('Registration')->find((int) ($this->data['id'] ?? 0));
+
+        if (!$registration || !$festivities->isConfigured() || $festivities->get()?->id !== $registration->opportunity->id) {
+            $app->pass();
+        }
+
+        $registration->checkPermission('view');
+
+        $app->redirect($registration->singleUrl);
     }
 
     // Confere uma etapa do festejo, depois de salvar: os campos que faltam, campo => mensagens.
@@ -189,14 +208,6 @@ class Controller extends \MapasCulturais\Controller
         $step = isset($this->data['step']) ? (int) $this->data['step'] : null;
 
         $this->json((object) FestivityForm::missing($event, $step));
-    }
-
-    // Festejo do cadastro, entregue ao tema como a entidade da página (Theme::addRequestedEntityToJs).
-    private ?Event $festivity = null;
-
-    function getRequestedEntity(): ?Event
-    {
-        return $this->festivity;
     }
 
     private function requestedFestivity(): ?Event
@@ -423,6 +434,22 @@ class Controller extends \MapasCulturais\Controller
         return $found[0]->editUrl;
     }
 
+    // O rascunho de festejo de quem entra sem resposta nem anexo, o mais antigo.
+    private function emptyDraftIn(Opportunity $opportunity): ?Registration
+    {
+        $app = App::i();
+        $id = $app->conn->fetchOne(
+            "SELECT r.id FROM registration r
+             WHERE r.opportunity_id = :opportunity AND r.agent_id = :agent AND r.status = :draft
+               AND NOT EXISTS (SELECT 1 FROM registration_meta m WHERE m.object_id = r.id AND m.key LIKE 'field\\_%' AND COALESCE(m.value, '') NOT IN ('', '[]', '{}', '\"\"', 'null'))
+               AND NOT EXISTS (SELECT 1 FROM file f WHERE f.object_type = :type AND f.object_id = r.id)
+             ORDER BY r.id LIMIT 1",
+            ['opportunity' => $opportunity->id, 'agent' => $app->user->profile->id, 'draft' => Registration::STATUS_DRAFT, 'type' => Registration::class]
+        );
+
+        return $id ? $app->repo('Registration')->find($id) : null;
+    }
+
     // Grava o cadastro que passa nas validações da entidade; a recusa vai para o log.
     private function create(Opportunity $opportunity): ?Registration
     {
@@ -432,7 +459,10 @@ class Controller extends \MapasCulturais\Controller
         $registration->opportunity = $opportunity;
         $registration->owner = $app->user->profile;
 
-        if ($errors = $registration->validationErrors) {
+        // Confere o rascunho novo sem os campos do formulário.
+        $errors = array_filter($registration->validationErrors, fn ($key) => !preg_match('/^(field|file)_\d+$/', (string) $key), ARRAY_FILTER_USE_KEY);
+
+        if ($errors) {
             $app->log->error("MDC: cadastro recusado na oportunidade {$opportunity->id}: " . json_encode($errors, JSON_UNESCAPED_UNICODE));
 
             return null;

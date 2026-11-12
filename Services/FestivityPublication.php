@@ -58,6 +58,34 @@ class FestivityPublication
         );
     }
 
+    /**
+     * As inscrições dos eventos, pelo vínculo dos dois lados.
+     *
+     * @param int[] $eventIds
+     * @return array<int, int> evento => inscrição
+     */
+    static function registrationsOf(array $eventIds): array
+    {
+        if (!$eventIds) {
+            return [];
+        }
+
+        $rows = App::i()->conn->fetchAllKeyValue(
+            'SELECT e.object_id, r.object_id FROM event_meta e
+               JOIN registration_meta r ON r.object_id::text = e.value AND r.key = :event AND r.value = e.object_id::text
+             WHERE e.key = :registration AND e.object_id IN (:ids)',
+            ['event' => self::EVENT, 'registration' => self::REGISTRATION, 'ids' => array_map('intval', $eventIds)],
+            ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+        );
+
+        return array_map('intval', $rows);
+    }
+
+    static function registrationOf(Event $event): ?int
+    {
+        return $event->id ? self::registrationsOf([$event->id])[$event->id] ?? null : null;
+    }
+
     // O evento ligado a uma inscrição que está aprovada.
     static function isApproved(Event $event): bool
     {

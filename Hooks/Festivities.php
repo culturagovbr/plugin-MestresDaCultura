@@ -339,7 +339,7 @@ final class Festivities
         }
     }
 
-    // Cadastro do festejo em 6 etapas em `/cadastrar-festejo/`: criar e editar evento levam ao formulário, e o festejo
+    // `/cadastrar-festejo/` e `/editar-festejo/` sobre a inscrição: criar e editar evento levam a ela, e o festejo
     // publicado, por qualquer caminho, cobra as 6 etapas; o rascunho salva sem cobrar.
     private static function openTheFestivityForm(Plugin $plugin): void
     {
@@ -364,12 +364,18 @@ final class Festivities
             }
         }, 1000);
 
-        // No subsite dos Mestres, a edição do festejo leva ao formulário.
+        // No subsite dos Mestres, a edição do festejo leva quem vê a inscrição a ela; o saasSuperAdmin edita o evento.
         $app->hook('GET(event.edit):before', function () use ($app, $isFestivity) {
             $event = $this->requestedEntity;
 
-            if (Plugin::isTheme() && $event instanceof Event && $isFestivity($event)) {
-                $app->redirect($app->createUrl('mdc', 'editFestivity', [$event->id]));
+            if (!Plugin::isTheme() || !$event instanceof Event || !$isFestivity($event) || $app->user->is('saasSuperAdmin')) {
+                return;
+            }
+
+            $registration = Services\FestivityPublication::registrationOf($event);
+
+            if ($registration && $app->repo('Registration')->find($registration)?->canUser('view')) {
+                $app->redirect($app->createUrl('mdc', 'editFestivity', [$registration]));
             }
         });
 

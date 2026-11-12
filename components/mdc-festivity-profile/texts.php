@@ -4,6 +4,7 @@ use MapasCulturais\i;
 
 return [
     'no calendario' => i::__('Festejo no Calendário de Festejos Populares do Brasil'),
+    'editar festejo' => i::__('Editar festejo'),
     'porte' => i::__('Porte %s'),
     'desde' => i::__('Desde %s'),
     'edicoes' => i::__('%s edições'),

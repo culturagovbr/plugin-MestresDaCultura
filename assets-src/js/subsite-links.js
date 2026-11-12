@@ -1,5 +1,4 @@
-// No subsite dos Mestres, os links das entidades na tela: o nome cuja página não abre para quem vê fica sem link, e a
-// edição do festejo leva ao formulário em etapas.
+// No subsite dos Mestres, os links das entidades na tela: o nome cuja página não abre para quem vê fica sem link.
 (function () {
     const closed = $MAPAS.config.mdcClosedPages;
     const opportunities = closed?.opportunities ?? [];
@@ -17,10 +16,6 @@
     Entity.prototype.getUrl = function (action, params) {
         if (action === 'single' && isClosed(this)) {
             return null;
-        }
-
-        if (action === 'edit' && this.__objectType === 'event' && this.id) {
-            return Utils.createUrl('mdc', 'editFestivity', [this.id]);
         }
 
         return getUrl.call(this, action, params);

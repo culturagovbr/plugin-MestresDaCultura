@@ -197,8 +197,10 @@ class FestivityPlace
                 ->setParameter('spaces', $spaces)
                 ->getArrayResult();
 
+            $registrations = FestivityPublication::registrationsOf(array_column($rows, 'id'));
+
             foreach ($rows as $row) {
-                $festivities[(int) $row['space']][] = ['id' => (int) $row['id'], 'name' => $row['name'], 'status' => (int) $row['status']];
+                $festivities[(int) $row['space']][] = ['id' => (int) $row['id'], 'name' => $row['name'], 'status' => (int) $row['status'], 'registration' => $registrations[(int) $row['id']] ?? null];
             }
         }
 
