@@ -70,7 +70,7 @@ class MasterPublicDataTest extends TestCase
 
         $nodes = [];
         foreach (['Carnaval', 'Folia de Reis'] as $name) {
-            $node = $this->app->conn->fetchAssociative('SELECT id, parent_id FROM mdc_tree_node WHERE name = :name ORDER BY level LIMIT 1', ['name' => $name]);
+            $node = $this->app->conn->fetchAssociative("SELECT id, parent_id FROM mdc_tree_node WHERE name = :name AND tree = 'atuacao' ORDER BY level LIMIT 1", ['name' => $name]);
             $nodes[$node['parent_id']] = ['id' => (int) $node['parent_id'], 'parent' => null, 'name' => 'Celebrações e Rituais'];
             $nodes[$node['id']] = ['id' => (int) $node['id'], 'parent' => (int) $node['parent_id'], 'name' => $name];
         }
@@ -122,7 +122,7 @@ class MasterPublicDataTest extends TestCase
         $this->assertSame('PE', $agent->{MasterPublicData::UF});
         $this->assertSame('Olinda, PE', $agent->{MasterPublicData::CITY});
         $this->assertSame('Carnaval, Folia de Reis', $agent->{MasterPublicData::ACTIVITIES});
-        $carnaval = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Carnaval' ORDER BY level LIMIT 1");
+        $carnaval = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Carnaval' AND tree = 'atuacao' ORDER BY level LIMIT 1");
         $this->assertStringContainsString("|{$carnaval}|", (string) $agent->{MasterPublicData::ACTING}, 'Os itens da atuação, para o filtro');
     }
 

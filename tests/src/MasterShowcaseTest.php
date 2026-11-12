@@ -95,7 +95,7 @@ class MasterShowcaseTest extends TestCase
     {
         $nodes = [];
         foreach ($names as $name) {
-            $node = $this->app->conn->fetchAssociative('SELECT id, parent_id, name FROM mdc_tree_node WHERE name = :name ORDER BY level LIMIT 1', ['name' => $name]);
+            $node = $this->app->conn->fetchAssociative("SELECT id, parent_id, name FROM mdc_tree_node WHERE name = :name AND tree = 'atuacao' ORDER BY level LIMIT 1", ['name' => $name]);
             if ($node['parent_id'] && !isset($nodes[$node['parent_id']])) {
                 $parent = $this->app->conn->fetchAssociative('SELECT id, parent_id, name FROM mdc_tree_node WHERE id = :id', ['id' => $node['parent_id']]);
                 $nodes[$parent['id']] = ['id' => (int) $parent['id'], 'parent' => null, 'name' => $parent['name']];

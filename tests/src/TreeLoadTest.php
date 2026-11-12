@@ -50,14 +50,14 @@ class TreeLoadTest extends TestCase
 
     function testLoadsEveryNodeOfTheSpreadsheet()
     {
-        $this->assertSame(356, $this->repo()->count(['status' => Node::STATUS_ENABLED]));
+        $this->assertSame(356, $this->repo()->count(['status' => Node::STATUS_ENABLED, 'tree' => Node::TREE_ACTING]));
         $this->assertCount(7, $this->repo()->findTree());
     }
 
     function testComputesTheLevelOfEachNode()
     {
         $levels = $this->app->em->getConnection()->fetchAllKeyValue(
-            'SELECT level, COUNT(*) FROM mdc_tree_node GROUP BY level ORDER BY level'
+            "SELECT level, COUNT(*) FROM mdc_tree_node WHERE tree = 'atuacao' GROUP BY level ORDER BY level"
         );
 
         $this->assertEquals([1 => 7, 2 => 129, 3 => 151, 4 => 69], $levels);
@@ -117,6 +117,6 @@ class TreeLoadTest extends TestCase
 
         $updates[self::UPDATE]();
 
-        $this->assertSame(356, $this->repo()->count([]));
+        $this->assertSame(356, $this->repo()->count(['tree' => Node::TREE_ACTING]));
     }
 }
