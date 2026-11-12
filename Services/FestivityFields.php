@@ -2,8 +2,12 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Exception\InvalidFieldNameException;
+use Doctrine\DBAL\Exception\TableNotFoundException;
 use MapasCulturais\App;
 use MapasCulturais\i;
+use MDC\Entities\Node;
 
 /**
  * Os campos do festejo, que é um Evento do core: a chave, o tipo, as opções e o que é privado (só o aceite e o CNPJ).
@@ -114,13 +118,14 @@ class FestivityFields
     static function definitions(): array
     {
         $list = fn (array $values) => array_combine($values, $values);
+        $trees = self::trees(legible: true);
         // Grava as listas no JSON sem escapar acento nem barra.
         $multiselect = ['type' => 'multiselect', 'serialize' => fn ($value) => json_encode(array_values(array_filter((array) $value)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)];
         $yesNo = ['type' => 'radio', 'options' => ['Sim' => i::__('Sim'), 'Não' => i::__('Não')]];
 
         $definitions = [
-            self::SEGMENT => ['label' => i::__('Segmento'), 'type' => 'select', 'options' => $list(array_column(self::classification(), 'segmento'))],
-            self::TYPOLOGIES => ['label' => i::__('Tipologias'), 'options' => $list(array_merge(...array_column(self::classification(), 'tipologias')))] + $multiselect,
+            self::SEGMENT => ['label' => i::__('Segmento'), 'type' => 'select', 'options' => $list(array_column($trees['classification'], 'segmento'))],
+            self::TYPOLOGIES => ['label' => i::__('Tipologias'), 'options' => $list(array_merge(...array_column($trees['classification'], 'tipologias')))] + $multiselect,
             self::OTHER_TYPOLOGY => ['label' => i::__('Outra tipologia'), 'type' => 'string'],
             self::FIRST_YEAR => ['label' => i::__('Ano da primeira realização'), 'type' => 'integer'],
             self::EDITIONS => ['label' => i::__('Edições realizadas'), 'type' => 'integer'],
@@ -143,7 +148,7 @@ class FestivityFields
                 'Periferia Urbana', 'Outro',
             ])],
             self::LAW => ['label' => i::__('Reconhecido por legislação própria')] + $yesNo,
-            self::ECONOMY => ['label' => i::__('Atividades da economia criativa'), 'options' => $list(self::economyValues())] + $multiselect,
+            self::ECONOMY => ['label' => i::__('Atividades da economia criativa'), 'options' => $list(self::economyValues($trees['economy']))] + $multiselect,
             self::OTHER_ECONOMY => ['label' => i::__('Outra atividade da economia criativa'), 'type' => 'string'],
             self::WITH_MASTERS => ['label' => i::__('Com Mestras e Mestres')] + $yesNo,
             self::MASTERS => ['label' => i::__('Mestras e Mestres da Rede no festejo'), 'type' => 'string'],
@@ -321,16 +326,64 @@ class FestivityFields
         ];
     }
 
-    /** @return list<array{segmento: string, tipologias: list<string>}> as tipologias por segmento */
-    static function classification(): array
+    /** @return list<array{segmento: string, tipologias: list<string>}> as ativas; `$legible` põe as desativadas */
+    static function classification(bool $legible = false): array
     {
-        return self::load('festejos-classificacao');
+        return self::trees($legible)['classification'];
     }
 
-    /** @return list<array{segmento: string, ocupacoes: list<string>}> as ocupações da economia criativa por segmento */
-    static function economy(): array
+    /** @return list<array{segmento: string, ocupacoes: list<string>}> as ativas; `$legible` põe as desativadas */
+    static function economy(bool $legible = false): array
     {
-        return self::load('festejos-economia');
+        return self::trees($legible)['economy'];
+    }
+
+    /**
+     * As duas árvores do festejo numa consulta, fora a lixeira; sem `$legible`, só os ativos. Sem a coluna ou a
+     * tabela da árvore, os arquivos da carga.
+     *
+     * @return array{classification: list<array<string, mixed>>, economy: list<array<string, mixed>>}
+     */
+    private static function trees(bool $legible): array
+    {
+        $children = [Node::TREE_FESTIVITY_CLASSIFICATION => 'tipologias', Node::TREE_FESTIVITY_ECONOMY => 'ocupacoes'];
+        $conn = App::i()->conn;
+
+        try {
+            $rows = $conn->fetchAllAssociative(
+                'SELECT id, parent_id, name, status, tree FROM mdc_tree_node WHERE tree IN (:trees) AND status <> :trash
+                 ORDER BY level, display_order, id',
+                ['trees' => array_keys($children), 'trash' => Node::STATUS_TRASH],
+                ['trees' => ArrayParameterType::STRING]
+            );
+        } catch (InvalidFieldNameException | TableNotFoundException $missing) {
+            if ($conn->isTransactionActive()) {
+                throw $missing;
+            }
+
+            return ['classification' => self::load('festejos-classificacao'), 'economy' => self::load('festejos-economia')];
+        }
+
+        $segments = array_fill_keys(array_keys($children), []);
+
+        foreach ($rows as $row) {
+            if (!$legible && (int) $row['status'] !== Node::STATUS_ENABLED) {
+                continue;
+            }
+
+            $tree = $row['tree'];
+
+            if ($row['parent_id'] === null) {
+                $segments[$tree][(int) $row['id']] = ['segmento' => $row['name'], $children[$tree] => []];
+            } elseif (isset($segments[$tree][(int) $row['parent_id']])) {
+                $segments[$tree][(int) $row['parent_id']][$children[$tree]][] = $row['name'];
+            }
+        }
+
+        return [
+            'classification' => array_values($segments[Node::TREE_FESTIVITY_CLASSIFICATION]),
+            'economy' => array_values($segments[Node::TREE_FESTIVITY_ECONOMY]),
+        ];
     }
 
     /** @return list<array{tipo: string, requisitos: list<string>}> os requisitos de acessibilidade por tipo */
@@ -345,12 +398,15 @@ class FestivityFields
         return self::load('festejos-acolhimento');
     }
 
-    /** @return list<string> */
-    private static function economyValues(): array
+    /**
+     * @param list<array{segmento: string, ocupacoes: list<string>}> $economy
+     * @return list<string> "Segmento: atividade"
+     */
+    private static function economyValues(array $economy): array
     {
         $values = [];
 
-        foreach (self::economy() as $segment) {
+        foreach ($economy as $segment) {
             foreach ($segment['ocupacoes'] as $occupation) {
                 $values[] = "{$segment['segmento']}: {$occupation}";
             }

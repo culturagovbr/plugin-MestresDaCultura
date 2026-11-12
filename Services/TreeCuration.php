@@ -30,13 +30,14 @@ class TreeCuration
             throw new CurationRefused(i::__('Atividade é o último nível da árvore: não há itens abaixo dela.'));
         }
 
-        $this->refuseSiblingWithTheSameName($parent, $name);
+        $tree = $parent?->getTree() ?? Node::TREE_ACTING;
+        $this->refuseSiblingWithTheSameName($parent, $tree, $name);
 
         $node = new Node;
         $node->parent = $parent;
         $node->name = $name;
         // Entra no fim da lista.
-        $node->displayOrder = $this->nextOrderUnder($parent);
+        $node->displayOrder = $this->nextOrderUnder($parent, $tree);
         $node->save(true);
 
         return $node;
@@ -52,7 +53,7 @@ class TreeCuration
             throw new CurationRefused(i::__('O nome não mudou.'));
         }
 
-        $this->refuseSiblingWithTheSameName($node->parent, $name, $node);
+        $this->refuseSiblingWithTheSameName($node->parent, $node->getTree(), $name, $node);
 
         $node->name = $name;
         $node->save(true);
@@ -71,7 +72,7 @@ class TreeCuration
 
         $this->refuseDisabled($node, i::__('"%s" está desativado: reative antes de mudar a ordem.'));
 
-        $siblings = array_values(array_filter($this->siblingsOf($node->parent), fn (Node $sibling) => $sibling->status === Node::STATUS_ENABLED));
+        $siblings = array_values(array_filter($this->siblingsOf($node->parent, $node->getTree()), fn (Node $sibling) => $sibling->status === Node::STATUS_ENABLED));
         $position = array_search($node, $siblings, true);
         $neighbor = $siblings[$position + $offset] ?? null;
 
@@ -110,6 +111,10 @@ class TreeCuration
             throw new CurationRefused(sprintf(i::__('"%s" está desativado: reative antes de mover itens para ele.'), $parent->name));
         }
 
+        if ($parent && $parent->getTree() !== $node->getTree()) {
+            throw new CurationRefused(sprintf(i::__('"%s" não pode ir para outra árvore.'), $node->name));
+        }
+
         // O ramo inteiro conta, inclusive o que está desativado e pode voltar.
         $height = $this->deepestLevel($descendant_ids, $node->level) - $node->level;
 
@@ -117,9 +122,9 @@ class TreeCuration
             throw new CurationRefused(i::__('O ramo não cabe nesse lugar: a árvore tem no máximo 4 níveis.'));
         }
 
-        $this->refuseSiblingWithTheSameName($parent, $node->name, $node);
+        $this->refuseSiblingWithTheSameName($parent, $node->getTree(), $node->name, $node);
 
-        $node->displayOrder = $this->nextOrderUnder($parent);
+        $node->displayOrder = $this->nextOrderUnder($parent, $node->getTree());
         $node->parent = $parent;
         $node->save(true);
     }
@@ -157,7 +162,7 @@ class TreeCuration
             throw new CurationRefused(sprintf(i::__('"%s" está desativado: reative primeiro o item acima.'), $node->parent->name));
         }
 
-        $this->refuseSiblingWithTheSameName($node->parent, $node->name, $node);
+        $this->refuseSiblingWithTheSameName($node->parent, $node->getTree(), $node->name, $node);
 
         $node->status = Node::STATUS_ENABLED;
         $node->save(true);
@@ -170,9 +175,9 @@ class TreeCuration
         }
     }
 
-    private function nextOrderUnder(?Node $parent): int
+    private function nextOrderUnder(?Node $parent, string $tree): int
     {
-        $siblings = $this->siblingsOf($parent);
+        $siblings = $this->siblingsOf($parent, $tree);
 
         return $siblings ? max(array_map(fn (Node $sibling) => $sibling->displayOrder, $siblings)) + 1 : 1;
     }
@@ -185,10 +190,10 @@ class TreeCuration
         return array_reduce($ids, fn (int $deepest, int $id) => max($deepest, $repository->find($id)->level), $default);
     }
 
-    /** @return Node[] irmãos na ordem da lista, inclusive desativados */
-    private function siblingsOf(?Node $parent): array
+    /** @return Node[] irmãos na árvore, na ordem da lista, inclusive desativados */
+    private function siblingsOf(?Node $parent, string $tree): array
     {
-        return App::i()->repo(Node::class)->findBy(['parent' => $parent], ['displayOrder' => 'ASC', 'id' => 'ASC']);
+        return App::i()->repo(Node::class)->findBy(['parent' => $parent, 'tree' => $tree], ['displayOrder' => 'ASC', 'id' => 'ASC']);
     }
 
     /** @param Node[] $siblings */
@@ -201,9 +206,9 @@ class TreeCuration
     }
 
     // Recusa irmão ativo de mesmo nome, sem contar caixa e acento ("Coco de Roda" e "Côco de roda").
-    private function refuseSiblingWithTheSameName(?Node $parent, string $name, ?Node $except = null): void
+    private function refuseSiblingWithTheSameName(?Node $parent, string $tree, string $name, ?Node $except = null): void
     {
-        foreach ($this->siblingsOf($parent) as $sibling) {
+        foreach ($this->siblingsOf($parent, $tree) as $sibling) {
             if ($sibling !== $except && $sibling->status === Node::STATUS_ENABLED && TreeText::comparable($sibling->name) === TreeText::comparable($name)) {
                 throw new CurationRefused(sprintf(i::__('Já existe "%s" neste mesmo lugar.'), $sibling->name));
             }

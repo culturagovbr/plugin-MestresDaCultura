@@ -144,7 +144,7 @@ class TreeDuplicates
     /** @return array<array{id: int, name: string, ancestors: int[]}> */
     private function activeNodes(): array
     {
-        $rows = App::i()->em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE status != ?', [Node::STATUS_TRASH]);
+        $rows = App::i()->em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE status != ? AND tree = ?', [Node::STATUS_TRASH, Node::TREE_ACTING]);
         $parentOf = array_column($rows, 'parent_id', 'id');
         $nodes = [];
 

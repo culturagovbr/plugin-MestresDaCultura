@@ -6,7 +6,9 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\Mapping as ORM;
 use MapasCulturais\App;
+use MapasCulturais\i;
 use MapasCulturais\Traits;
+use MDC\Exceptions\CurationRefused;
 use MDC\Services\Curators;
 
 /**
@@ -15,6 +17,7 @@ use MDC\Services\Curators;
  * @property int $level Profundidade na árvore, derivada do pai
  * @property int $displayOrder Ordem entre os irmãos, definida pela curadoria
  * @property int $status
+ * @property string $tree A árvore do item: atuação ou uma das listas do festejo
  * @property \MDC\Entities\Node|null $parent
  * @property-read \MDC\Entities\Node[] $children
  *
@@ -25,6 +28,10 @@ use MDC\Services\Curators;
  */
 class Node extends \MapasCulturais\Entity
 {
+    const TREE_ACTING = 'atuacao';
+    const TREE_FESTIVITY_CLASSIFICATION = 'festejos-classificacao';
+    const TREE_FESTIVITY_ECONOMY = 'festejos-economia';
+
     use Traits\EntityNested,
         Traits\EntitySoftDelete,
         Traits\EntityRevision;
@@ -85,10 +92,23 @@ class Node extends \MapasCulturais\Entity
      */
     protected $status = self::STATUS_ENABLED;
 
+    /**
+     * @var string
+     *
+     * @ORM\Column(name="tree", type="string", length=40, nullable=false, options={"default": "atuacao"})
+     */
+    protected $tree = self::TREE_ACTING;
+
     // Lê o nível carregando o item, mesmo quando é um proxy do Doctrine.
     function getLevel(): int
     {
         return $this->level;
+    }
+
+    // Lê a árvore carregando o item, mesmo quando é um proxy do Doctrine.
+    function getTree(): string
+    {
+        return $this->tree;
     }
 
     function getChildren(): array
@@ -101,6 +121,15 @@ class Node extends \MapasCulturais\Entity
         // `parent` só recebe o pai novo mais adiante, dentro do save.
         $parent = $this->getParent();
         $previous_level = $this->level;
+
+        // O item fica na árvore do pai; o já gravado não muda de árvore.
+        if ($parent && $parent->getTree() !== $this->tree) {
+            if ($this->id) {
+                throw new CurationRefused(sprintf(i::__('"%s" não pode ir para outra árvore.'), $this->name));
+            }
+
+            $this->tree = $parent->getTree();
+        }
 
         $this->level = $parent ? $parent->getLevel() + 1 : 1;
 

@@ -3,6 +3,7 @@
 use MapasCulturais\App;
 use MDC\Entities\Node;
 
+use function MapasCulturais\__column_exists;
 use function MapasCulturais\__exec;
 use function MapasCulturais\__table_exists;
 
@@ -37,6 +38,21 @@ return [
         __exec('CREATE UNIQUE INDEX UNQ_mdc_tree_node_root ON mdc_tree_node (name) WHERE parent_id IS NULL AND status > 0');
     },
 
+    // Separa as árvores na mesma tabela: a de atuação e as listas do festejo.
+    'mdc: separa as árvores na tabela da árvore de atuação' => function () {
+        if (__column_exists('mdc_tree_node', 'tree')) {
+            return;
+        }
+
+        __exec("ALTER TABLE mdc_tree_node ADD tree VARCHAR(40) DEFAULT 'atuacao' NOT NULL");
+    },
+
+    // O nome do segmento é único dentro de cada árvore.
+    'mdc: nome do segmento único por árvore' => function () {
+        __exec('DROP INDEX IF EXISTS UNQ_mdc_tree_node_root');
+        __exec('CREATE UNIQUE INDEX UNQ_mdc_tree_node_root ON mdc_tree_node (tree, name) WHERE parent_id IS NULL AND status > 0');
+    },
+
     'mdc: registra o nó da árvore no enum object_type' => function () {
         __exec('
             DO $$
@@ -57,7 +73,7 @@ return [
         $conn = App::i()->em->getConnection();
 
         // Só carrega com a tabela vazia.
-        if ($conn->fetchOne('SELECT 1 FROM mdc_tree_node LIMIT 1')) {
+        if ($conn->fetchOne('SELECT 1 FROM mdc_tree_node WHERE tree = ? LIMIT 1', [Node::TREE_ACTING])) {
             return;
         }
 
@@ -222,5 +238,47 @@ return [
         }
 
         \MDC\Services\FestivityField::convertTheMastersQuestion();
+    },
+
+    // Segmentos com as tipologias e segmentos com as atividades da economia criativa, pela entidade.
+    'mdc: carrega as árvores dos festejos' => function () {
+        $conn = App::i()->em->getConnection();
+        $trees = [
+            Node::TREE_FESTIVITY_CLASSIFICATION => ['festejos-classificacao', 'tipologias'],
+            Node::TREE_FESTIVITY_ECONOMY => ['festejos-economia', 'ocupacoes'],
+        ];
+
+        foreach ($trees as $tree => [$file, $children]) {
+            // Só carrega a árvore vazia.
+            if ($conn->fetchOne('SELECT 1 FROM mdc_tree_node WHERE tree = ? LIMIT 1', [$tree])) {
+                continue;
+            }
+
+            $items = json_decode(file_get_contents(__DIR__ . "/data/{$file}.json"), true, flags: JSON_THROW_ON_ERROR)['itens'];
+            $conn->beginTransaction();
+
+            try {
+                foreach ($items as $position => $item) {
+                    $segment = new Node;
+                    $segment->tree = $tree;
+                    $segment->name = $item['segmento'];
+                    $segment->displayOrder = $position + 1;
+                    $segment->save(true);
+
+                    foreach ($item[$children] as $order => $name) {
+                        $node = new Node;
+                        $node->parent = $segment;
+                        $node->name = $name;
+                        $node->displayOrder = $order + 1;
+                        $node->save(true);
+                    }
+                }
+
+                $conn->commit();
+            } catch (\Throwable $e) {
+                $conn->rollBack();
+                throw $e;
+            }
+        }
     },
 ];

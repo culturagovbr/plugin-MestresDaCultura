@@ -16,14 +16,14 @@ class Node extends \MapasCulturais\Repository
     private const ROOT = 0;
 
     /**
-     * Árvore inteira, aninhada, sem os nós removidos.
+     * A árvore (a de atuação, sem outra indicada), aninhada, sem os nós removidos.
      *
      * @return TreeNode[]
      */
-    function findTree(): array
+    function findTree(string $tree = NodeEntity::TREE_ACTING): array
     {
         $nodes = $this->findBy(
-            ['status' => NodeEntity::STATUS_ENABLED],
+            ['status' => NodeEntity::STATUS_ENABLED, 'tree' => $tree],
             ['level' => 'ASC', 'displayOrder' => 'ASC', 'id' => 'ASC']
         );
 
@@ -31,15 +31,16 @@ class Node extends \MapasCulturais\Repository
     }
 
     /**
-     * Árvore inteira como a curadoria vê: com os desativados e o uso de cada item, sem a lixeira.
+     * A árvore (a de atuação, sem outra indicada) como a curadoria vê: com os desativados e o uso de cada item,
+     * sem a lixeira.
      *
      * @return CurationNode[]
      */
-    function findCurationTree(): array
+    function findCurationTree(string $tree = NodeEntity::TREE_ACTING): array
     {
         $nodes = $this->createQueryBuilder('n')
-            ->where('n.status != :trash')
-            ->setParameter('trash', NodeEntity::STATUS_TRASH)
+            ->where('n.status != :trash')->andWhere('n.tree = :tree')
+            ->setParameter('trash', NodeEntity::STATUS_TRASH)->setParameter('tree', $tree)
             ->orderBy('n.level', 'ASC')->addOrderBy('n.displayOrder', 'ASC')->addOrderBy('n.id', 'ASC')
             ->getQuery()->getResult();
 
@@ -65,13 +66,13 @@ class Node extends \MapasCulturais\Repository
     }
 
     /**
-     * Caminho de cada item (fora a lixeira), da raiz até ele, numa consulta só.
+     * Caminho de cada item da árvore (fora a lixeira), da raiz até ele, numa consulta só.
      *
      * @return array<int,string> id => "Segmento › Tipologia › ..."
      */
-    function findPaths(): array
+    function findPaths(string $tree = NodeEntity::TREE_ACTING): array
     {
-        $rows = $this->_em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name FROM mdc_tree_node WHERE status != ?', [NodeEntity::STATUS_TRASH]);
+        $rows = $this->_em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name FROM mdc_tree_node WHERE status != ? AND tree = ?', [NodeEntity::STATUS_TRASH, $tree]);
         $nodes = array_column($rows, null, 'id');
         $paths = [];
 

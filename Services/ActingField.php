@@ -360,8 +360,8 @@ class ActingField
         }
 
         $rows = App::i()->em->getConnection()->fetchAllAssociative(
-            'SELECT id, parent_id, name, status FROM mdc_tree_node WHERE id IN (?)',
-            [array_values($ids)],
+            'SELECT id, parent_id, name, status FROM mdc_tree_node WHERE id IN (?) AND tree = ?',
+            [array_values($ids), Node::TREE_ACTING],
             [ArrayParameterType::INTEGER]
         );
 

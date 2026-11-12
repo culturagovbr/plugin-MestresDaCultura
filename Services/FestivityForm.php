@@ -185,7 +185,7 @@ class FestivityForm
     {
         $segment = $event->{FestivityFields::SEGMENT};
         $typologies = (array) $event->{FestivityFields::TYPOLOGIES};
-        $ofSegment = array_column(FestivityFields::classification(), 'tipologias', 'segmento')[$segment] ?? [];
+        $ofSegment = array_column(FestivityFields::classification(legible: true), 'tipologias', 'segmento')[$segment] ?? [];
         $count = count($typologies) + (self::filled($event->{FestivityFields::OTHER_TYPOLOGY}) ? 1 : 0);
 
         $invalid = [];

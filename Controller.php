@@ -268,7 +268,7 @@ class Controller extends \MapasCulturais\Controller
 
         $app = App::i();
 
-        $node = $app->repo(Node::class)->find((int) ($this->data['id'] ?? 0));
+        $node = $app->repo(Node::class)->findOneBy(['id' => (int) ($this->data['id'] ?? 0), 'tree' => Node::TREE_ACTING]);
 
         if (!$node) {
             $this->errorJson(i::__('Item da árvore não encontrado.'), 404);
@@ -424,7 +424,7 @@ class Controller extends \MapasCulturais\Controller
             return null;
         }
 
-        $node = App::i()->repo(Node::class)->find((int) $id);
+        $node = App::i()->repo(Node::class)->findOneBy(['id' => (int) $id, 'tree' => Node::TREE_ACTING]);
 
         if (!$node || $node->status === Node::STATUS_TRASH) {
             $this->errorJson(i::__('Item da árvore não encontrado.'), 404);

@@ -35,7 +35,7 @@ class OtherQueue
         if ($status === self::PENDING && $result['entries']) {
             $nodes = array_map(
                 fn (Node $node) => ['id' => $node->id, 'name' => $node->name, 'parent' => $node->parent?->id],
-                App::i()->repo(Node::class)->findBy(['status' => Node::STATUS_ENABLED])
+                App::i()->repo(Node::class)->findBy(['status' => Node::STATUS_ENABLED, 'tree' => Node::TREE_ACTING])
             );
             $result['entries'] = array_map(fn (OtherEntry $entry) => $entry->withSuggestions(self::suggest($entry->key, $entry->parent, $nodes)), $result['entries']);
         }
