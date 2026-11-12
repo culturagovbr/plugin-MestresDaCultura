@@ -15,8 +15,10 @@ class PageTitles
      *
      * @param array<int|string,mixed> $data os parâmetros da tela
      */
-    static function of(string $controller, string $action, array $data = []): ?string
+    static function of(string $controller, string $action, array $data = [], bool $festivity = false): ?string
     {
+        $program = ProgramVocabulary::appliesTo(App::i()->user);
+
         $title = match ("{$controller}.{$action}") {
             'mdc.masters' => i::__('Mestras e Mestres'),
             'mdc.festivities' => i::__('Festejos Populares'),
@@ -34,9 +36,9 @@ class PageTitles
                 'termsUse' => i::__('Autorização de Uso de Imagem'),
                 default => null,
             },
-            'registration.single', 'registration.view' => ProgramVocabulary::appliesTo(App::i()->user) ? i::__('Ficha do cadastro') : i::__('Inscrição'),
-            'registration.edit', 'registration.registrationEdit' => ProgramVocabulary::appliesTo(App::i()->user) ? i::__('Formulário de cadastro') : i::__('Inscrição'),
-            'registration.evaluation' => ProgramVocabulary::appliesTo(App::i()->user) ? i::__('Moderação do cadastro') : i::__('Avaliação'),
+            'registration.single', 'registration.view' => $program ? ($festivity ? i::__('Ficha do festejo') : i::__('Ficha do cadastro')) : i::__('Inscrição'),
+            'registration.edit', 'registration.registrationEdit' => $program ? ($festivity ? i::__('Formulário do festejo') : i::__('Formulário de cadastro')) : i::__('Inscrição'),
+            'registration.evaluation' => $program ? ($festivity ? i::__('Moderação do festejo') : i::__('Moderação do cadastro')) : i::__('Avaliação'),
             'panel.mdc-tree-curation' => i::__('Curadoria da Árvore de Atuação'),
             'site.error' => match ((int) ($data['code'] ?? 0)) {
                 403 => i::__('Acesso negado'),

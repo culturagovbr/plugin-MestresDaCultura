@@ -10,8 +10,8 @@ use POMO\Translations\NOOPTranslations;
 use POMO\Translations\Translations;
 
 /**
- * "Cadastro" no lugar de "inscrição" nas telas da mestra e do moderador, como traduções de frases inteiras (POMO), só
- * no subsite dos Mestres e só para quem não é admin.
+ * "Cadastro" no lugar de "inscrição" nas telas da mestra e do moderador, e "festejo" nas da inscrição de festejo, como
+ * traduções de frases inteiras (POMO), só no subsite dos Mestres e só para quem não é admin.
  */
 class ProgramVocabulary
 {
@@ -38,6 +38,27 @@ class ProgramVocabulary
         'Período de inscrição' => 'Período de cadastro',
         'Número da inscrição' => 'Número do cadastro',
         'Data da inscrição' => 'Data do cadastro',
+    ];
+
+    // As mesmas frases na inscrição de festejo.
+    const FESTIVITY_REGISTRATION_PHRASES = [
+        'Inscrição' => 'Festejo',
+        'Ficha de inscrição' => 'Ficha do festejo',
+        'Nº de inscrição' => 'Nº do festejo',
+        'Inscrição realizada em' => 'Festejo cadastrado em',
+        'Inscrição sem data de envio.' => 'Festejo sem data de envio.',
+        'Fase de inscrições' => 'Fase de cadastro do festejo',
+        'Formulário de inscrição' => 'Formulário do festejo',
+        'Informações da inscrição' => 'Informações do festejo',
+        'Os dados da sua inscrição serão salvos automaticamente a cada {{resultTime}} segundos.' => 'Os dados do festejo serão salvos automaticamente a cada {{resultTime}} segundos.',
+        'Ops! Encontramos erros no preenchimento da inscrição' => 'Ops! Encontramos erros no preenchimento do festejo',
+        'Só é possível enviar a inscrição após o preenchimento de todos os campos obrigatórios' => 'Só é possível enviar o festejo após o preenchimento de todos os campos obrigatórios',
+        'Quer enviar sua inscrição?' => 'Quer enviar o cadastro do festejo?',
+        'Ao enviar sua inscrição você já estará participando da oportunidade.' => 'Ao enviar, o festejo segue para a moderação do Calendário de Festejos Populares.',
+        "Sua inscrição foi salva em rascunho. Para retornar, vá ao <b><u>Painel de Controle</u></b>, acesse \n                        <b><u>Minhas Inscrições</u></b> e encontre a inscrição na aba \n                        <b>Não enviadas</b>." => 'O festejo foi salvo em rascunho. Para retornar, vá ao <b><u>Painel de Controle</u></b> e abra o festejo em <b>Meus festejos</b>.',
+        'Período de inscrição' => 'Período de cadastro',
+        'Número da inscrição' => 'Número do festejo',
+        'Data da inscrição' => 'Data do cadastro do festejo',
     ];
 
     // Frases do festejo, para qualquer pessoa no subsite, inclusive a administração.

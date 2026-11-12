@@ -30,6 +30,7 @@ final class RegistrationForm
         self::showActingFieldAsTextInPdf($plugin);
         self::limitToOneRegistrationPerUser($plugin);
         self::fixTheProgramBreadcrumbs($plugin);
+        self::speakOfTheFestivity($plugin);
         self::markFormSections($plugin);
         self::showAgeInForm($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
@@ -231,17 +232,40 @@ final class RegistrationForm
                 return;
             }
 
+            $festivity = $program->isFestivityOpportunity($registration->opportunity);
+
             if ($controller->action === 'evaluation') {
-                $breadcrumb = Services\ProgramBreadcrumb::evaluation($current);
+                $breadcrumb = Services\ProgramBreadcrumb::evaluation($current, $festivity);
             } else {
                 $isForm = $controller->action === 'registrationEdit' || (end($current)['label'] ?? null) === i::__('Formulário');
-                $breadcrumb = Services\ProgramBreadcrumb::registration($registration->singleUrl, $isForm);
+                $own = $registration->owner?->user?->id === App::i()->user->id;
+                $name = $festivity && $own ? Services\FestivityList::titleOf($registration) : null;
+                $breadcrumb = Services\ProgramBreadcrumb::registration($registration->singleUrl, $isForm, $name);
             }
 
             $this->breadcrumb = $breadcrumb;
 
             if (isset($this->jsObject['breadcrumb'])) {
                 $this->jsObject['breadcrumb'] = $breadcrumb;
+            }
+        });
+    }
+
+    // As telas da inscrição de festejo dizem "festejo".
+    private static function speakOfTheFestivity(Plugin $plugin): void
+    {
+        $app = App::i();
+        $program = $plugin->programOpportunities();
+
+        $app->hook('GET(registration.<<*>>):before', function () use ($app, $program) {
+            if (!Plugin::isTheme() || !Services\ProgramVocabulary::appliesTo($app->user)) {
+                return;
+            }
+
+            $registration = $this->requestedEntity;
+
+            if ($registration instanceof Registration && $program->isFestivityOpportunity($registration->opportunity)) {
+                Services\ProgramVocabulary::apply(Services\ProgramVocabulary::FESTIVITY_REGISTRATION_PHRASES);
             }
         });
     }

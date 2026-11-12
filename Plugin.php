@@ -137,11 +137,20 @@ class Plugin extends \MapasCulturais\Plugin
     // No subsite dos Mestres, as telas sem título próprio ganham o título da aba (Services\PageTitles).
     private function nameTheTabs(): void
     {
-        App::i()->hook('mapasculturais.getTitle', function (&$title) {
+        $program = $this->programOpportunities();
+
+        App::i()->hook('mapasculturais.getTitle', function (&$title) use ($program) {
             /** @var \MapasCulturais\Theme $this */
             $controller = $this->controller ?? null;
 
-            if (Plugin::isTheme() && $controller && ($named = Services\PageTitles::of((string) $controller->id, (string) $controller->action, (array) $controller->data))) {
+            if (!Plugin::isTheme() || !$controller) {
+                return;
+            }
+
+            $entity = $controller->id === 'registration' ? $controller->requestedEntity : null;
+            $festivity = $entity instanceof Registration && $program->isFestivityOpportunity($entity->opportunity);
+
+            if ($named = Services\PageTitles::of((string) $controller->id, (string) $controller->action, (array) $controller->data, $festivity)) {
                 $title = $named;
             }
         });

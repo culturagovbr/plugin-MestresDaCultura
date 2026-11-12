@@ -55,6 +55,18 @@ class FestivityList
         }, $rows);
     }
 
+    // O nome do festejo da inscrição do cadastro, inclusive nas fases seguintes, ou o título genérico.
+    static function titleOf(Registration $registration): string
+    {
+        $first = $registration->opportunity->firstPhase;
+        $root = $first->id === $registration->opportunity->id
+            ? $registration
+            : App::i()->repo('Registration')->findOneBy(['opportunity' => $first, 'number' => $registration->number]);
+        $name = $root ? self::names($first, [$root->id])[$root->id] ?? '' : '';
+
+        return $name !== '' ? $name : i::__('Festejo sem nome');
+    }
+
     /**
      * @param int[] $ids
      * @return array<int, string> inscrição => nome do festejo

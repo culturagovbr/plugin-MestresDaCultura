@@ -11,11 +11,14 @@ use MapasCulturais\i;
  */
 class ProgramBreadcrumb
 {
-    /** Ficha ou formulário do cadastro: Início › Painel de controle › Cadastro (no formulário, o cadastro leva à ficha). */
-    static function registration(string $singleUrl, bool $isForm): array
+    /**
+     * Ficha ou formulário: Início › Painel de controle › Cadastro; no festejo, Início › Painel de controle › Meus
+     * festejos › nome do festejo. No formulário, o último leva à ficha.
+     */
+    static function registration(string $singleUrl, bool $isForm, ?string $festivity = null): array
     {
         $app = App::i();
-        $registration = ['label' => i::__('Cadastro')];
+        $registration = ['label' => $festivity ?? i::__('Cadastro')];
 
         if ($isForm) {
             $registration['url'] = $singleUrl;
@@ -24,15 +27,16 @@ class ProgramBreadcrumb
         return [
             ['label' => i::__('Início'), 'url' => $app->createUrl('site', 'index')],
             ['label' => i::__('Painel de controle'), 'url' => $app->createUrl('panel', 'index')],
+            ...($festivity === null ? [] : [['label' => i::__('Meus festejos'), 'url' => $app->createUrl('mdc', 'myFestivities')]]),
             $registration,
         ];
     }
 
     /**
-     * Tela de avaliação: Início › Painel de controle › Moderação de cadastros (a "Lista de Avaliações" do core) ›
-     * avaliação.
+     * Tela de avaliação: Início › Painel de controle › Moderação de cadastros, ou de festejos (a "Lista de Avaliações"
+     * do core) › avaliação.
      */
-    static function evaluation(array $core): array
+    static function evaluation(array $core, bool $festivity = false): array
     {
         $app = App::i();
         $list = $core[3]['url'] ?? $app->createUrl('panel', 'evaluations');
@@ -40,7 +44,7 @@ class ProgramBreadcrumb
         return [
             ['label' => i::__('Início'), 'url' => $app->createUrl('site', 'index')],
             ['label' => i::__('Painel de controle'), 'url' => $app->createUrl('panel', 'index')],
-            ['label' => i::__('Moderação de cadastros'), 'url' => $list],
+            ['label' => $festivity ? i::__('Moderação de festejos') : i::__('Moderação de cadastros'), 'url' => $list],
             end($core) ?: ['label' => i::__('Formulário de avaliação')],
         ];
     }
