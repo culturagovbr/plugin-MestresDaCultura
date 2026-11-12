@@ -18,7 +18,7 @@ final class PanelMenu
      * ficam em Plugin::UNUSED_PANEL_SCREENS.
      */
     const OPEN_SCREENS = [
-        'index', 'my-account', 'deleteaccount', 'terms', 'requireauth', 'registrations', 'evaluations', 'events',
+        'index', 'my-account', 'deleteaccount', 'terms', 'requireauth', 'registrations', 'evaluations',
         'mdc-tree-curation', 'mdc-committee',
     ];
 
@@ -152,6 +152,11 @@ final class PanelMenu
             }
 
             if (Plugin::appliesToCurrentUser() && !in_array($action, self::OPEN_SCREENS, true)) {
+                $app->pass();
+            }
+
+            // A tela de eventos fica só com o saasSuperAdmin.
+            if (Plugin::isTheme() && $action === 'events' && !$app->user->is('saasSuperAdmin')) {
                 $app->pass();
             }
         });

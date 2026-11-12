@@ -8,6 +8,7 @@ use MapasCulturais\API;
 use MapasCulturais\ApiQuery;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
+use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
 /**
@@ -16,6 +17,16 @@ use MapasCulturais\i;
  */
 final class Festivities
 {
+    // As ações do core que escrevem no evento ou no que pende dele (relações de agente e selo).
+    const LOCKED_EVENT_ACTIONS = [
+        'create', 'modify', 'remove', 'destroy', 'undelete', 'archive', 'unarchive', 'publish', 'unpublish', 'changeOwner',
+        'createAgentRelation', 'createAgentRelationWithControl', 'removeAgentRelation', 'removeAgentRelationWithControl',
+        'createSealRelation', 'removeSealRelation',
+    ];
+
+    // As ações do core que escrevem também pelo GET.
+    const GET_WRITES = ['publish', 'unpublish', 'delete', 'undelete', 'destroy', 'archive', 'unarchive'];
+
     static function register(Plugin $plugin): void
     {
         self::skipEventFieldsTheFestejoDoesNotAsk($plugin);
@@ -24,16 +35,44 @@ final class Festivities
         self::openTheFestivitySearch($plugin);
         self::showFestivityProfile($plugin);
         self::callTheEventAFestejo();
-        self::lockTheTrashedRegistrationEvent();
+        self::lockTheFestivityEvent();
     }
 
-    // Na lixeira, o evento que nasceu de uma inscrição só é restaurado, alterado ou apagado de vez pelo saasSuperAdmin.
-    private static function lockTheTrashedRegistrationEvent(): void
+    // No evento do festejo, em qualquer domínio, só o saasSuperAdmin escreve; períodos, arquivos e links seguem.
+    private static function lockTheFestivityEvent(): void
     {
-        App::i()->hook('can(Event.<<undelete|modify|destroy>>)', function ($user, &$result) {
-            if ($result && $this->status === Event::STATUS_TRASH && !$user->is('saasSuperAdmin') && Plugin::isFestivity($this)
-                && Services\FestivityPublication::isFromRegistration($this)) {
+        $app = App::i();
+
+        $app->hook('can(Event.<<' . implode('|', self::LOCKED_EVENT_ACTIONS) . '>>)', function ($user, &$result) {
+            if ($result && !$user->is('saasSuperAdmin') && Plugin::isFestivity($this)) {
                 $result = false;
+            }
+        });
+
+        // A gravação negada não vira pedido de aprovação do core.
+        $app->hook('entity(Event).save:requests', function () use ($app) {
+            if ($app->isAccessControlEnabled() && !$app->user->is('saasSuperAdmin') && Plugin::isFestivity($this)) {
+                throw new PermissionDenied($app->user, $this, $this->id ? 'modify' : 'create');
+            }
+        });
+
+        // Pelas rotas do evento e dos períodos, quem não é saasSuperAdmin não escreve no festejo.
+        $app->hook('ALL(<<event|eventoccurrence>>.<<*>>):before', function () use ($app) {
+            $writes = !in_array($this->method, ['GET', 'API'], true) || in_array(strtolower($this->action), self::GET_WRITES, true);
+
+            if (!$writes || $app->user->is('saasSuperAdmin')) {
+                return;
+            }
+
+            $entity = $this->requestedEntity;
+            $event = match (true) {
+                $entity instanceof Event => $entity,
+                $this->id === 'eventoccurrence' => $entity?->event ?? $app->repo('Event')->find((int) ($this->postData['eventId'] ?? 0)),
+                default => isset($this->data['id']) ? null : new Event,
+            };
+
+            if ($event && Plugin::isFestivity($event)) {
+                $this->errorJson(i::__('O festejo muda pela inscrição.'), 403);
             }
         });
     }
@@ -120,14 +159,14 @@ final class Festivities
         });
 
         // Em qualquer domínio, a gravação do festejo copia UF, cidade e região do primeiro local, limpa as respostas que
-        // deixaram de valer, marca os campos do core, data o aceite e só publica com as 6 etapas.
+        // deixaram de valer, marca os campos do core, data o aceite e só publica pela inscrição aprovada.
         $app->hook('entity(Event).save:before', function () {
             if (Plugin::isFestivity($this)) {
                 Services\FestivityPlace::copyFirstPlace($this);
                 Services\FestivityFields::clearUnanswered($this);
                 Services\FestivityFields::syncCore($this);
                 Services\FestivityFields::stampConsent($this);
-                Services\FestivityForm::keepDraftIfIncomplete($this);
+                Services\FestivityPublication::keepOffTheAirWithoutRegistration($this);
                 Services\FestivityFields::markFirstPublished($this);
             }
         });
@@ -171,9 +210,9 @@ final class Festivities
             }
         });
 
-        // Mudar ou apagar o período é de quem altera o festejo, só num local do festejo; o último período do festejo
-        // publicado não sai.
-        $app->hook('entity(EventOccurrence).canUser(<<modify|remove>>)', function ($user, &$result) {
+        // Criar, mudar ou apagar o período é de quem altera o festejo, só num local do festejo; o último período do
+        // festejo publicado não sai.
+        $app->hook('entity(EventOccurrence).canUser(<<create|modify|remove>>)', function ($user, &$result) {
             if (!$this->event || !Plugin::isFestivity($this->event)) {
                 return;
             }

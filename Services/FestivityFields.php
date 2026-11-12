@@ -200,15 +200,15 @@ class FestivityFields
         }
     }
 
-    // A primeira publicação com as 6 etapas guarda a data, uma vez só, pelo relógio do servidor; um valor vindo de fora
-    // volta ao gravado.
+    // A primeira publicação pela inscrição aprovada guarda a data, uma vez só, pelo relógio do servidor; um valor vindo
+    // de fora volta ao gravado.
     static function markFirstPublished(\MapasCulturais\Entities\Event $event): void
     {
         $stored = $event->id
             ? (App::i()->conn->fetchOne('SELECT value FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::FIRST_PUBLISHED]) ?: null)
             : null;
-        // As 6 etapas só se conferem enquanto não há data, e não no evento montado pela aprovação.
-        $date = $stored ?? (($event->status === \MapasCulturais\Entities\Event::STATUS_ENABLED && (FestivityPublication::isLinked($event) || !FestivityForm::missing($event))) ? date('Y-m-d H:i:s') : null);
+        // A inscrição aprovada só se confere enquanto não há data.
+        $date = $stored ?? (($event->status === \MapasCulturais\Entities\Event::STATUS_ENABLED && FestivityPublication::isApproved($event)) ? date('Y-m-d H:i:s') : null);
 
         if ($event->{self::FIRST_PUBLISHED} != $date) {
             $event->{self::FIRST_PUBLISHED} = $date;

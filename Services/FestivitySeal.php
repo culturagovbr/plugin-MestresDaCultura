@@ -8,8 +8,8 @@ use MapasCulturais\Entities\EventSealRelation;
 use MapasCulturais\Entities\Seal;
 
 /**
- * Selo dos festejos ("Festejo do Calendário de Festejos Populares do Brasil"): o festejo publicado leva o selo e a
- * página de certificado; despublicado, perde, salvo o ligado à inscrição. O id vem de MDC_FESTIVITY_SEAL_ID.
+ * Selo dos festejos ("Festejo do Calendário de Festejos Populares do Brasil"): o festejo ligado à inscrição leva o selo
+ * e a página de certificado ao ser publicado e o guarda fora do ar. O id vem de MDC_FESTIVITY_SEAL_ID.
  */
 class FestivitySeal
 {
@@ -28,7 +28,7 @@ class FestivitySeal
     }
 
     /**
-     * Publicado com as 6 etapas, ou ligado à inscrição, tem o selo; o ligado o guarda fora do ar. O certificado conta
+     * Publicado e ligado à inscrição, tem o selo, que guarda fora do ar; sem vínculo, sem selo. O certificado conta
      * desde a primeira publicação (FestivityFields::FIRST_PUBLISHED) e é emitido em nome do dono do selo.
      */
     function sync(Event $event): void
@@ -46,10 +46,8 @@ class FestivitySeal
             return;
         }
 
-        // O selo só entra com as 6 etapas ou no evento montado pela aprovação, que o guarda fora do ar.
-        $linked = FestivityPublication::isLinked($event);
-
-        if ($published ? !$linked && FestivityForm::missing($event) : $linked) {
+        // O selo só entra no evento da inscrição aprovada; o ligado à inscrição o guarda fora do ar.
+        if ($published ? !FestivityPublication::isApproved($event) : FestivityPublication::isLinked($event)) {
             return;
         }
 

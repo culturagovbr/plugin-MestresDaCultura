@@ -123,25 +123,6 @@ class FestivityForm
         return $missing;
     }
 
-    /**
-     * O festejo só passa a publicado com as 6 etapas, por qualquer caminho e mesmo com o controle de acesso desligado:
-     * sem elas, fica na situação gravada.
-     */
-    static function keepDraftIfIncomplete(Event $event): void
-    {
-        $app = App::i();
-
-        if ((int) $event->status !== Event::STATUS_ENABLED || FestivityPublication::isLinked($event)) {
-            return;
-        }
-
-        $stored = $event->id ? (int) $app->conn->fetchOne('SELECT status FROM event WHERE id = :id', ['id' => $event->id]) : Event::STATUS_DRAFT;
-
-        if ($stored !== Event::STATUS_ENABLED && (self::missing($event) || self::invalid($event))) {
-            $event->status = $stored;
-        }
-    }
-
     /** O nome completo do agente ficou vazio, e ele é dono de festejo publicado. */
     static function losesResponsibleName(Agent $agent): bool
     {

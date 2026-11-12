@@ -58,10 +58,30 @@ class FestivityPublication
         );
     }
 
-    // O evento que nasceu da aprovação de uma inscrição, ligado a ela ou não.
-    static function isFromRegistration(Event $event): bool
+    // O evento ligado a uma inscrição que está aprovada.
+    static function isApproved(Event $event): bool
     {
-        return $event->id && App::i()->conn->fetchOne('SELECT 1 FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::REGISTRATION]);
+        return self::isLinked($event) && (int) App::i()->conn->fetchOne(
+            'SELECT r.status FROM registration r JOIN event_meta m ON m.value = r.id::text WHERE m.object_id = :id AND m.key = :key',
+            ['id' => $event->id, 'key' => self::REGISTRATION]
+        ) === Registration::STATUS_APPROVED;
+    }
+
+    /**
+     * O festejo só passa a publicado ligado à inscrição aprovada, por qualquer caminho e mesmo com o controle de acesso
+     * desligado: sem ela, fica na situação gravada.
+     */
+    static function keepOffTheAirWithoutRegistration(Event $event): void
+    {
+        if ((int) $event->status !== Event::STATUS_ENABLED || self::isApproved($event)) {
+            return;
+        }
+
+        $stored = $event->id ? (int) App::i()->conn->fetchOne('SELECT status FROM event WHERE id = :id', ['id' => $event->id]) : Event::STATUS_DRAFT;
+
+        if ($stored !== Event::STATUS_ENABLED) {
+            $event->status = $stored;
+        }
     }
 
     /**
