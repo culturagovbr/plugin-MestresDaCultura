@@ -461,7 +461,7 @@ class Controller extends \MapasCulturais\Controller
              WHERE r.opportunity_id = :opportunity AND r.agent_id = :agent AND r.status = :draft
                AND NOT EXISTS (SELECT 1 FROM registration_meta m WHERE m.object_id = r.id AND m.key LIKE 'field\\_%' AND COALESCE(m.value, '') NOT IN ('', '[]', '{}', '\"\"', 'null'))
                AND NOT EXISTS (SELECT 1 FROM file f WHERE f.object_type = :type AND f.object_id = r.id)
-             ORDER BY r.id LIMIT 1",
+             ORDER BY r.create_timestamp, r.id LIMIT 1",
             ['opportunity' => $opportunity->id, 'agent' => $app->user->profile->id, 'draft' => Registration::STATUS_DRAFT, 'type' => Registration::class]
         );
 

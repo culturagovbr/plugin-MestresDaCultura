@@ -148,7 +148,7 @@ class FixedOpportunity
             'SELECT r FROM MapasCulturais\Entities\Registration r
               JOIN r.owner a
              WHERE r.opportunity = :opportunity AND a.user = :user AND r.status >= 0
-             ORDER BY r.id ASC'
+             ORDER BY r.createTimestamp ASC, r.id ASC'
         )
             ->setParameter('opportunity', $fixed)
             ->setParameter('user', $user)
