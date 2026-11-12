@@ -78,7 +78,34 @@ class FestivityEntryTest extends TestCase
         [, $location] = $this->go('mdc', 'festivity');
         $all = $this->festivitiesOf($user);
         $this->assertCount(2, $all, 'Com o rascunho preenchido, começa outro festejo');
-        $this->assertSame($this->urlOf($all[1], 'editUrl'), $location);
+        $this->assertSame($this->urlOf(array_values(array_diff($all, $first))[0], 'editUrl'), $location);
+    }
+
+    // Entre dois rascunhos vazios, volta o criado primeiro.
+    function testTheOldestEmptyDraftIsResumed()
+    {
+        $user = $this->userDirector->createUser();
+        $this->login($user);
+        $this->go('mdc', 'festivity');
+        $this->login($this->app->repo('User')->find($user->id));
+        $first = $this->festivitiesOf($user)[0];
+        $registration = new Registration;
+        $registration->opportunity = $this->app->repo('Opportunity')->find($this->app->config[FestivityOpportunity::CONFIG_KEY]);
+        $registration->owner = $this->app->repo('Agent')->find($user->profile->id);
+        $this->app->disableAccessControl();
+        $registration->save(true);
+        $this->app->enableAccessControl();
+        $second = $registration->id;
+
+        // O id maior fica com o mais antigo.
+        [$older, $newer] = $first > $second ? [$first, $second] : [$second, $first];
+        $this->app->conn->executeStatement("UPDATE registration SET create_timestamp = now() - interval '2 day' WHERE id = ?", [$older]);
+        $this->app->conn->executeStatement("UPDATE registration SET create_timestamp = now() - interval '1 day' WHERE id = ?", [$newer]);
+
+        $this->login($this->app->repo('User')->find($user->id));
+        [, $location] = $this->go('mdc', 'festivity');
+
+        $this->assertSame($this->urlOf($older, 'editUrl'), $location);
     }
 
     // Só o rascunho vazio de festejo da própria pessoa é retomado.
