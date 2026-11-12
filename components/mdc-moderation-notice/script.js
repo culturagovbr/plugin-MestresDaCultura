@@ -1,5 +1,5 @@
 // Os textos que têm versão própria no festejo.
-const FESTIVITY_TEXTS = ['seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente'];
+const FESTIVITY_TEXTS = ['seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota'];
 
 app.component('mdc-moderation-notice', {
     template: $TEMPLATES['mdc-moderation-notice'],

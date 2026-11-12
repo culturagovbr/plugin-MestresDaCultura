@@ -113,8 +113,8 @@ class FestivityPublication
     }
 
     /**
-     * Põe o evento na situação da inscrição: aprovada, publicado (e fecha os campos reabertos); fora de aprovada, em
-     * rascunho; com `$removing`, na lixeira. Erro vai ao log, e a mudança da inscrição segue.
+     * Põe o evento na situação da inscrição: aprovada, publicado, com os campos reabertos fechados e, na primeira vez,
+     * o aviso com o certificado; fora de aprovada, em rascunho; com `$removing`, na lixeira. Erro vai ao log.
      */
     function sync(Registration $registration, bool $removing = false): void
     {
@@ -128,8 +128,16 @@ class FestivityPublication
             if ($removing) {
                 $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id);
             } elseif ($registration->status === Registration::STATUS_APPROVED) {
-                $this->attempt(fn () => $this->write($registration), 'o festejo da inscrição %d não foi publicado', $id);
+                $first = null;
+                $this->attempt(function () use ($registration, &$first) {
+                    $first = $this->write($registration);
+                }, 'o festejo da inscrição %d não foi publicado', $id);
                 $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id);
+
+                if ($first) {
+                    $certificate = (new FestivitySeal)->relationOf($first)?->singleUrl;
+                    $this->attempt(fn () => (new Moderation)->notifyApproved($registration, $certificate), 'o aviso de aprovação do festejo da inscrição %d não saiu', $id);
+                }
             } else {
                 $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id);
             }
@@ -149,7 +157,8 @@ class FestivityPublication
         }
     }
 
-    private function write(Registration $registration): void
+    // Escreve o evento pela versão aprovada; devolve o evento quando é a primeira publicação da inscrição.
+    private function write(Registration $registration): ?Event
     {
         $stored = $this->stored($registration->id);
         $previous = $stored['version'];
@@ -158,7 +167,7 @@ class FestivityPublication
         $event = $stored['event'] ? $this->linkedEvent($stored['event'], $registration) : null;
 
         if (!$isNew && $event?->status === Event::STATUS_ENABLED) {
-            return;
+            return null;
         }
 
         $version = $isNew ? ['evaluatedAt' => $evaluatedAt, 'fields' => $this->approvedFields($registration)] : $previous;
@@ -168,15 +177,60 @@ class FestivityPublication
         if ($name === '' || mb_strlen($name) > self::NAME_LIMIT) {
             App::i()->log->error(sprintf('MDC: o festejo da inscrição %d não foi publicado: o nome está vazio ou passa de %d caracteres.', $registration->id, self::NAME_LIMIT));
 
-            return;
+            return null;
         }
 
         $event ??= $this->createEvent($registration, $name);
         $this->writeEvent($event, $fields);
 
+        if ($event->status !== Event::STATUS_ENABLED) {
+            App::i()->log->error(sprintf('MDC: o festejo da inscrição %d ficou fora do ar na aprovação.', $registration->id));
+
+            return null;
+        }
+
         if ($isNew) {
             $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
+
+        return $previous === null ? $event : null;
+    }
+
+    /**
+     * @param int[] $ids
+     * @return array<int, int> inscrição => festejo publicado ligado a ela
+     */
+    static function publishedEventsOf(array $ids): array
+    {
+        $conn = App::i()->conn;
+        $links = $ids ? $conn->fetchAllKeyValue(
+            'SELECT object_id, value FROM registration_meta WHERE key = :event AND object_id IN (:ids)',
+            ['event' => self::EVENT, 'ids' => $ids],
+            ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+        ) : [];
+        $links = array_map('intval', array_filter($links, fn ($event) => ctype_digit((string) $event)));
+
+        if (!$links) {
+            return [];
+        }
+
+        // O evento publicado que aponta de volta para a mesma inscrição.
+        $back = $conn->fetchAllKeyValue(
+            'SELECT e.id, m.value FROM event e JOIN event_meta m ON m.object_id = e.id AND m.key = :registration
+             WHERE e.id IN (:events) AND e.status = :enabled',
+            ['registration' => self::REGISTRATION, 'events' => array_values($links), 'enabled' => Event::STATUS_ENABLED],
+            ['events' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+        );
+
+        return array_filter($links, fn ($event, $registration) => ($back[$event] ?? null) === (string) $registration, ARRAY_FILTER_USE_BOTH);
+    }
+
+    // O evento publicado da inscrição, ligado a ela dos dois lados.
+    static function publishedEventOf(Registration $registration): ?Event
+    {
+        $id = self::publishedEventsOf([$registration->id])[$registration->id] ?? null;
+
+        return $id ? App::i()->repo('Event')->find($id) : null;
     }
 
     private function unpublish(Registration $registration): void

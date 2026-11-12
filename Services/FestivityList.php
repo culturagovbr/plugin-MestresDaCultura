@@ -4,7 +4,6 @@ namespace MDC\Services;
 
 use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
-use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
@@ -36,7 +35,7 @@ class FestivityList
         );
         $ids = array_map('intval', array_column($rows, 'id'));
         $names = self::names($opportunity, $ids);
-        $events = self::publishedEvents($ids);
+        $events = FestivityPublication::publishedEventsOf($ids);
         $labels = Moderation::situationLabels(true);
 
         return array_map(function (array $row) use ($app, $names, $events, $labels) {
@@ -83,34 +82,5 @@ class FestivityList
             ['key' => $field, 'ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER]
         ));
-    }
-
-    /**
-     * @param int[] $ids
-     * @return array<int, int> inscrição => festejo publicado ligado a ela
-     */
-    private static function publishedEvents(array $ids): array
-    {
-        $conn = App::i()->conn;
-        $links = $ids ? $conn->fetchAllKeyValue(
-            'SELECT object_id, value FROM registration_meta WHERE key = :event AND object_id IN (:ids)',
-            ['event' => FestivityPublication::EVENT, 'ids' => $ids],
-            ['ids' => ArrayParameterType::INTEGER]
-        ) : [];
-        $links = array_map('intval', array_filter($links, fn ($event) => ctype_digit((string) $event)));
-
-        if (!$links) {
-            return [];
-        }
-
-        // O evento publicado que aponta de volta para a mesma inscrição.
-        $back = $conn->fetchAllKeyValue(
-            'SELECT e.id, m.value FROM event e JOIN event_meta m ON m.object_id = e.id AND m.key = :registration
-             WHERE e.id IN (:events) AND e.status = :enabled',
-            ['registration' => FestivityPublication::REGISTRATION, 'events' => array_values($links), 'enabled' => Event::STATUS_ENABLED],
-            ['events' => ArrayParameterType::INTEGER]
-        );
-
-        return array_filter($links, fn ($event, $registration) => ($back[$event] ?? null) === (string) $registration, ARRAY_FILTER_USE_BOTH);
     }
 }

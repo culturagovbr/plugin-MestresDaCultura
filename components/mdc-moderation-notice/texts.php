@@ -24,4 +24,6 @@ return [
     'festejo em análise texto' => i::__('O cadastro do festejo foi enviado e está com a equipe do Calendário de Festejos Populares, que confere as informações e os documentos. Você recebe um aviso por e-mail quando houver um resultado: a aprovação ou um pedido de correção.'),
     'festejo enquanto em análise' => i::__('Enquanto em análise, o festejo não aparece no Calendário.'),
     'festejo enquanto pendente' => i::__('Enquanto pendente, o festejo não aparece no Calendário.'),
+    'festejo aprovado texto' => i::__('O cadastro do festejo foi aprovado pela equipe do Calendário, e o festejo está publicado no Calendário de Festejos Populares.'),
+    'festejo certificado nota' => i::__('O certificado do festejo pode ser impresso ou salvo em PDF.'),
 ];

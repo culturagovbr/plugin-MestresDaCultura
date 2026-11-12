@@ -238,11 +238,19 @@ final class Moderation
                 $moderation = ['status' => 'review'];
             }
 
-            // Aprovado com o certificado: só nas mestras.
-            if (!$moderation && $registration->status === Registration::STATUS_APPROVED && $plugin->fixedOpportunity()->includes($registration)
-                && ($seal = $plugin->programSeal()->relationOf($registration))) {
-                Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
-                $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
+            // Aprovado com o certificado: nas mestras, o selo da mestra; no festejo, o do festejo publicado.
+            if (!$moderation && $registration->status === Registration::STATUS_APPROVED) {
+                $festivity = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity)
+                    ? Services\FestivityPublication::publishedEventOf($registration)
+                    : null;
+                $seal = $festivity
+                    ? $plugin->festivitySeal()->relationOf($festivity)
+                    : ($plugin->fixedOpportunity()->includes($registration) ? $plugin->programSeal()->relationOf($registration) : null);
+
+                if ($seal) {
+                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
+                    $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
+                }
             }
 
             if (!$moderation) {
