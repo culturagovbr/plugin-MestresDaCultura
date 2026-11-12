@@ -17,8 +17,7 @@ class FestivityAddressTest extends TestCase
 
     function testMyFestivitiesAndTheEditionHaveTheirOwnAddresses()
     {
-        $this->assertStringEndsWith('/meus-festejos/', $this->app->createUrl('panel', 'events'));
-        $this->assertSame(['panel', 'events'], $this->app->config['routes']['shortcuts']['meus-eventos'] ?? null, 'O endereço antigo segue abrindo');
+        $this->assertStringEndsWith('/meus-festejos/', $this->app->createUrl('mdc', 'myFestivities'));
         $this->assertStringEndsWith('/editar-festejo/92/', $this->app->createUrl('mdc', 'editFestivity', [92]));
         $this->assertStringEndsWith('/cadastrar-festejo/', $this->app->createUrl('mdc', 'festivity'));
     }
@@ -35,7 +34,7 @@ class FestivityAddressTest extends TestCase
     {
         $site = $this->app->siteName;
 
-        $this->assertSame("Meus festejos - {$site}", PageTitles::of('panel', 'events'));
+        $this->assertSame("Meus festejos - {$site}", PageTitles::of('mdc', 'myFestivities'));
         $this->assertSame("Certificado - {$site}", PageTitles::of('seal', 'sealRelation'));
         $this->assertSame("Política de Privacidade - {$site}", PageTitles::of('lgpd', 'view', ['privacyPolicy']));
         $this->assertSame("Acesso negado - {$site}", PageTitles::of('site', 'error', ['code' => 403]));

@@ -1,0 +1,138 @@
+<?php
+
+namespace Tests\MDC;
+
+use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\User;
+use MDC\Services\FestivityList;
+use MDC\Services\FestivityOpportunity;
+use Tests\Abstract\TestCase;
+use Tests\Traits\OpportunityBuilder;
+use Tests\Traits\RequestFactory;
+use Tests\Traits\UserDirector;
+
+/**
+ * "Meus festejos" e o bloco de festejos de "Meus cadastros" listam as inscrições de festejo de quem tem a conta: o nome
+ * do festejo como título, a situação, as pendências e o link do festejo publicado.
+ */
+class FestivityListTest extends TestCase
+{
+    use FestivityRegistration;
+    use OpportunityBuilder;
+    use RequestFactory;
+    use UserDirector;
+
+    private User $owner;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->createFestivityRegistration();
+        $this->owner = $this->registration()->owner->user;
+    }
+
+    private function listOf(User $user): array
+    {
+        $this->app->em->clear();
+
+        return FestivityList::of($this->app->repo('User')->find($user->id));
+    }
+
+    private function draftOf(User $user, int $opportunity): int
+    {
+        $registration = new Registration;
+        $registration->opportunity = $this->app->repo('Opportunity')->find($opportunity);
+        $registration->owner = $this->app->repo('Agent')->find($user->profile->id);
+        $this->app->disableAccessControl();
+        $registration->save(true);
+        $this->app->enableAccessControl();
+
+        return $registration->id;
+    }
+
+    function testTheListHasOnlyTheOwnFestivitiesWithTheirSituation()
+    {
+        $this->draftOf($this->userDirector->createUser(), $this->app->config[FestivityOpportunity::CONFIG_KEY]);
+        $this->draftOf($this->owner, $this->masters);
+
+        $list = $this->listOf($this->owner);
+
+        $this->assertSame([$this->registrationId], array_column($list, 'id'), 'Só a inscrição de festejo da própria pessoa');
+        $this->assertSame(self::NAME, $list[0]['title'], 'Com o nome do festejo');
+        $this->assertSame('Aguardando moderação', $list[0]['situation']);
+        $this->assertSame(0, $list[0]['pending']);
+        $this->assertNull($list[0]['eventUrl'], 'Sem festejo publicado');
+        $this->assertSame($this->app->createUrl('mdc', 'editFestivity', [$this->registrationId]), $list[0]['editUrl']);
+        $this->assertEqualsCanonicalizing(['id', 'title', 'situation', 'pending', 'eventUrl', 'editUrl', 'updated'], array_keys($list[0]), 'Só o que a lista mostra');
+    }
+
+    function testTheListShowsThePendingFieldsAndThePublishedFestivity()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $returned = $this->listOf($this->owner)[0];
+        $this->assertSame('Devolvido ao dono', $returned['situation']);
+        $this->assertSame(1, $returned['pending'], 'Um campo a corrigir');
+
+        $this->fill($this->document, '123');
+        $this->resendAs($this->owner);
+        $this->approve();
+        $approved = $this->listOf($this->owner)[0];
+
+        $this->assertSame('Aprovado', $approved['situation']);
+        $this->assertSame(0, $approved['pending']);
+        $this->assertSame($this->event()->singleUrl, $approved['eventUrl'], 'Com o link do festejo publicado');
+
+        $registration = $this->registration();
+        $this->app->disableAccessControl();
+        $registration->setStatusToSent();
+        $this->app->enableAccessControl();
+        $this->assertNull($this->listOf($this->owner)[0]['eventUrl'], 'Fora do ar, sem o link');
+    }
+
+    function testADraftWithoutTheNameHasAGenericTitle()
+    {
+        $draft = $this->draftOf($this->owner, $this->app->config[FestivityOpportunity::CONFIG_KEY]);
+
+        $list = array_column($this->listOf($this->owner), null, 'id');
+
+        $this->assertSame('Festejo sem nome', $list[$draft]['title']);
+        $this->assertSame('Rascunho', $list[$draft]['situation']);
+    }
+
+    function testOtherStatusesKeepASituationAndTheTrashStaysOut()
+    {
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_NOTAPPROVED, $this->registrationId]);
+        $this->assertSame('Não selecionada', $this->listOf($this->owner)[0]['situation'], 'Fora da moderação, o nome do status');
+
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_TRASH, $this->registrationId]);
+        $this->assertSame([], $this->listOf($this->owner), 'Na lixeira, fora da lista');
+    }
+
+    function testAnEventLinkedOnlyOnItsSideHasNoLink()
+    {
+        $this->approve();
+        // O evento passa a apontar para outra inscrição.
+        $this->app->conn->executeStatement("UPDATE event_meta SET value = '999999999' WHERE object_id = ? AND key = 'mdcFestejoInscricao'", [$this->event()->id]);
+
+        $this->assertNull($this->listOf($this->owner)[0]['eventUrl']);
+    }
+
+    function testMyFestivitiesOpensAtItsOwnAddressAndMyRegistrationsUsesTheSameList()
+    {
+        $this->assertStringEndsWith('/meus-festejos/', $this->app->createUrl('mdc', 'myFestivities'));
+
+        $this->login($this->app->repo('User')->find($this->owner->id));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('mdc', 'myFestivities'), false);
+        $this->assertSame(200, $this->app->response->getStatusCode());
+        $this->assertStringContainsString('<mdc-my-festivities', (string) $this->app->response->getBody());
+        $this->assertSame($this->listOf($this->owner), $this->app->view->jsObject['config']['mdcMyFestivities']['festivities'] ?? null);
+
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('panel', 'index'), false);
+        $this->assertSame($this->listOf($this->owner), $this->app->view->jsObject['config']['panelMeusCadastros']['festivities'] ?? null, '"Meus cadastros" usa a mesma lista');
+
+        $this->logout();
+        $this->assertStatus401($this->requestFactory->GET('mdc', 'myFestivities'), 'O visitante é mandado entrar');
+    }
+}
