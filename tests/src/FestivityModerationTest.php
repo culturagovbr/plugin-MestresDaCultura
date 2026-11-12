@@ -150,7 +150,7 @@ class FestivityModerationTest extends TestCase
     {
         $body = $this->singlePageFor($this->registration()->owner->user);
 
-        $this->assertTrue(str_contains($body, '{"label":"Cadastro"}'), 'A ficha do festejo segue o caminho do programa');
+        $this->assertTrue(str_contains($body, '{"label":"Meus festejos"'), 'A ficha do festejo passa por "Meus festejos"');
     }
 
     function testAThirdOpportunityKeepsTheCoreModeration()
