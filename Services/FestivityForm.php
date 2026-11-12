@@ -195,14 +195,10 @@ class FestivityForm
         }
 
         // Os limites do ano e das edições valem em qualquer gravação.
-        $first = $event->{FestivityFields::FIRST_YEAR};
-        if (self::filled($first) && ((int) $first < 1500 || (int) $first > (int) date('Y'))) {
-            $invalid[FestivityFields::FIRST_YEAR] = [sprintf(i::__('Informe um ano entre 1500 e %s'), date('Y'))];
-        }
-
-        $editions = $event->{FestivityFields::EDITIONS};
-        if (self::filled($editions) && (int) $editions < 1) {
-            $invalid[FestivityFields::EDITIONS] = [i::__('Informe ao menos uma edição')];
+        foreach ([FestivityFields::FIRST_YEAR, FestivityFields::EDITIONS] as $key) {
+            if ($message = FestivityFields::numberError($key, $event->$key)) {
+                $invalid[$key] = [$message];
+            }
         }
 
         // Os anos de cada fonte de recursos: quatro dígitos, separados por vírgula, ponto e vírgula ou "e", e nenhum

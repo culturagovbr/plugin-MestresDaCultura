@@ -6,6 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
+use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\i;
 
 /**
@@ -17,8 +18,25 @@ class FestivityPublication
     // Na configuração do campo da inscrição, a chave do evento que ele preenche.
     const EVENT_KEY = 'mdcEventKey';
 
-    // As chaves do evento que um campo pode preencher.
-    const EVENT_KEYS = ['name', 'longDescription'];
+    // Cada chave do evento que um campo pode preencher e os tipos de campo que ela recebe; CNPJ e aceite são privados.
+    const EVENT_KEYS = [
+        'name' => ['text'],
+        'longDescription' => ['textarea'],
+        FestivityFields::FIRST_YEAR => ['number'],
+        FestivityFields::EDITIONS => ['number'],
+        FestivityFields::SIZE => ['select'],
+        FestivityFields::VENUE => ['select'],
+        FestivityFields::TERRITORY => ['select'],
+        FestivityFields::LAW => ['select'],
+        FestivityFields::CULTURE_POINT => ['select'],
+        FestivityFields::CULTURE_POINT_NAME => ['text'],
+        FestivityFields::PRODUCER => ['select'],
+        FestivityFields::CNPJ => ['cnpj'],
+        FestivityFields::CONSENT => ['checkbox'],
+    ];
+
+    // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
+    const ENTITY_FIELD_TYPES = ['agent-owner-field', 'agent-collective-field', 'space-field'];
 
     // O tamanho da coluna do nome do evento.
     const NAME_LIMIT = 255;
@@ -40,6 +58,39 @@ class FestivityPublication
     static function eventMetadata(): array
     {
         return [self::REGISTRATION => ['label' => i::__('Inscrição do festejo'), 'type' => 'integer', 'private' => true]];
+    }
+
+    // A chave do evento marcada na configuração do campo, sem conferência.
+    static function markOf(RegistrationFieldConfiguration $field): mixed
+    {
+        return ((array) $field->config)[self::EVENT_KEY] ?? null;
+    }
+
+    // A chave está na lista do festejo e recebe o tipo do campo.
+    static function acceptsEventKey(string $type, mixed $key): bool
+    {
+        return is_string($key) && in_array($type, self::EVENT_KEYS[$key] ?? [], true);
+    }
+
+    // O erro da marca do campo: chave ou tipo fora da lista, ou opção que o festejo não tem; sem marca, nenhum.
+    static function markError(RegistrationFieldConfiguration $field): ?string
+    {
+        $key = self::markOf($field);
+
+        if ($key === null) {
+            return null;
+        }
+
+        if (!self::acceptsEventKey((string) $field->fieldType, $key)) {
+            return i::__('A chave do evento não está na lista do festejo ou não aceita este tipo de campo');
+        }
+
+        $options = App::i()->getRegisteredMetadataByMetakey($key, Event::class)?->options ?: [];
+        $values = array_map(fn ($option) => explode(':', (string) $option, 2)[0], (array) $field->fieldOptions);
+
+        return $options && array_diff($values, array_map('strval', array_keys($options)))
+            ? i::__('As opções do campo precisam ser as mesmas do festejo')
+            : null;
     }
 
     // O evento foi montado pela aprovação de uma inscrição que aponta de volta para ele.
@@ -170,8 +221,8 @@ class FestivityPublication
             return null;
         }
 
-        $version = $isNew ? ['evaluatedAt' => $evaluatedAt, 'fields' => $this->approvedFields($registration)] : $previous;
-        $fields = array_intersect_key((array) ($version['fields'] ?? []), array_flip(self::EVENT_KEYS));
+        $version = $isNew ? $this->version($registration, $evaluatedAt) : $previous;
+        $fields = array_intersect_key((array) ($version['fields'] ?? []), self::EVENT_KEYS);
         $name = (string) ($fields['name'] ?? '');
 
         if ($name === '' || mb_strlen($name) > self::NAME_LIMIT) {
@@ -298,20 +349,59 @@ class FestivityPublication
         return $sent ?: null;
     }
 
-    /** @return array<string, string> chave do evento => valor do campo marcado com ela */
-    private function approvedFields(Registration $registration): array
+    /**
+     * O que foi ao evento, pela chave de cada campo; as respostas visíveis, menos as que gravam em outra entidade; e
+     * o anexo de cada grupo.
+     *
+     * @return array<string, mixed> evaluatedAt, fields (chave => valor), answers (campo => resposta), files (grupo)
+     */
+    private function version(Registration $registration, ?string $evaluatedAt): array
     {
+        $opportunity = $registration->opportunity;
         $fields = [];
+        $answers = [];
+        $files = [];
 
-        foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
-            $key = ((array) $field->config)[self::EVENT_KEY] ?? null;
+        foreach ($opportunity->registrationFieldConfigurations as $field) {
+            $visible = $registration->isFieldVisisble($field);
+            $key = $this->eventKeyOf($field);
 
-            if (in_array($key, self::EVENT_KEYS, true)) {
+            if ($key && $visible) {
                 $fields[$key] = trim((string) $registration->{$field->fieldName});
+            } elseif ($key) {
+                $fields[$key] ??= '';
+            }
+
+            if ($visible && !in_array($field->fieldType, self::ENTITY_FIELD_TYPES, true)) {
+                $answers[$field->fieldName] = $registration->{$field->fieldName};
             }
         }
 
-        return $fields;
+        $stored = $registration->files;
+
+        foreach ($opportunity->registrationFileConfigurations as $configuration) {
+            $file = $stored[$configuration->fileGroupName] ?? null;
+
+            if ($file && $registration->isFieldVisisble($configuration)) {
+                $files[$configuration->fileGroupName] = ['id' => $file->id, 'name' => $file->name];
+            }
+        }
+
+        return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields, 'answers' => $answers, 'files' => $files];
+    }
+
+    // A chave do evento do campo, quando a marca é aceita; a recusada vai ao log.
+    private function eventKeyOf(RegistrationFieldConfiguration $field): ?string
+    {
+        $key = self::markOf($field);
+
+        if ($key === null || self::acceptsEventKey((string) $field->fieldType, $key)) {
+            return $key;
+        }
+
+        App::i()->log->error(sprintf('MDC: o campo %s tem destino recusado no evento: %s.', $field->fieldName, json_encode($key)));
+
+        return null;
     }
 
     // Insere o rascunho, fixa o subsite do programa e grava o vínculo dos dois lados.

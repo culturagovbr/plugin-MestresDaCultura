@@ -12,7 +12,7 @@ use MapasCulturais\i;
 
 /**
  * Aprovação do cadastro nas oportunidades do programa (Services\ProgramApproval), barra do certificado, cópia para a
- * fase final e recusa do status em lote.
+ * fase final, recusa do status em lote e a marca da chave do evento nos campos da inscrição.
  */
 final class Approval
 {
@@ -21,6 +21,18 @@ final class Approval
         self::applyTheApproval($plugin);
         self::allowFinalPhaseSync($plugin);
         self::refuseTheBatchStatusRoute($plugin);
+        self::checkTheEventKeyOfTheField($plugin);
+    }
+
+    // A marca da chave do evento num campo da inscrição segue a lista e as opções do festejo (FestivityPublication).
+    private static function checkTheEventKeyOfTheField(Plugin $plugin): void
+    {
+        App::i()->hook('entity(RegistrationFieldConfiguration).validationErrors', function (array &$errors) {
+            /** @var \MapasCulturais\Entities\RegistrationFieldConfiguration $this */
+            if ($message = Services\FestivityPublication::markError($this)) {
+                $errors['config'][] = $message;
+            }
+        });
     }
 
     // Nas inscrições do programa, a rota de status em lote do core é recusada.
@@ -68,6 +80,12 @@ final class Approval
         // A versão aprovada e o vínculo com o evento nunca vêm da requisição.
         $app->hook('<<PATCH|PUT>>(registration.single):data, POST(registration.index):data', function (&$data) {
             unset($data[Services\FestivityPublication::APPROVED], $data[Services\FestivityPublication::EVENT]);
+        });
+
+        // A versão aprovada não sai pela API, nem para quem vê os dados privados da inscrição.
+        $app->hook('ApiQuery(Registration).init:after', function () {
+            /** @var \MapasCulturais\ApiQuery $this */
+            $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\FestivityPublication::APPROVED]));
         });
 
         $app->hook('entity(Registration).remove:before', function () use ($approval) {

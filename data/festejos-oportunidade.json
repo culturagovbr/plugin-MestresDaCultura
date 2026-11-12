@@ -146,6 +146,169 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(qj)": {
+            "step": "STEP(9m)",
+            "title": "Ano da primeira realização",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "number",
+            "displayOrder": 3,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoPrimeiroAno"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qk)": {
+            "step": "STEP(9m)",
+            "title": "Quantas edições já foram realizadas",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "number",
+            "displayOrder": 4,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoEdicoes"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ql)": {
+            "step": "STEP(9m)",
+            "title": "Porte do festejo",
+            "description": "Pelo público, conforme a NBR 16004:2022.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 5,
+            "fieldOptions": [
+              "Micro:Micro: até 100 pessoas",
+              "Pequeno:Pequeno: de 101 a 500 pessoas",
+              "Médio:Médio: de 501 a 5.000 pessoas",
+              "Grande:Grande: de 5.001 a 40.000 pessoas",
+              "Mega:Mega: acima de 40.000 pessoas"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoPorte"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qm)": {
+            "step": "STEP(9m)",
+            "title": "Onde o festejo é realizado",
+            "description": "Espaço público: praça, rua, largo. Espaço próprio: sede, terreiro, casa do grupo. Espaço alugado: clube, salão. Itinerante: cortejo que passa por vários lugares.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 6,
+            "fieldOptions": [
+              "Espaço público",
+              "Espaço próprio",
+              "Espaço alugado",
+              "Itinerante"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoTipoLocal"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qn)": {
+            "step": "STEP(9n)",
+            "title": "Território em que o festejo é realizado",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 1,
+            "fieldOptions": [
+              "Urbano",
+              "Rural",
+              "Comunidade Quilombola",
+              "Território Indígena",
+              "Território Tradicional de Matriz Africana",
+              "Periferia Urbana",
+              "Outro"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoTerritorio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qo)": {
+            "step": "STEP(9o)",
+            "title": "O festejo é reconhecido pelo poder público local com legislação própria?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 1,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoLei"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qp)": {
+            "step": "STEP(9o)",
+            "title": "O festejo conta com a participação, articulação ou parceria com algum Ponto ou Pontão de Cultura?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 2,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoPonto"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qq)": {
+            "step": "STEP(9o)",
+            "title": "Qual o nome do Ponto ou Pontão de Cultura?",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 3,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoPontoNome"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(qp)",
+            "conditionalValue": "Sim"
           }
         },
         "attachments": []
@@ -166,7 +329,10 @@
         "avaliableEvaluationFields": {
           "agentsSummary": "true",
           ":FIELD(qh)": "true",
-          ":FIELD(qi)": "true"
+          ":FIELD(qi)": "true",
+          ":FIELD(qo)": "true",
+          ":FIELD(qp)": "true",
+          ":FIELD(qq)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"

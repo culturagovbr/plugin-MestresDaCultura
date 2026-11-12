@@ -80,7 +80,7 @@ class FestivityList
         $field = null;
 
         foreach ($opportunity->registrationFieldConfigurations as $candidate) {
-            if ((((array) $candidate->config)[FestivityPublication::EVENT_KEY] ?? null) === 'name') {
+            if (FestivityPublication::markOf($candidate) === 'name') {
                 $field = $candidate->fieldName;
             }
         }

@@ -24,6 +24,7 @@ final class RegistrationForm
         self::renderActingField($plugin);
         self::validateActingFieldOnSend($plugin);
         self::validatePrizeIdOnSend($plugin);
+        self::validateFestivityNumbersOnSend($plugin);
         self::freezeActingFieldOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
@@ -108,6 +109,22 @@ final class RegistrationForm
 
             if ($fields && Services\PrizeId::isMissing($this->{$fields['id']->fieldName}, $this->{$fields['notFound']->fieldName})) {
                 $errors[$fields['id']->fieldName][] = Services\PrizeId::message();
+            }
+        });
+    }
+
+    // No envio, o ano da primeira realização e as edições do festejo ficam nos limites de FestivityFields.
+    private static function validateFestivityNumbersOnSend(Plugin $plugin): void
+    {
+        App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
+            /** @var Registration $this */
+            foreach ($this->opportunity->registrationFieldConfigurations as $field) {
+                $key = Services\FestivityPublication::markOf($field);
+                $message = is_string($key) ? Services\FestivityFields::numberError($key, $this->{$field->fieldName}) : null;
+
+                if ($message && $this->isFieldVisisble($field)) {
+                    $errors[$field->fieldName][] = $message;
+                }
             }
         });
     }

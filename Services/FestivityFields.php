@@ -20,6 +20,9 @@ class FestivityFields
 
     const FIRST_YEAR = 'mdcFestejoPrimeiroAno';
 
+    // O primeiro ano aceito na primeira realização.
+    const FIRST_YEAR_MIN = 1500;
+
     const EDITIONS = 'mdcFestejoEdicoes';
 
     // A data "de sempre", ou a da lei; a agenda de cada ano são as ocorrências do core.
@@ -170,6 +173,23 @@ class FestivityFields
         }
 
         return $definitions;
+    }
+
+    // A mensagem do ano fora de 1500 até o atual ou das edições abaixo de 1; outro campo ou vazio, nenhuma.
+    static function numberError(string $key, mixed $value): ?string
+    {
+        if (!is_scalar($value) || trim((string) $value) === '') {
+            return null;
+        }
+
+        $number = (int) $value;
+        $current = (int) date('Y');
+
+        return match (true) {
+            $key === self::FIRST_YEAR && ($number < self::FIRST_YEAR_MIN || $number > $current) => sprintf(i::__('Informe um ano entre %d e %d'), self::FIRST_YEAR_MIN, $current),
+            $key === self::EDITIONS && $number < 1 => i::__('Informe ao menos uma edição'),
+            default => null,
+        };
     }
 
     // Marcar "Intérprete de libras" ou "Audiodescrição" marca o campo do core; desmarcar volta a não informado.
