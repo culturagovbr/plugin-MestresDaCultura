@@ -3,7 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
-use MDC\Services\FestivityOpportunity;
+use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FixedOpportunity;
 use OpportunityExporter\Importer;
@@ -16,14 +16,8 @@ use Tests\Traits\UserDirector;
  */
 class FestivityImportFileTest extends TestCase
 {
+    use FestivityFormFile;
     use UserDirector;
-
-    private function file(): array
-    {
-        $path = dirname((new \ReflectionClass(FestivityOpportunity::class))->getFileName(), 2) . '/data/festejos-oportunidade.json';
-
-        return json_decode(file_get_contents($path), true, flags: JSON_THROW_ON_ERROR);
-    }
 
     /** @return string[] os marcadores de campo e de anexo do formulário (`FIELD(..)`, `FILE(..)`) */
     private function references(array $form): array
@@ -33,7 +27,7 @@ class FestivityImportFileTest extends TestCase
 
     function testTheFileCarriesTheProgramMarkAndNoLimitPerPerson()
     {
-        $file = $this->file();
+        $file = $this->festivityFormFile();
         $evaluation = $file['phases'][0]['evaluationPhase'] ?? [];
 
         $this->assertSame('documentary', $evaluation['type'] ?? null, 'A moderação documental na raiz');
@@ -45,10 +39,10 @@ class FestivityImportFileTest extends TestCase
 
     function testEveryVisibleFieldAndConditionPointsToTheForm()
     {
-        $form = $this->file()['phases'][0]['form'];
+        $form = $this->festivityFormFile()['phases'][0]['form'];
         $references = $this->references($form);
 
-        foreach (array_keys($this->file()['phases'][0]['evaluationPhase']['avaliableEvaluationFields'] ?? []) as $key) {
+        foreach (array_keys($this->festivityFormFile()['phases'][0]['evaluationPhase']['avaliableEvaluationFields'] ?? []) as $key) {
             if ($key !== 'agentsSummary') {
                 $this->assertContains(ltrim($key, ':%'), $references, "O campo visível à comissão {$key} existe no arquivo");
             }
@@ -73,7 +67,7 @@ class FestivityImportFileTest extends TestCase
         // Importa em rascunho e sem os limites de vagas.
         $opportunity = (new Importer(
             onwerEntity: $admin->profile,
-            data: $this->file(),
+            data: $this->festivityFormFile(),
             dates: true,
             statusLabels: true,
             status: Opportunity::STATUS_DRAFT,
@@ -90,10 +84,19 @@ class FestivityImportFileTest extends TestCase
         $this->assertTrue((bool) $opportunity->lastPhase->isContinuousFlow, 'Também na fase final');
         $this->assertTrue((bool) $opportunity->publishedRegistrations, 'O resultado sai publicado');
         $this->assertEmpty($opportunity->registrationLimitPerOwner, 'Sem limite por pessoa');
-        $fields = array_map(fn ($field) => $field->fieldName, $opportunity->registrationFieldConfigurations);
+        $fields = [];
+        foreach ($opportunity->registrationFieldConfigurations as $field) {
+            $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
+        }
+        $this->assertEqualsCanonicalizing([
+            'name', 'longDescription', FestivityFields::FIRST_YEAR, FestivityFields::EDITIONS, FestivityFields::SIZE,
+            FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
+            FestivityFields::CULTURE_POINT_NAME,
+        ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
-        $this->assertEqualsCanonicalizing(['agentsSummary', ...$fields], $visible, 'Nome e "Sobre", pelos campos importados, visíveis à comissão');
-        $keys = array_map(fn ($field) => ((array) $field->config)[FestivityPublication::EVENT_KEY] ?? null, $opportunity->registrationFieldConfigurations);
-        $this->assertEqualsCanonicalizing(['name', 'longDescription'], $keys, 'Nome e "Sobre" marcados com a chave do evento');
+        $moderated = ['name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME];
+        $this->assertEqualsCanonicalizing(['agentsSummary', ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
+        $point = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[FestivityFields::CULTURE_POINT_NAME], strlen('field_')));
+        $this->assertSame([$fields[FestivityFields::CULTURE_POINT], 'Sim'], [$point->conditionalField, $point->conditionalValue], 'O nome do Ponto só no "Sim"');
     }
 }
