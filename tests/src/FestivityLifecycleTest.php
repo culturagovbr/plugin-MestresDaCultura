@@ -94,6 +94,25 @@ class FestivityLifecycleTest extends TestCase
         }
     }
 
+    // De volta a aprovada pelo setStatus do core, que grava sem flush, o festejo volta ao ar.
+    function testBackToApprovedWithoutFlushRepublishes()
+    {
+        $this->approve();
+        $this->setStatus(Registration::STATUS_SENT);
+        $this->app->em->clear();
+        $registration = $this->app->repo('Registration')->find($this->registrationId);
+        $this->app->disableAccessControl();
+
+        try {
+            $registration->setStatus(Registration::STATUS_APPROVED);
+            $registration->save(true);
+        } finally {
+            $this->app->enableAccessControl();
+        }
+
+        $this->assertSame(Event::STATUS_ENABLED, $this->event()->status);
+    }
+
     function testBackToApprovedRepublishesTheStoredVersion()
     {
         $this->approve();
