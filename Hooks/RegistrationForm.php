@@ -58,12 +58,12 @@ final class RegistrationForm
         });
     }
 
-    // A Atuação, o festejo e a classificação desenhados dentro do `entity-field`, em toda página, com o valor devolvido
+    // Os componentes dos campos próprios desenhados dentro do `entity-field`, em toda página, com o valor devolvido
     // como evento de input para o salvamento automático.
     private static function renderFieldComponents(Plugin $plugin): void
     {
         App::i()->hook('template(<<*>>.<<*>>.entity-field-label):after', function () {
-            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist');
+            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist mdc-festivity-years');
 
             $slug = Services\ActingField::SLUG;
             $festivity = Services\FestivityField::SLUG;
@@ -71,6 +71,7 @@ final class RegistrationForm
             $economy = Services\FestivityEconomyField::SLUG;
             $accessibility = Services\FestivityAccessibilityField::SLUG;
             $shelter = Services\FestivityShelterField::SLUG;
+            $years = Services\FestivityYearsField::SLUG;
 
             // O festejo do Calendário também: componente próprio dentro do campo do core.
             echo <<<HTML
@@ -86,6 +87,8 @@ final class RegistrationForm
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-checklist>
                 <mdc-festivity-checklist v-if="is('{$shelter}')" list="shelter" :entity="entity" :prop="prop" :disabled="readonly || disabled"
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-checklist>
+                <mdc-festivity-years v-if="is('{$years}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
+                    :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-years>
             HTML;
         });
     }

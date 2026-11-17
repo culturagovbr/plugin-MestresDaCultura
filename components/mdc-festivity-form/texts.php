@@ -21,7 +21,6 @@ return [
     'com mestres' => i::__('O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?'),
     'ponto' => i::__('O festejo conta com a participação, articulação ou parceria com algum Ponto ou Pontão de Cultura?'),
     'ponto nome' => i::__('Qual o nome do Ponto ou Pontão de Cultura?'),
-    'recursos' => i::__('Recursos públicos'),
     'realizador' => i::__('Tipo de realizador do festejo'),
     'instituicao' => i::__('Nome da instituição, do grupo ou do órgão'),
     'cnpj' => i::__('CNPJ'),

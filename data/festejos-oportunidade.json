@@ -419,6 +419,162 @@
             "conditional": true,
             "conditionalField": "FIELD(qv)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(qx)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "O festejo já foi realizado com recursos captados pela Lei Rouanet?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 9,
+            "config": {
+              "mdcEventKey": "mdcFestejoRouanet"
+            },
+            "conditional": false
+          },
+          "FIELD(qy)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Em que anos o festejo recebeu recursos da Lei Rouanet?",
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 10,
+            "config": {
+              "mdcEventKey": "mdcFestejoRouanetAnos"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(qx)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(qz)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 11,
+            "config": {
+              "mdcEventKey": "mdcFestejoPnab"
+            },
+            "conditional": false
+          },
+          "FIELD(ra)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Em que anos o festejo recebeu recursos da PNAB?",
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 12,
+            "config": {
+              "mdcEventKey": "mdcFestejoPnabAnos"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(qz)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(rb)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 13,
+            "config": {
+              "mdcEventKey": "mdcFestejoIncentivoLocal"
+            },
+            "conditional": false
+          },
+          "FIELD(rc)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Em que anos o festejo recebeu recursos das leis de incentivo dos estados, DF ou municípios?",
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 14,
+            "config": {
+              "mdcEventKey": "mdcFestejoIncentivoLocalAnos"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rb)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(rd)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 15,
+            "config": {
+              "mdcEventKey": "mdcFestejoOutrasFontes"
+            },
+            "conditional": false
+          },
+          "FIELD(re)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Em que anos o festejo recebeu recursos de outras fontes públicas?",
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 16,
+            "config": {
+              "mdcEventKey": "mdcFestejoOutrasFontesAnos"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rd)",
+            "conditionalValue": "Sim"
           }
         },
         "attachments": []

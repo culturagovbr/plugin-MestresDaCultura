@@ -20,7 +20,6 @@ $this->import('
     mdc-festivity-agenda
     mdc-festivity-masters
     mdc-festivity-person
-    mdc-festivity-years
 ');
 ?>
 <div class="mdc-festivity-form">
@@ -62,14 +61,6 @@ $this->import('
 
                     <entity-field :entity="entity" prop="mdcFestejoPonto" :label="text('ponto')"></entity-field>
                     <entity-field v-if="entity.mdcFestejoPonto === 'Sim'" :entity="entity" prop="mdcFestejoPontoNome" :label="text('ponto nome')" :required="true"></entity-field>
-
-                    <fieldset class="mdc-festivity-form__funding">
-                        <legend class="field__title">{{text('recursos')}}</legend>
-                        <template v-for="source in funding" :key="source.key">
-                            <entity-field :entity="entity" :prop="source.key" :label="source.question"></entity-field>
-                            <mdc-festivity-years v-if="entity[source.key] === 'Sim'" :entity="entity" :prop="source.key + 'Anos'" required></mdc-festivity-years>
-                        </template>
-                    </fieldset>
                 </template>
 
                 <template v-else-if="step === 3">

@@ -59,19 +59,6 @@ class FestivityForm
         ];
     }
 
-    /** @return list<array{key: string, question: string}> as fontes de recursos públicos, com a pergunta da planilha */
-    static function funding(): array
-    {
-        $questions = [
-            'mdcFestejoRouanet' => i::__('O festejo já foi realizado com recursos captados pela Lei Rouanet?'),
-            'mdcFestejoPnab' => i::__('O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?'),
-            'mdcFestejoIncentivoLocal' => i::__('O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?'),
-            'mdcFestejoOutrasFontes' => i::__('O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?'),
-        ];
-
-        return array_map(fn ($key) => ['key' => $key, 'question' => $questions[$key]], array_keys(FestivityFields::fundingSources()));
-    }
-
     /** @return array<int, list<string>> etapa => campos que ela cobra, para o formulário marcar "obrigatório" */
     static function requiredKeys(): array
     {
