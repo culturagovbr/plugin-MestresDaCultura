@@ -11,6 +11,7 @@ use MDC\Services\AgentMediaView;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityShelterField;
+use MDC\Services\FestivityYearsField;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -49,6 +50,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
                 ->createField('economia', FestivityEconomyField::SLUG, title: 'Economia criativa')
                 ->createField('acolhimento', FestivityShelterField::SLUG, title: 'Espaços de acolhimento')
+                ->createField('anos', FestivityYearsField::SLUG, title: 'Anos com recursos')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -192,6 +194,16 @@ class RegistrationsSpreadsheetTest extends TestCase
         $row = $this->exportedRow($registration, ['acolhimento' => ['items' => [$family], 'other' => 'Rede de apoio']], "number,{$field}");
 
         $this->assertSame("{$family} | Outro espaço de acolhimento: Rede de apoio", $row[$field] ?? null);
+    }
+
+    function testWritesTheYearsAsTheStoredText()
+    {
+        $registration = $this->registration();
+        $field = $this->field('anos');
+
+        $row = $this->exportedRow($registration, ['anos' => '2024, 2023'], "number,{$field}");
+
+        $this->assertSame('2023, 2024', $row[$field] ?? null);
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()

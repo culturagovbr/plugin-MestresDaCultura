@@ -9,6 +9,7 @@ use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
+use MDC\Services\FestivityYearsField;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\Moderation;
 use MDC\Services\OwnFields;
@@ -93,7 +94,7 @@ class FestivityImportFileTest extends TestCase
         $fields = [];
         $own = [];
         foreach ($opportunity->registrationFieldConfigurations as $field) {
-            if (in_array($field->fieldType, array_map(fn ($type) => $type::SLUG, OwnFields::TYPES), true)) {
+            if ($field->fieldType !== FestivityYearsField::SLUG && in_array($field->fieldType, array_map(fn ($type) => $type::SLUG, OwnFields::TYPES), true)) {
                 $own[$field->fieldType] = $field;
             } else {
                 $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
@@ -125,7 +126,20 @@ class FestivityImportFileTest extends TestCase
             'name', 'longDescription', FestivityFields::FIRST_YEAR, FestivityFields::EDITIONS, FestivityFields::SIZE,
             FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
+            ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
+        $order = 9;
+        foreach (array_keys(FestivityFields::fundingSources()) as $key) {
+            $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
+            $years = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields["{$key}Anos"], strlen('field_')));
+            $this->assertSame(
+                ['Impacto Cultural, Social e Econômico', $order, false, 'select', $order + 1, true, FestivityYearsField::SLUG, $question->fieldName, 'Sim'],
+                [$question->step->name, $question->displayOrder, $question->required, $question->fieldType,
+                    $years->displayOrder, $years->required, $years->fieldType, $years->conditionalField, $years->conditionalValue],
+                "{$key}: pergunta opcional e anos obrigatórios no \"Sim\", em ordem depois do acolhimento"
+            );
+            $order += 2;
+        }
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
         $moderated = [
             'name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME,
