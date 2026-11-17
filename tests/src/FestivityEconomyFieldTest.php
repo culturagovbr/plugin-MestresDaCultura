@@ -26,7 +26,7 @@ class FestivityEconomyFieldTest extends TestCase
     use OpportunityBuilder;
     use RegistrationDirector;
     use RequestFactory;
-    use TreeFieldRegistration;
+    use OwnFieldRegistration;
     use UserDirector;
 
     private const TECHNICAL = 'Áreas Técnicas';
@@ -60,7 +60,7 @@ class FestivityEconomyFieldTest extends TestCase
 
     function testStoresTheMirrorWithTheNamesOfTheTree()
     {
-        [$registration, $field] = $this->registrationWithTreeField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
+        [$registration, $field] = $this->registrationWithOwnField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
         $choice = $this->choice([self::TECHNICAL => ['Cenotécnico']], 'Bordadeira');
         $choice['nodes'] = array_map(fn ($id) => ['id' => $id, 'parent' => null, 'name' => 'do navegador'], $choice['nodes']);
 
@@ -79,7 +79,7 @@ class FestivityEconomyFieldTest extends TestCase
 
     function testSavingRefusesAnActivityOutsideItsSegmentASegmentAloneAndASecondOther()
     {
-        [$registration, $field] = $this->registrationWithTreeField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
+        [$registration, $field] = $this->registrationWithOwnField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
         $invalid = FestivityEconomyField::invalidMessage();
         $rules = 'Marque atividades dentro dos segmentos; a outra atividade é uma só.';
         $technical = $this->idOf(self::TECHNICAL);
@@ -95,7 +95,7 @@ class FestivityEconomyFieldTest extends TestCase
 
     function testADisabledActivityIsRefusedInTheDraft()
     {
-        [$registration, $field] = $this->registrationWithTreeField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
+        [$registration, $field] = $this->registrationWithOwnField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
         $registration = $this->answer($registration, $field, $this->choice([self::TECHNICAL => ['Cenotécnico']]));
 
         $this->curation('UPDATE mdc_tree_node SET status = ? WHERE id = ?', [Node::STATUS_DISABLED, $this->idOf('Cenotécnico', self::TECHNICAL)]);
@@ -128,7 +128,7 @@ class FestivityEconomyFieldTest extends TestCase
 
     function testSendingFreezesTheNames()
     {
-        [$registration, $field] = $this->registrationWithTreeField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
+        [$registration, $field] = $this->registrationWithOwnField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
         $choice = $this->choice([self::TECHNICAL => ['Cenotécnico']]);
         $segment = $this->idOf(self::TECHNICAL);
         $activity = $this->idOf('Cenotécnico', self::TECHNICAL);
@@ -165,7 +165,7 @@ class FestivityEconomyFieldTest extends TestCase
 
     function testThePdfReadsTheEconomyAsText()
     {
-        [$registration, $field] = $this->registrationWithTreeField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
+        [$registration, $field] = $this->registrationWithOwnField(FestivityEconomyField::SLUG, 'Economia criativa', required: false);
         $registration = $this->answer($registration, $field, $this->choice([self::TECHNICAL => ['Cenotécnico'], self::CRAFTS => ['Artesão']]));
 
         $controller = $this->app->controller('registration');

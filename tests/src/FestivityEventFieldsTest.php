@@ -8,9 +8,11 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MapasCulturais\Exceptions\Api\PropertyDoesNotExists;
+use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
+use MDC\Services\FestivityShelterField;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -87,11 +89,20 @@ class FestivityEventFieldsTest extends TestCase
             $this->assertSame($value, (string) $event->$key, "{$key} chega ao evento");
         }
         $this->assertSame(self::NAME, $event->name, 'Com o nome');
-        $this->assertSame(
-            FestivityEconomyField::clearedEventFields() + ['name' => self::NAME, 'longDescription' => self::ABOUT] + $answers,
-            $this->approvedVersion()['fields'],
-            'A versão guarda o que foi ao evento, com a economia criativa sem resposta limpa'
-        );
+        $expected = [
+            ...FestivityEconomyField::clearedEventFields(),
+            ...FestivityAccessibilityField::clearedEventFields(),
+            ...FestivityShelterField::clearedEventFields(),
+            FestivityFields::HAS_ACCESSIBILITY => '',
+            FestivityFields::HAS_SHELTER => '',
+            'name' => self::NAME,
+            'longDescription' => self::ABOUT,
+            ...$answers,
+        ];
+        $version = $this->approvedVersion()['fields'];
+        ksort($expected);
+        ksort($version);
+        $this->assertSame($expected, $version, 'A versão guarda o que foi ao evento; as listas sem resposta ou escondidas, limpas');
     }
 
     function testAHiddenConditionalDoesNotReachTheEventAndItsQuestionDoes()

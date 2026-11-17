@@ -59,7 +59,7 @@ trait FestivityRegistration
      * Cria um campo do tipo dado na oportunidade do festejo, visível ou não para a comissão e, com `$condition`
      * ([campo, valor]), só quando o campo tem o valor; devolve o nome do campo.
      */
-    private function addFestivityField(string $type, bool $visible, ?array $condition = null): string
+    private function addFestivityField(string $type, bool $visible, ?array $condition = null, array $config = [], array $options = [], bool $required = false): string
     {
         $opportunity = $this->registration()->opportunity;
         $field = new RegistrationFieldConfiguration;
@@ -67,7 +67,9 @@ trait FestivityRegistration
         $field->step = $opportunity->registrationSteps[0];
         $field->title = $type;
         $field->fieldType = $type;
-        $field->required = false;
+        $field->required = $required;
+        $field->config = $config;
+        $field->fieldOptions = $options;
 
         if ($condition) {
             [$field->conditionalField, $field->conditionalValue] = $condition;

@@ -18,7 +18,7 @@ class ActingFieldTest extends TestCase
 {
     use OpportunityBuilder,
         RegistrationDirector,
-        TreeFieldRegistration,
+        OwnFieldRegistration,
         AgentDirector,
         UserDirector;
 
@@ -257,7 +257,7 @@ class ActingFieldTest extends TestCase
 
     private function registrationWithField(bool $required = true): array
     {
-        return $this->registrationWithTreeField(ActingField::SLUG, 'Atuação Cultural', $required);
+        return $this->registrationWithOwnField(ActingField::SLUG, 'Atuação Cultural', $required);
     }
 
     function testRequiredFieldLeftEmptyBlocksTheSending()

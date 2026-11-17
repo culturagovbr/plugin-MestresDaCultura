@@ -23,7 +23,7 @@ class FestivityClassificationFieldTest extends TestCase
     use OpportunityBuilder;
     use RegistrationDirector;
     use RequestFactory;
-    use TreeFieldRegistration;
+    use OwnFieldRegistration;
     use UserDirector;
 
     private const SEGMENT = 'Celebrações e Rituais';
@@ -36,7 +36,7 @@ class FestivityClassificationFieldTest extends TestCase
     /** @return array{0: Registration, 1: string} rascunho numa oportunidade só com a classificação */
     private function draftWithField(): array
     {
-        return $this->registrationWithTreeField(FestivityClassificationField::SLUG, 'Classificação');
+        return $this->registrationWithOwnField(FestivityClassificationField::SLUG, 'Classificação');
     }
 
     private function choice(array $typologies = [], string $other = '', string $segment = self::SEGMENT): array

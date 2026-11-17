@@ -10,10 +10,10 @@ use Tests\Builders\PhasePeriods\Open;
  * Rascunho numa oportunidade com um só campo do tipo dado, respondido pelo caminho do formulário.
  * Requer o OpportunityBuilder, o RegistrationDirector e o UserDirector.
  */
-trait TreeFieldRegistration
+trait OwnFieldRegistration
 {
     /** @return array{0: Registration, 1: string} o rascunho e o nome do campo */
-    private function registrationWithTreeField(string $type, string $title, bool $required = true): array
+    private function registrationWithOwnField(string $type, string $title, bool $required = true): array
     {
         // No tema, só o super administrador do SaaS cria oportunidade.
         $admin = $this->userDirector->createUser('saasSuperAdmin');
@@ -27,13 +27,13 @@ trait TreeFieldRegistration
             ->firstPhase()
                 ->setRegistrationPeriod(new Open)
                 ->createStep('etapa')
-                ->createField('arvore', $type, title: $title, required: $required)
+                ->createField('campo', $type, title: $title, required: $required)
                 ->done()
             ->save()
             ->refresh()
             ->getInstance();
 
-        $field = $this->opportunityBuilder->getFieldName('arvore');
+        $field = $this->opportunityBuilder->getFieldName('campo');
         $registration = $this->registrationDirector->createDraftRegistrations($opportunity, 1)[0];
 
         return [$this->reload($registration), $field];

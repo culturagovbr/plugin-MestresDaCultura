@@ -3,11 +3,15 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
+use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
+use MDC\Services\FestivityShelterField;
 use MDC\Services\FixedOpportunity;
+use MDC\Services\Moderation;
+use MDC\Services\OwnFields;
 use OpportunityExporter\Importer;
 use Tests\Abstract\TestCase;
 use Tests\Traits\UserDirector;
@@ -89,7 +93,7 @@ class FestivityImportFileTest extends TestCase
         $fields = [];
         $own = [];
         foreach ($opportunity->registrationFieldConfigurations as $field) {
-            if (in_array($field->fieldType, [FestivityClassificationField::SLUG, FestivityEconomyField::SLUG], true)) {
+            if (in_array($field->fieldType, array_map(fn ($type) => $type::SLUG, OwnFields::TYPES), true)) {
                 $own[$field->fieldType] = $field;
             } else {
                 $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
@@ -103,14 +107,31 @@ class FestivityImportFileTest extends TestCase
             [$economy->required, $economy->step->name, $economy->displayOrder],
             'A economia criativa, opcional, abre a etapa 3'
         );
+        $blocks = [
+            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 5],
+            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 7],
+        ];
+        foreach ($blocks as $block => [$key, $type, $order]) {
+            $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
+            $list = $own[$type];
+            $this->assertSame(
+                ['Impacto Cultural, Social e Econômico', $order, false, $block, $order + 1, true, $question->fieldName, 'Sim', $block],
+                [$question->step->name, $question->displayOrder, $question->required, $question->config[Moderation::BLOCK] ?? null,
+                    $list->displayOrder, $list->required, $list->conditionalField, $list->conditionalValue, $list->config[Moderation::BLOCK] ?? null],
+                "{$block}: pergunta opcional e lista obrigatória no \"Sim\", em ordem depois do Ponto, no mesmo bloco"
+            );
+        }
         $this->assertEqualsCanonicalizing([
             'name', 'longDescription', FestivityFields::FIRST_YEAR, FestivityFields::EDITIONS, FestivityFields::SIZE,
             FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
-            FestivityFields::CULTURE_POINT_NAME,
+            FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
-        $moderated = ['name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME];
-        $this->assertEqualsCanonicalizing(['agentsSummary', $classification->fieldName, $economy->fieldName, ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
+        $moderated = [
+            'name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME,
+            FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
+        ];
+        $this->assertEqualsCanonicalizing(['agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
         $point = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[FestivityFields::CULTURE_POINT_NAME], strlen('field_')));
         $this->assertSame([$fields[FestivityFields::CULTURE_POINT], 'Sim'], [$point->conditionalField, $point->conditionalValue], 'O nome do Ponto só no "Sim"');
     }
