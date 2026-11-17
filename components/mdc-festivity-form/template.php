@@ -19,7 +19,6 @@ $this->import('
     mc-stepper
     mdc-festivity-agenda
     mdc-festivity-checklist
-    mdc-festivity-classification
     mdc-festivity-masters
     mdc-festivity-person
     mdc-festivity-years
@@ -42,7 +41,6 @@ $this->import('
                 <template v-if="step === 0">
                     <entity-field :entity="entity" prop="name" :label="text('nome')" :required="isRequired('name')"></entity-field>
                     <entity-field :entity="entity" prop="longDescription" :label="text('sobre')" :required="isRequired('longDescription')"></entity-field>
-                    <mdc-festivity-classification :entity="entity" :required="isRequired('mdcFestejoSegmento')"></mdc-festivity-classification>
                     <div class="mdc-festivity-form__row">
                         <entity-field :entity="entity" prop="mdcFestejoPrimeiroAno" :label="text('primeiro ano')" :min="1500" :max="currentYear"></entity-field>
                         <entity-field :entity="entity" prop="mdcFestejoEdicoes" :label="text('edicoes')" :min="1"></entity-field>

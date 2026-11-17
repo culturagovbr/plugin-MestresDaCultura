@@ -43,6 +43,7 @@ class Plugin extends \MapasCulturais\Plugin
         $app->registerController('mdc', Controller::class);
         $app->registerRegistrationFieldType(new RegistrationFieldType(Services\ActingField::definition()));
         $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityField::definition()));
+        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityClassificationField::definition()));
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
         $this->registerModerationQueueOptions();
 

@@ -10,9 +10,8 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 
 /**
- * Formulário do cadastro no programa: Atuação e festejo no entity-field, validações do envio, leitura da ficha
- * (v1, fotos, PDF), seções, idade, caminho de navegação, uma inscrição por pessoa nas mestras e links do agente sem
- * mexer nos vídeos.
+ * Formulário do programa: campos próprios no entity-field, validações, leitura da ficha (v1, fotos, PDF), seções,
+ * idade, caminho de navegação, uma inscrição por pessoa nas mestras e links do agente sem mexer nos vídeos.
  */
 final class RegistrationForm
 {
@@ -21,14 +20,14 @@ final class RegistrationForm
 
     static function register(Plugin $plugin): void
     {
-        self::renderActingField($plugin);
-        self::validateActingFieldOnSend($plugin);
+        self::renderFieldComponents($plugin);
+        self::validateTreeFields($plugin);
         self::validatePrizeIdOnSend($plugin);
         self::validateFestivityNumbersOnSend($plugin);
-        self::freezeActingFieldOnSend($plugin);
+        self::freezeTreeFieldsOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
-        self::showActingFieldAsTextInPdf($plugin);
+        self::showFieldsAsTextInPdf($plugin);
         self::limitToOneRegistrationPerUser($plugin);
         self::fixTheProgramBreadcrumbs($plugin);
         self::speakOfTheFestivity($plugin);
@@ -59,15 +58,16 @@ final class RegistrationForm
         });
     }
 
-    // A Atuação e o festejo desenhados dentro do `entity-field`, em toda página, com o valor devolvido como evento de
-    // input para o salvamento automático.
-    private static function renderActingField(Plugin $plugin): void
+    // A Atuação, o festejo e a classificação desenhados dentro do `entity-field`, em toda página, com o valor devolvido
+    // como evento de input para o salvamento automático.
+    private static function renderFieldComponents(Plugin $plugin): void
     {
         App::i()->hook('template(<<*>>.<<*>>.entity-field-label):after', function () {
-            $this->import('mdc-acting-field mdc-festivity-field');
+            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification');
 
             $slug = Services\ActingField::SLUG;
             $festivity = Services\FestivityField::SLUG;
+            $classification = Services\FestivityClassificationField::SLUG;
 
             // O festejo do Calendário também: componente próprio dentro do campo do core.
             echo <<<HTML
@@ -75,26 +75,24 @@ final class RegistrationForm
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-acting-field>
                 <mdc-festivity-field v-if="is('{$festivity}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
                     :field-id="propId" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-field>
+                <mdc-festivity-classification v-if="is('{$classification}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
+                    :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-classification>
             HTML;
         });
     }
 
-    // No envio, valida a Atuação pela árvore e recusa o rascunho com item tirado da lista desde a última gravação.
-    private static function validateActingFieldOnSend(Plugin $plugin): void
+    // Valida a Atuação e a classificação do festejo pelas árvores, ao gravar e ao enviar.
+    private static function validateTreeFields(Plugin $plugin): void
     {
         App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
             /** @var Registration $this */
-            foreach (Services\ActingField::fieldsOf($this) as $field) {
-                $value = $this->{$field->fieldName};
+            foreach ([Services\ActingField::class, Services\FestivityClassificationField::class] as $type) {
+                foreach ($type::fieldsOf($this) as $field) {
+                    $value = $this->{$field->fieldName};
 
-                if ($value === null) {
-                    continue;
-                }
-
-                if (!Services\ActingField::isValid($value)) {
-                    $errors[$field->fieldName][] = Services\ActingField::invalidMessage();
-                } elseif ($this->status === Registration::STATUS_DRAFT && $removed = Services\ActingField::removedFromTree($value)) {
-                    $errors[$field->fieldName][] = Services\ActingField::staleMessage($removed);
+                    if ($value !== null && $message = $type::error($this, $field->fieldName, $value)) {
+                        $errors[$field->fieldName][] = $message;
+                    }
                 }
             }
         });
@@ -130,19 +128,19 @@ final class RegistrationForm
     }
 
     // Regrava o espelho com os nomes do momento do envio; daí em diante, ele não muda mais.
-    private static function freezeActingFieldOnSend(Plugin $plugin): void
+    private static function freezeTreeFieldsOnSend(Plugin $plugin): void
     {
         App::i()->hook('entity(Registration).send:before', function () {
             /** @var Registration $this */
             $this->registerFieldsMetadata();
 
-            foreach (Services\ActingField::fieldsOf($this) as $field) {
+            foreach ([...Services\ActingField::fieldsOf($this), ...Services\FestivityClassificationField::fieldsOf($this)] as $field) {
                 $this->{$field->fieldName} = $this->{$field->fieldName};
             }
         });
     }
 
-    // Nas telas de leitura do v1, a Atuação e as fotos e vídeos vão montados em HTML, com o CSS e o JS do plugin.
+    // Nas telas de leitura do v1, a Atuação, a classificação e as fotos e vídeos vão em HTML, com o CSS e o JS.
     private static function showFieldsOnV1Reading(Plugin $plugin): void
     {
         $app = App::i();
@@ -173,6 +171,12 @@ final class RegistrationForm
                 }
             }
 
+            foreach (Services\FestivityClassificationField::fieldsOf($this) as $field) {
+                if (is_array($result[$field->fieldName] ?? null)) {
+                    $result[$field->fieldName] = Services\FestivityClassificationField::toHtml($result[$field->fieldName]);
+                }
+            }
+
             // Fotos e vídeos do agente em HTML (AgentMediaView), só nas oportunidades do programa.
             if (!$plugin->programOpportunities()->includes($this)) {
                 return;
@@ -196,8 +200,8 @@ final class RegistrationForm
         });
     }
 
-    // No PDF da ficha, a Atuação sai como texto em trilhas, uma por linha.
-    private static function showActingFieldAsTextInPdf(Plugin $plugin): void
+    // No PDF da ficha, a Atuação sai em trilhas, uma por linha, e a classificação em linhas.
+    private static function showFieldsAsTextInPdf(Plugin $plugin): void
     {
         $app = App::i();
 
@@ -218,6 +222,9 @@ final class RegistrationForm
                 // O festejo pelo nome, e não pelo id.
                 if ($field->fieldType === Services\FestivityField::SLUG && isset($definitions[$field->fieldName])) {
                     $definitions[$field->fieldName]->unserialize = [Services\FestivityField::class, 'toText'];
+                }
+                if ($field->fieldType === Services\FestivityClassificationField::SLUG && isset($definitions[$field->fieldName])) {
+                    $definitions[$field->fieldName]->unserialize = [Services\FestivityClassificationField::class, 'unserializeAsText'];
                 }
             }
         });

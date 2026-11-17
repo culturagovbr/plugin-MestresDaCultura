@@ -147,6 +147,21 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(qr)": {
+            "step": "STEP(9m)",
+            "title": "Classificação do festejo",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-classificacao",
+            "displayOrder": 3,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
           "FIELD(qj)": {
             "step": "STEP(9m)",
             "title": "Ano da primeira realização",
@@ -154,7 +169,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "number",
-            "displayOrder": 3,
+            "displayOrder": 4,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoPrimeiroAno"
@@ -171,7 +186,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "number",
-            "displayOrder": 4,
+            "displayOrder": 5,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoEdicoes"
@@ -188,7 +203,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 5,
+            "displayOrder": 6,
             "fieldOptions": [
               "Micro:Micro: até 100 pessoas",
               "Pequeno:Pequeno: de 101 a 500 pessoas",
@@ -211,7 +226,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 6,
+            "displayOrder": 7,
             "fieldOptions": [
               "Espaço público",
               "Espaço próprio",
@@ -332,7 +347,8 @@
           ":FIELD(qi)": "true",
           ":FIELD(qo)": "true",
           ":FIELD(qp)": "true",
-          ":FIELD(qq)": "true"
+          ":FIELD(qq)": "true",
+          ":FIELD(qr)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"

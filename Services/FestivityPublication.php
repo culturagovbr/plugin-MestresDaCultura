@@ -35,6 +35,9 @@ class FestivityPublication
         FestivityFields::CONSENT => ['checkbox'],
     ];
 
+    // Os tipos de campo próprios que levam a resposta ao evento, cada um nas chaves fixas dele.
+    const COPIED_FIELD_TYPES = [FestivityClassificationField::SLUG => FestivityClassificationField::class];
+
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
     const ENTITY_FIELD_TYPES = ['agent-owner-field', 'agent-collective-field', 'space-field'];
 
@@ -222,7 +225,7 @@ class FestivityPublication
         }
 
         $version = $isNew ? $this->version($registration, $evaluatedAt) : $previous;
-        $fields = array_intersect_key((array) ($version['fields'] ?? []), self::EVENT_KEYS);
+        $fields = array_intersect_key((array) ($version['fields'] ?? []), self::EVENT_KEYS + self::copiedKeys());
         $name = (string) ($fields['name'] ?? '');
 
         if ($name === '' || mb_strlen($name) > self::NAME_LIMIT) {
@@ -365,6 +368,13 @@ class FestivityPublication
         foreach ($opportunity->registrationFieldConfigurations as $field) {
             $visible = $registration->isFieldVisisble($field);
             $key = $this->eventKeyOf($field);
+            $copier = self::COPIED_FIELD_TYPES[$field->fieldType] ?? null;
+
+            if ($copier && $visible) {
+                $fields = $copier::eventFields($registration->{$field->fieldName}) + $fields;
+            } elseif ($copier) {
+                $fields += $copier::clearedEventFields();
+            }
 
             if ($key && $visible) {
                 $fields[$key] = trim((string) $registration->{$field->fieldName});
@@ -388,6 +398,14 @@ class FestivityPublication
         }
 
         return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields, 'answers' => $answers, 'files' => $files];
+    }
+
+    /** @return array<string, true> as chaves do evento que os tipos de campo próprios preenchem */
+    private static function copiedKeys(): array
+    {
+        $keys = array_map(fn ($type) => $type::COPIED_EVENT_KEYS, array_values(self::COPIED_FIELD_TYPES));
+
+        return array_fill_keys(array_merge(...$keys), true);
     }
 
     // A chave do evento do campo, quando a marca é aceita; a recusada vai ao log.

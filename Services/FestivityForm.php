@@ -190,7 +190,7 @@ class FestivityForm
 
         $invalid = [];
 
-        if ($count > 2 || array_diff($typologies, $ofSegment)) {
+        if ($count > FestivityClassificationField::MAX_TYPOLOGIES || array_diff($typologies, $ofSegment)) {
             $invalid[FestivityFields::TYPOLOGIES] = [i::__('Escolha até duas tipologias do segmento')];
         }
 

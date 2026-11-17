@@ -247,10 +247,16 @@ class Controller extends \MapasCulturais\Controller
         return $event;
     }
 
-    // Árvore pública, a mesma do cadastro.
+    // Árvore pública, com os itens ativos: a de atuação, ou a do festejo pedida em `tree`.
     function GET_tree()
     {
-        $this->json(App::i()->repo(Node::class)->findTree());
+        $tree = $this->data['tree'] ?? Node::TREE_ACTING;
+
+        if (!is_string($tree) || !in_array($tree, Node::TREES, true)) {
+            $this->errorJson(i::__('Árvore não encontrada.'), 404);
+        }
+
+        $this->json(App::i()->repo(Node::class)->findTree($tree));
     }
 
     // Árvore da curadoria, com os desativados e o uso. Cada ação de curadoria responde `true` ou o id do item criado.

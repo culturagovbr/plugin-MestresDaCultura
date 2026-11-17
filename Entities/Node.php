@@ -32,6 +32,8 @@ class Node extends \MapasCulturais\Entity
     const TREE_FESTIVITY_CLASSIFICATION = 'festejos-classificacao';
     const TREE_FESTIVITY_ECONOMY = 'festejos-economia';
 
+    const TREES = [self::TREE_ACTING, self::TREE_FESTIVITY_CLASSIFICATION, self::TREE_FESTIVITY_ECONOMY];
+
     use Traits\EntityNested,
         Traits\EntitySoftDelete,
         Traits\EntityRevision;

@@ -10,9 +10,8 @@ use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\i;
 
 /**
- * Ajustes na planilha de inscrições do core (job `registrations-spreadsheets`): a atuação e o festejo saem como texto de
- * célula; nas oportunidades do programa, também as fotos, os vídeos, os links e as caixas de marcar, a consulta pede
- * o status e os dados dos agentes e saem as colunas sem resposta; nas mestras, a idade entra depois do nascimento.
+ * Planilha de inscrições do core: atuação, classificação e festejo em texto; no programa, mídias, links e caixas,
+ * com status e agentes na consulta, sem as colunas vazias e, nas mestras, a idade depois do nascimento.
  */
 class RegistrationsSpreadsheet
 {
@@ -190,6 +189,10 @@ class RegistrationsSpreadsheet
 
         if ($field->fieldType === ActingField::SLUG) {
             return $list([ActingField::class, 'toCell']);
+        }
+
+        if ($field->fieldType === FestivityClassificationField::SLUG) {
+            return $list([FestivityClassificationField::class, 'toCell']);
         }
 
         // O festejo do Calendário pelo nome, e não pelo id.

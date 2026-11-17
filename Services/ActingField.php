@@ -30,7 +30,7 @@ class ActingField
             'configTemplate' => 'registration-field-types/' . self::SLUG . '-config',
             'serialize' => [self::class, 'serialize'],
             'unserialize' => [self::class, 'unserialize'],
-            // Valida ao salvar; o envio é validado em `Hooks\RegistrationForm::validateActingFieldOnSend`.
+            // Valida ao salvar; o envio é validado em `Hooks\RegistrationForm::validateTreeFields`.
             'validations' => [
                 '\MDC\Services\ActingField::isValid($value)' => self::invalidMessage(),
             ],
@@ -45,6 +45,18 @@ class ActingField
     static function staleMessage(array $removed): string
     {
         return sprintf(i::__('Saíram da lista de atuação: %s. Recarregue a página e confira a seleção antes de enviar.'), implode(', ', $removed));
+    }
+
+    // O erro da Atuação gravada na inscrição; no rascunho, também o item que saiu da árvore.
+    static function error(Registration $registration, string $fieldName, mixed $value): ?string
+    {
+        if (!self::isValid($value)) {
+            return self::invalidMessage();
+        }
+
+        $removed = $registration->status === Registration::STATUS_DRAFT ? self::removedFromTree($value) : [];
+
+        return $removed ? self::staleMessage($removed) : null;
     }
 
     /** @return RegistrationFieldConfiguration[] campos deste tipo que a inscrição exibe */
