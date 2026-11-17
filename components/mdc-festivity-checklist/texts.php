@@ -3,7 +3,6 @@
 use MapasCulturais\i;
 
 return [
-    'obrigatorio' => i::__('obrigatório'),
     'selecionados' => i::__('Selecionados:'),
     'nenhum' => i::__('Nenhum item marcado ainda.'),
     'outro' => i::__('Outro'),

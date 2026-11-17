@@ -30,7 +30,7 @@ class ActingField
             'configTemplate' => 'registration-field-types/' . self::SLUG . '-config',
             'serialize' => [self::class, 'serialize'],
             'unserialize' => [self::class, 'unserialize'],
-            // Valida ao salvar; o envio é validado em `Hooks\RegistrationForm::validateTreeFields`.
+            // Valida ao salvar; o envio é validado em `Hooks\RegistrationForm::validateOwnFields`.
             'validations' => [
                 '\MDC\Services\ActingField::isValid($value)' => self::invalidMessage(),
             ],

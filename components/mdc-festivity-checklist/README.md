@@ -1,16 +1,18 @@
 # Componente `<mdc-festivity-checklist>`
 
-Lista de caixas de marcar com "Outro", da etapa 3 do cadastro do festejo: acessibilidade (item 19) e acolhimento (20).
+Campo das listas fixas do festejo na inscrição, com caixas de marcar e um "Outro": requisitos de acessibilidade, agrupados por tipo (`mdc-festejo-acessibilidade`), e espaços de acolhimento (`mdc-festejo-acolhimento`). Ver `MDC\Services\FestivityChoiceListField`.
 
-- Os grupos e os itens vêm de `MDC\Services\FestivityForm::lists()`, por `$MAPAS.config.mdcFestivity.lists`.
-- O desenho é o da Atuação Cultural dos Mestres (`mdc-acting-field`): as etiquetas de "Selecionados" com o x e as opções em `.check-row`. O grupo com nome vira um acordeão numerado, aberto se já tem item marcado, com quantos tem; a lista sem grupo fica aberta.
-- O "Outro" é um campo de texto, gravado em `other-prop`; o x da etiqueta apaga o texto.
+- Não é usado direto nas telas: o plugin o injeta no `<entity-field>` pelo gancho `template(<<*>>.<<*>>.entity-field-label):after`. Rótulo, descrição, obrigatoriedade e erros vêm do `<entity-field>`.
+- Os grupos vêm de `$MAPAS.config.mdcFestivityChecklist[list]` (`init.php`). O grupo com nome vira um acordeão numerado, aberto se já tem item marcado; o grupo sem nome fica aberto.
+- A resposta é `{items: [nomes], other: texto}`, ou `null` sem nada marcado nem escrito.
+- O visual fica no tema MestresDaCultura (`.mdc-festivity-choices`, `.check-row`).
 
 ## Propriedades
+- *Entity **entity*** - Inscrição que guarda a resposta;
+- *String **prop*** - Nome do campo na inscrição (`field_<id>`);
+- *String **list*** - A lista: `accessibility` ou `shelter`;
+- *Boolean **disabled** = false* - Só exibe, sem permitir mudanças;
+- *String **fieldLabel*** - Rótulo do `<entity-field>`, que nomeia o grupo.
 
-- *Entity **entity*** - o festejo.
-- *String **prop*** - o campo da lista (multiselect).
-- *String **otherProp*** - o campo do "Outro".
-- *Array **groups*** - `[{label, items: [{value, label}]}]`.
-- *String **title***, *String **description*** - o título e a ajuda.
-- *Boolean **required*** - marca "obrigatório".
+## Eventos
+- **change** - Valor novo, no formato acima. O `<entity-field>` o recebe como `change({ target: { value } }, true)`.

@@ -20,6 +20,9 @@ class Moderation
     // Data-limite dos campos reabertos, tão distante que não chega.
     const NO_DEADLINE = '2111-01-01 00:00:00';
 
+    // Na configuração do campo, o bloco que reabre junto quando um dos campos dele é recusado.
+    const BLOCK = 'mdcBlock';
+
     const MAIL_RETURNED = 'mdc_cadastro_pendente';
 
     const MAIL_RESENT = 'mdc_cadastro_reenviado';
@@ -221,8 +224,8 @@ class Moderation
     }
 
     /**
-     * Os campos que reabrem na devolução: os recusados, os que dependem deles, em cascata, e o ID do painel junto com o
-     * "não localizei".
+     * Os campos que reabrem na devolução: os recusados, os que dependem deles, em cascata, o ID do painel junto com o
+     * "não localizei" e o bloco inteiro de um campo recusado.
      *
      * @param string[] $refused
      * @return string[]
@@ -231,6 +234,7 @@ class Moderation
     {
         $conditions = [];
         $prizeId = [];
+        $blocks = [];
 
         foreach ($opportunity->registrationFieldConfigurations as $field) {
             if ($field->conditional && $field->conditionalField) {
@@ -240,6 +244,10 @@ class Moderation
             if (in_array($field->config['mdcRole'] ?? null, [PrizeId::ROLE_ID, PrizeId::ROLE_NOT_FOUND], true)) {
                 $prizeId[] = $field->fieldName;
             }
+
+            if (is_string($block = $field->config[self::BLOCK] ?? null)) {
+                $blocks[$block][] = $field->fieldName;
+            }
         }
 
         foreach ($opportunity->registrationFileConfigurations as $file) {
@@ -248,18 +256,25 @@ class Moderation
             }
         }
 
-        $names = array_values(array_unique(array_intersect($refused, $prizeId) ? [...$refused, ...$prizeId] : $refused));
+        $names = array_values(array_unique($refused));
 
+        // Até nada mudar: o par do ID de premiação, o bloco inteiro e os que dependem de um campo reaberto.
         do {
-            $added = false;
+            $before = count($names);
+            $groups = [$prizeId, ...array_values($blocks)];
+
+            foreach ($groups as $group) {
+                if (array_intersect($names, $group)) {
+                    $names = array_values(array_unique([...$names, ...$group]));
+                }
+            }
 
             foreach ($conditions as $name => $parent) {
                 if (in_array($parent, $names, true) && !in_array($name, $names, true)) {
                     $names[] = $name;
-                    $added = true;
                 }
             }
-        } while ($added);
+        } while (count($names) > $before);
 
         return $names;
     }

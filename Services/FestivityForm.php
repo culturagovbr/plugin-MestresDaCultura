@@ -59,24 +59,6 @@ class FestivityForm
         ];
     }
 
-    /**
-     * As listas da etapa 3 no formato do formulário (mdc-festivity-checklist): grupos com os itens.
-     *
-     * @return array<string, list<array{label: string, items: list<array{value: string, label: string}>}>>
-     */
-    static function lists(): array
-    {
-        $group = fn (string $label, array $items) => [
-            'label' => $label,
-            'items' => array_map(fn ($item) => ['value' => $item, 'label' => $item], $items),
-        ];
-
-        return [
-            'accessibility' => array_map(fn ($type) => $group($type['tipo'], $type['requisitos']), FestivityFields::accessibility()),
-            'shelter' => [$group('', FestivityFields::shelter())],
-        ];
-    }
-
     /** @return list<array{key: string, question: string}> as fontes de recursos públicos, com a pergunta da planilha */
     static function funding(): array
     {

@@ -18,7 +18,6 @@ $this->import('
     mc-link
     mc-stepper
     mdc-festivity-agenda
-    mdc-festivity-checklist
     mdc-festivity-masters
     mdc-festivity-person
     mdc-festivity-years
@@ -63,12 +62,6 @@ $this->import('
 
                     <entity-field :entity="entity" prop="mdcFestejoPonto" :label="text('ponto')"></entity-field>
                     <entity-field v-if="entity.mdcFestejoPonto === 'Sim'" :entity="entity" prop="mdcFestejoPontoNome" :label="text('ponto nome')" :required="true"></entity-field>
-
-                    <entity-field :entity="entity" prop="mdcFestejoTemAcessibilidade" :label="text('tem acessibilidade')"></entity-field>
-                    <mdc-festivity-checklist v-if="entity.mdcFestejoTemAcessibilidade === 'Sim'" :entity="entity" prop="mdcFestejoAcessibilidade" other-prop="mdcFestejoAcessibilidadeOutra" :groups="lists.accessibility" :title="text('acessibilidade')" required></mdc-festivity-checklist>
-
-                    <entity-field :entity="entity" prop="mdcFestejoTemAcolhimento" :label="text('tem acolhimento')"></entity-field>
-                    <mdc-festivity-checklist v-if="entity.mdcFestejoTemAcolhimento === 'Sim'" :entity="entity" prop="mdcFestejoAcolhimento" other-prop="mdcFestejoAcolhimentoOutro" :groups="lists.shelter" :title="text('acolhimento')" required></mdc-festivity-checklist>
 
                     <fieldset class="mdc-festivity-form__funding">
                         <legend class="field__title">{{text('recursos')}}</legend>

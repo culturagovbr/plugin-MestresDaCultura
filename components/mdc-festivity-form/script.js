@@ -12,7 +12,6 @@ app.component('mdc-festivity-form', {
         return {
             entity: this.createEntity(),
             steps: $MAPAS.config.mdcFestivity.steps,
-            lists: $MAPAS.config.mdcFestivity.lists,
             producers: $MAPAS.config.mdcFestivity.producers,
             funding: $MAPAS.config.mdcFestivity.funding,
             step: 0,

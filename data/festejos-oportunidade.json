@@ -339,6 +339,86 @@
             "conditional": true,
             "conditionalField": "FIELD(qp)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(qt)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "title": "O festejo atende aos requisitos de acessibilidade?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 5,
+            "config": {
+              "mdcEventKey": "mdcFestejoTemAcessibilidade",
+              "mdcBlock": "acessibilidade"
+            },
+            "conditional": false
+          },
+          "FIELD(qu)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "fieldOptions": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "title": "Requisitos de acessibilidade",
+            "required": true,
+            "fieldType": "mdc-festejo-acessibilidade",
+            "displayOrder": 6,
+            "config": {
+              "mdcBlock": "acessibilidade"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(qt)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(qv)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "title": "O festejo possui espaços de acolhimento?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 7,
+            "config": {
+              "mdcEventKey": "mdcFestejoTemAcolhimento",
+              "mdcBlock": "acolhimento"
+            },
+            "conditional": false
+          },
+          "FIELD(qw)": {
+            "step": "STEP(9o)",
+            "description": "",
+            "maxSize": null,
+            "fieldOptions": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "title": "Espaços de acolhimento disponíveis",
+            "required": true,
+            "fieldType": "mdc-festejo-acolhimento",
+            "displayOrder": 8,
+            "config": {
+              "mdcBlock": "acolhimento"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(qv)",
+            "conditionalValue": "Sim"
           }
         },
         "attachments": []
@@ -364,7 +444,11 @@
           ":FIELD(qp)": "true",
           ":FIELD(qq)": "true",
           ":FIELD(qr)": "true",
-          ":FIELD(qs)": "true"
+          ":FIELD(qs)": "true",
+          ":FIELD(qt)": "true",
+          ":FIELD(qu)": "true",
+          ":FIELD(qv)": "true",
+          ":FIELD(qw)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"

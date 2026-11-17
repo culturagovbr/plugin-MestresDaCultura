@@ -41,10 +41,9 @@ class Plugin extends \MapasCulturais\Plugin
         $app->config[Services\FestivitySeal::CONFIG_KEY] ??= env('MDC_FESTIVITY_SEAL_ID');
 
         $app->registerController('mdc', Controller::class);
-        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\ActingField::definition()));
-        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityField::definition()));
-        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityClassificationField::definition()));
-        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityEconomyField::definition()));
+        foreach ([...Services\OwnFields::TYPES, Services\FestivityField::class] as $type) {
+            $app->registerRegistrationFieldType(new RegistrationFieldType($type::definition()));
+        }
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
         $this->registerModerationQueueOptions();
 

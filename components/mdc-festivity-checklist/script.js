@@ -1,90 +1,96 @@
+// Mesmo limite de FestivityChoiceListField::OTHER_MAX_LENGTH, no servidor.
+const MDC_CHECKLIST_OTHER_MAX_LENGTH = 255;
+
 app.component('mdc-festivity-checklist', {
     template: $TEMPLATES['mdc-festivity-checklist'],
+    emits: ['change'],
 
     props: {
         entity: {
             type: Entity,
             required: true,
         },
-        // a lista (multiselect) e o campo do "Outro"
         prop: {
             type: String,
             required: true,
         },
-        otherProp: {
+        // A lista: 'accessibility' ou 'shelter'.
+        list: {
             type: String,
             required: true,
         },
-        // [{label, items: [{value, label}]}]
-        groups: {
-            type: Array,
-            required: true,
-        },
-        title: {
-            type: String,
-            required: true,
-        },
-        description: {
-            type: String,
-            default: '',
-        },
-        required: {
+        disabled: {
             type: Boolean,
             default: false,
+        },
+        // O rótulo do `entity-field`, que nomeia o grupo.
+        fieldLabel: {
+            type: String,
+            default: '',
         },
     },
 
     setup() {
         const text = Utils.getTexts('mdc-festivity-checklist');
-        return { text };
+        const uid = Vue.useId();
+
+        // substitui cada `%s` do texto pelo próximo argumento
+        const format = (key, ...values) => values.reduce((s, v) => s.replace('%s', v), text(key));
+
+        return { text, format, uid };
     },
 
     data() {
-        // Os grupos abertos, para o aria-expanded do título: nascem abertos os que já têm item marcado.
-        const checked = this.entity[this.prop] || [];
+        const value = this.entity[this.prop] || {};
+        const groups = $MAPAS.config.mdcFestivityChecklist[this.list] || [];
+        const items = value.items || [];
+
         return {
-            opened: new Set(this.groups.filter((group) => group.label && group.items.some((item) => checked.includes(item.value))).map((group) => group.label)),
+            groups,
+            items,
+            other: value.other || '',
+            otherMaxLength: MDC_CHECKLIST_OTHER_MAX_LENGTH,
+
+            // Os grupos abertos, para o aria-expanded do título: nascem abertos os que já têm item marcado.
+            opened: new Set(groups.filter(group => group.label && group.items.some(item => items.includes(item))).map(group => group.label)),
         };
     },
 
     computed: {
-        checked() {
-            return this.entity[this.prop] || [];
-        },
-
-        otherId() {
-            return `mdc-festivity-other-${this.prop}`;
-        },
-
-        // As etiquetas de "Selecionados": o x desmarca. O que saiu da lista aparece pelo valor.
+        // As etiquetas de "Selecionados": o x desmarca.
         tags() {
-            const labels = Object.fromEntries(this.groups.flatMap((group) => group.items.map((item) => [item.value, item.label])));
-            const other = this.entity[this.otherProp];
-
             return [
-                ...this.checked.map((value) => ({ key: value, label: labels[value] ?? value, remove: () => this.toggle(value) })),
-                ...(other ? [{ key: 'outro', label: this.format('outro etiqueta', other), remove: () => { this.entity[this.otherProp] = ''; } }] : []),
+                ...this.items.map(item => ({ key: 'i' + item, label: item, remove: () => this.toggle(item) })),
+                ...(this.other ? [{ key: 'o', label: this.format('outro etiqueta', this.other), remove: () => this.setOther('') }] : []),
             ];
-        },
-
-        errors() {
-            return this.entity.__validationErrors?.[this.prop] || [];
         },
     },
 
     methods: {
-        format(key, value) {
-            return this.text(key).replace('%s', value);
-        },
-
         countIn(group) {
-            return group.items.filter((item) => this.checked.includes(item.value)).length;
+            return group.items.filter(item => this.items.includes(item)).length;
         },
 
-        toggle(value) {
-            this.entity[this.prop] = this.checked.includes(value)
-                ? this.checked.filter((item) => item !== value)
-                : [...this.checked, value];
+        toggle(item) {
+            if (this.disabled) {
+                return;
+            }
+
+            this.items = this.items.includes(item) ? this.items.filter(chosen => chosen !== item) : [...this.items, item];
+            this.emit();
+        },
+
+        setOther(value) {
+            if (this.disabled) {
+                return;
+            }
+
+            this.other = value.trim().slice(0, this.otherMaxLength);
+            this.emit();
+        },
+
+        emit() {
+            this.$emit('change', this.items.length || this.other ? { items: this.items, other: this.other } : null);
         },
     },
 });

@@ -31,6 +31,8 @@ class FestivityPublication
         FestivityFields::CULTURE_POINT => ['select'],
         FestivityFields::CULTURE_POINT_NAME => ['text'],
         FestivityFields::PRODUCER => ['select'],
+        FestivityFields::HAS_ACCESSIBILITY => ['select'],
+        FestivityFields::HAS_SHELTER => ['select'],
         FestivityFields::CNPJ => ['cnpj'],
         FestivityFields::CONSENT => ['checkbox'],
     ];
@@ -39,6 +41,8 @@ class FestivityPublication
     const COPIED_FIELD_TYPES = [
         FestivityClassificationField::SLUG => FestivityClassificationField::class,
         FestivityEconomyField::SLUG => FestivityEconomyField::class,
+        FestivityAccessibilityField::SLUG => FestivityAccessibilityField::class,
+        FestivityShelterField::SLUG => FestivityShelterField::class,
     ];
 
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.

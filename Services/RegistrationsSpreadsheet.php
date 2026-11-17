@@ -187,16 +187,10 @@ class RegistrationsSpreadsheet
         // Valor fora do formato esperado segue como veio.
         $list = fn (callable $format) => fn ($value, ...$args) => is_array($value) ? $format($value, ...$args) : $value;
 
-        if ($field->fieldType === ActingField::SLUG) {
-            return $list([ActingField::class, 'toCell']);
-        }
-
-        if ($field->fieldType === FestivityClassificationField::SLUG) {
-            return $list([FestivityClassificationField::class, 'toCell']);
-        }
-
-        if ($field->fieldType === FestivityEconomyField::SLUG) {
-            return $list([FestivityEconomyField::class, 'toCell']);
+        foreach (OwnFields::TYPES as $type) {
+            if ($field->fieldType === $type::SLUG) {
+                return $list([$type, 'toCell']);
+            }
         }
 
         // O festejo do Calendário pelo nome, e não pelo id.

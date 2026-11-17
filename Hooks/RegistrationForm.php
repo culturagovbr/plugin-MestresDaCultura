@@ -18,20 +18,13 @@ final class RegistrationForm
     /** Telas do v1 que só exibem a inscrição; as que salvam não entram aqui. */
     private const V1_READING_ACTIONS = ['registrationview', 'registrationevaluationtionformview'];
 
-    // Os campos que gravam o espelho de uma árvore.
-    private const TREE_FIELDS = [
-        Services\ActingField::class,
-        Services\FestivityClassificationField::class,
-        Services\FestivityEconomyField::class,
-    ];
-
     static function register(Plugin $plugin): void
     {
         self::renderFieldComponents($plugin);
-        self::validateTreeFields($plugin);
+        self::validateOwnFields($plugin);
         self::validatePrizeIdOnSend($plugin);
         self::validateFestivityNumbersOnSend($plugin);
-        self::freezeTreeFieldsOnSend($plugin);
+        self::freezeOwnFieldsOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
         self::showFieldsAsTextInPdf($plugin);
@@ -70,12 +63,14 @@ final class RegistrationForm
     private static function renderFieldComponents(Plugin $plugin): void
     {
         App::i()->hook('template(<<*>>.<<*>>.entity-field-label):after', function () {
-            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy');
+            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist');
 
             $slug = Services\ActingField::SLUG;
             $festivity = Services\FestivityField::SLUG;
             $classification = Services\FestivityClassificationField::SLUG;
             $economy = Services\FestivityEconomyField::SLUG;
+            $accessibility = Services\FestivityAccessibilityField::SLUG;
+            $shelter = Services\FestivityShelterField::SLUG;
 
             // O festejo do Calendário também: componente próprio dentro do campo do core.
             echo <<<HTML
@@ -87,16 +82,20 @@ final class RegistrationForm
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-classification>
                 <mdc-festivity-economy v-if="is('{$economy}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-economy>
+                <mdc-festivity-checklist v-if="is('{$accessibility}')" list="accessibility" :entity="entity" :prop="prop" :disabled="readonly || disabled"
+                    :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-checklist>
+                <mdc-festivity-checklist v-if="is('{$shelter}')" list="shelter" :entity="entity" :prop="prop" :disabled="readonly || disabled"
+                    :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-checklist>
             HTML;
         });
     }
 
-    // Valida os campos de árvore ao gravar e ao enviar.
-    private static function validateTreeFields(Plugin $plugin): void
+    // Valida os campos próprios ao gravar e ao enviar.
+    private static function validateOwnFields(Plugin $plugin): void
     {
         App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
             /** @var Registration $this */
-            foreach (self::TREE_FIELDS as $type) {
+            foreach (Services\OwnFields::TYPES as $type) {
                 foreach ($type::fieldsOf($this) as $field) {
                     $value = $this->{$field->fieldName};
 
@@ -137,14 +136,14 @@ final class RegistrationForm
         });
     }
 
-    // Regrava o espelho com os nomes do momento do envio; daí em diante, ele não muda mais.
-    private static function freezeTreeFieldsOnSend(Plugin $plugin): void
+    // Regrava cada campo próprio no envio: o espelho das árvores fica com os nomes desse momento.
+    private static function freezeOwnFieldsOnSend(Plugin $plugin): void
     {
         App::i()->hook('entity(Registration).send:before', function () {
             /** @var Registration $this */
             $this->registerFieldsMetadata();
 
-            foreach (self::TREE_FIELDS as $type) {
+            foreach (Services\OwnFields::TYPES as $type) {
                 foreach ($type::fieldsOf($this) as $field) {
                     $this->{$field->fieldName} = $this->{$field->fieldName};
                 }
@@ -152,7 +151,7 @@ final class RegistrationForm
         });
     }
 
-    // Nas telas de leitura do v1, os campos de árvore e as fotos e vídeos vão em HTML, com o CSS e o JS do plugin.
+    // Nas telas de leitura do v1, os campos próprios e as fotos e vídeos vão em HTML, com o CSS e o JS do plugin.
     private static function showFieldsOnV1Reading(Plugin $plugin): void
     {
         $app = App::i();
@@ -176,8 +175,8 @@ final class RegistrationForm
                 return;
             }
 
-            // Cada campo de árvore vai em HTML, a partir do espelho gravado.
-            foreach (self::TREE_FIELDS as $type) {
+            // Cada campo próprio vai em HTML, a partir da resposta gravada.
+            foreach (Services\OwnFields::TYPES as $type) {
                 foreach ($type::fieldsOf($this) as $field) {
                     if (is_array($result[$field->fieldName] ?? null)) {
                         $result[$field->fieldName] = $type::toHtml($result[$field->fieldName]);
@@ -208,7 +207,7 @@ final class RegistrationForm
         });
     }
 
-    // No PDF da ficha, cada campo de árvore sai em texto, e o festejo pelo nome.
+    // No PDF da ficha, cada campo próprio sai em texto, e o festejo pelo nome.
     private static function showFieldsAsTextInPdf(Plugin $plugin): void
     {
         $app = App::i();
@@ -223,11 +222,11 @@ final class RegistrationForm
 
             $definitions = $app->getRegisteredMetadata(Registration::class);
 
-            $trees = array_combine(array_map(fn ($type) => $type::SLUG, self::TREE_FIELDS), self::TREE_FIELDS);
+            $types = array_combine(array_map(fn ($type) => $type::SLUG, Services\OwnFields::TYPES), Services\OwnFields::TYPES);
 
             foreach ($this->registrationFieldConfigurations as $field) {
-                if (isset($trees[$field->fieldType], $definitions[$field->fieldName])) {
-                    $definitions[$field->fieldName]->unserialize = [$trees[$field->fieldType], 'unserializeAsText'];
+                if (isset($types[$field->fieldType], $definitions[$field->fieldName])) {
+                    $definitions[$field->fieldName]->unserialize = [$types[$field->fieldType], 'unserializeAsText'];
                 }
                 // O festejo pelo nome, e não pelo id.
                 if ($field->fieldType === Services\FestivityField::SLUG && isset($definitions[$field->fieldName])) {
