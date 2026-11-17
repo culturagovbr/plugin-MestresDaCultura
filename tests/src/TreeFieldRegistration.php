@@ -47,6 +47,21 @@ trait TreeFieldRegistration
         return $this->reload($registration);
     }
 
+    /** @return string[] os erros do campo na gravação da inscrição */
+    private function errorsOf(Registration $registration, string $field, array $value): array
+    {
+        $this->app->controller('registration')->setEntityProperties($registration, [$field => $value]);
+
+        return $registration->getValidationErrors()[$field] ?? [];
+    }
+
+    // Muda a árvore direto no banco, como a curadoria.
+    private function curation(string $sql, array $params): void
+    {
+        $this->app->conn->executeStatement($sql, $params);
+        $this->app->em->clear();
+    }
+
     private function reload(Registration $registration): Registration
     {
         $registration = $this->app->repo('Registration')->find($registration->id);

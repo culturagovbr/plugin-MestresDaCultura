@@ -9,6 +9,7 @@ use MDC\Entities\Node;
 use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
 use MDC\Services\FestivityClassificationField;
+use MDC\Services\FestivityEconomyField;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -45,6 +46,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('lgpd', 'checkbox', title: 'Declaro que as informações são verdadeiras')
                 ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural')
                 ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
+                ->createField('economia', FestivityEconomyField::SLUG, title: 'Economia criativa')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -161,6 +163,22 @@ class RegistrationsSpreadsheetTest extends TestCase
         $row = $this->exportedRow($registration, ['classificacao' => ['nodes' => [$segment, $carnaval], 'others' => [['parent' => $segment, 'text' => 'Festa do Divino']]]], "number,{$field}");
 
         $this->assertSame('Segmento: Celebrações e Rituais | Tipologias: Carnaval | Outra tipologia: Festa do Divino', $row[$field] ?? null);
+    }
+
+    function testWritesTheFestivityEconomyAsOneLinePerSegmentInOneCell()
+    {
+        $registration = $this->registration();
+        $field = $this->field('economia');
+        $id = fn (string $name, ?int $parent = null) => (int) $this->app->conn->fetchOne(
+            'SELECT id FROM mdc_tree_node WHERE tree = ? AND name = ? AND parent_id IS NOT DISTINCT FROM ?',
+            [Node::TREE_FESTIVITY_ECONOMY, $name, $parent]
+        );
+        $segment = $id('Áreas Técnicas');
+        $nodes = [$segment, $id('Cenotécnico', $segment), $id('Eletricista de eventos', $segment)];
+
+        $row = $this->exportedRow($registration, ['economia' => ['nodes' => $nodes, 'others' => [['parent' => null, 'text' => 'Bordadeira']]]], "number,{$field}");
+
+        $this->assertSame('Áreas Técnicas: Cenotécnico; Eletricista de eventos | Outra atividade: Bordadeira', $row[$field] ?? null);
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()

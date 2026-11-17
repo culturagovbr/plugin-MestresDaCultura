@@ -2,9 +2,7 @@
 
 namespace Tests\MDC;
 
-use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
-use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MDC\Entities\Node;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityFields;
@@ -35,12 +33,6 @@ class FestivityClassificationFieldTest extends TestCase
         return (int) $this->app->conn->fetchOne('SELECT id FROM mdc_tree_node WHERE tree = ? AND name = ?', [$tree, $name]);
     }
 
-    private function curation(string $sql, array $params): void
-    {
-        $this->app->conn->executeStatement($sql, $params);
-        $this->app->em->clear();
-    }
-
     /** @return array{0: Registration, 1: string} rascunho numa oportunidade só com a classificação */
     private function draftWithField(): array
     {
@@ -55,52 +47,6 @@ class FestivityClassificationFieldTest extends TestCase
             'nodes' => [$segmentId, ...array_map(fn ($name) => $this->idOf($name), $typologies)],
             'others' => $other === '' ? [] : [['parent' => $segmentId, 'text' => $other]],
         ];
-    }
-
-    /**
-     * Cria a classificação na oportunidade do festejo, visível ou não para a comissão e, com `$condition`
-     * ([campo, valor]), só quando o campo tem o valor; devolve o nome do campo.
-     */
-    private function addField(bool $visible, ?array $condition = null): string
-    {
-        $opportunity = $this->registration()->opportunity;
-        $field = new RegistrationFieldConfiguration;
-        $field->owner = $opportunity;
-        $field->step = $opportunity->registrationSteps[0];
-        $field->title = 'Classificação';
-        $field->fieldType = FestivityClassificationField::SLUG;
-        $field->required = false;
-
-        if ($condition) {
-            [$field->conditionalField, $field->conditionalValue] = $condition;
-            $field->conditional = true;
-        }
-
-        $this->app->disableAccessControl();
-
-        try {
-            $field->save(true);
-        } finally {
-            $this->app->enableAccessControl();
-        }
-
-        if ($visible) {
-            $fields = (array) json_decode((string) $this->app->conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = ?', [$opportunity->id]), true);
-            $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = ? WHERE id = ?', [json_encode([$field->fieldName => 'true'] + $fields), $opportunity->id]);
-        }
-
-        $this->app->em->clear();
-        $this->registration()->opportunity->registerRegistrationMetadata();
-
-        return $field->fieldName;
-    }
-
-    /** @return string[] os erros do campo na gravação da inscrição */
-    private function errorsOf(Registration $registration, string $field, array $value): array
-    {
-        App::i()->controller('registration')->setEntityProperties($registration, [$field => $value]);
-
-        return $registration->getValidationErrors()[$field] ?? [];
     }
 
     function testStoresTheMirrorWithTheNamesOfTheTree()
@@ -156,7 +102,7 @@ class FestivityClassificationFieldTest extends TestCase
     function testTheCorrectionKeepsTheStoredItemAndRefusesANewDisabledOne()
     {
         $this->createFestivityRegistration();
-        $field = $this->addField(visible: true);
+        $field = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true);
         $this->fill($field, json_encode($this->choice(['Carnaval'])));
         $this->moderate([$this->document => 'valid', $field => 'invalid']);
         $this->curation('UPDATE mdc_tree_node SET status = ? WHERE id IN (?, ?)', [Node::STATUS_DISABLED, $this->idOf('Carnaval'), $this->idOf('Congadas')]);
@@ -191,8 +137,8 @@ class FestivityClassificationFieldTest extends TestCase
     function testTheCommissionReadsTheClassificationAndNotAHiddenField()
     {
         $this->createFestivityRegistration();
-        $seen = $this->addField(visible: true);
-        $hidden = $this->addField(visible: false);
+        $seen = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true);
+        $hidden = $this->addFestivityField(FestivityClassificationField::SLUG, visible: false);
         $this->fill($seen, json_encode($this->choice(['Carnaval'], 'Festa do Divino')));
         $this->fill($hidden, json_encode($this->choice(['Congadas'])));
 
@@ -203,7 +149,7 @@ class FestivityClassificationFieldTest extends TestCase
         $result = $this->registration()->jsonSerialize();
 
         $this->assertSame(
-            '<ul class="mdc-festivity-classification-view"><li>Segmento: Celebrações e Rituais</li><li>Tipologias: Carnaval</li><li>Outra tipologia: Festa do Divino</li></ul>',
+            '<ul class="mdc-festivity-tree-view"><li>Segmento: Celebrações e Rituais</li><li>Tipologias: Carnaval</li><li>Outra tipologia: Festa do Divino</li></ul>',
             $result[$seen] ?? null
         );
         $this->assertArrayNotHasKey($hidden, $result, 'O que a comissão não vê não vem');
@@ -235,7 +181,7 @@ class FestivityClassificationFieldTest extends TestCase
     function testTheApprovedClassificationReachesTheEvent()
     {
         $this->createFestivityRegistration();
-        $field = $this->addField(visible: true);
+        $field = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true);
         $this->fill($field, json_encode($this->choice(['Carnaval', 'Congadas'])));
 
         $this->approve();
@@ -253,7 +199,7 @@ class FestivityClassificationFieldTest extends TestCase
     function testAnUnansweredClassificationLeavesTheEventAndAHiddenOneClearsIt()
     {
         $this->createFestivityRegistration();
-        $field = $this->addField(visible: true, condition: [$this->name, 'Samba de Roda']);
+        $field = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true, condition: [$this->name, 'Samba de Roda']);
         $this->fill($this->name, 'Samba de Roda');
         $this->fill($field, json_encode($this->choice(['Carnaval'])));
         $this->approve();

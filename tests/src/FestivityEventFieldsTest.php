@@ -8,6 +8,7 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MapasCulturais\Exceptions\Api\PropertyDoesNotExists;
+use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
 use Tests\Abstract\TestCase;
@@ -86,7 +87,11 @@ class FestivityEventFieldsTest extends TestCase
             $this->assertSame($value, (string) $event->$key, "{$key} chega ao evento");
         }
         $this->assertSame(self::NAME, $event->name, 'Com o nome');
-        $this->assertSame(['name' => self::NAME, 'longDescription' => self::ABOUT] + $answers, $this->approvedVersion()['fields'], 'A versão guarda o que foi ao evento');
+        $this->assertSame(
+            FestivityEconomyField::clearedEventFields() + ['name' => self::NAME, 'longDescription' => self::ABOUT] + $answers,
+            $this->approvedVersion()['fields'],
+            'A versão guarda o que foi ao evento, com a economia criativa sem resposta limpa'
+        );
     }
 
     function testAHiddenConditionalDoesNotReachTheEventAndItsQuestionDoes()

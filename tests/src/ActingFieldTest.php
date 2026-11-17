@@ -58,6 +58,7 @@ class ActingFieldTest extends TestCase
         return $nodes;
     }
 
+    // Muda a árvore no banco sem soltar a inscrição já carregada.
     private function curation(string $sql, array $params): void
     {
         $this->app->em->getConnection()->executeStatement($sql, $params);

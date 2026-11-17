@@ -129,7 +129,7 @@ class FestivityTreeTest extends TestCase
 
         $choice = array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'];
         $this->assertNotContains('Festas de Santos/Devocional', $choice, 'Fora da escolha');
-        $this->assertNotContains('Áreas Técnicas: Iluminador', array_column(array_merge(...array_column(FestivityForm::lists()['economy'], 'items')), 'value'), 'Nem a atividade');
+        $this->assertNotContains('Iluminador', array_column(FestivityFields::economy(), 'ocupacoes', 'segmento')['Áreas Técnicas'], 'Nem a atividade');
         $this->assertNotContains('Festas de Santos/Devocional', array_merge(...array_column($this->festivitiesSearchConfig()['classification'], 'tipologias')), 'Fora dos filtros da busca');
 
         $definitions = FestivityFields::definitions();

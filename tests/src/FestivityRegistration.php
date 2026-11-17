@@ -3,6 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPublication;
 use Monolog\Handler\TestHandler;
@@ -52,6 +53,44 @@ trait FestivityRegistration
             [$this->registrationId, FestivityPublication::APPROVED]
         );
         $this->approve();
+    }
+
+    /**
+     * Cria um campo do tipo dado na oportunidade do festejo, visível ou não para a comissão e, com `$condition`
+     * ([campo, valor]), só quando o campo tem o valor; devolve o nome do campo.
+     */
+    private function addFestivityField(string $type, bool $visible, ?array $condition = null): string
+    {
+        $opportunity = $this->registration()->opportunity;
+        $field = new RegistrationFieldConfiguration;
+        $field->owner = $opportunity;
+        $field->step = $opportunity->registrationSteps[0];
+        $field->title = $type;
+        $field->fieldType = $type;
+        $field->required = false;
+
+        if ($condition) {
+            [$field->conditionalField, $field->conditionalValue] = $condition;
+            $field->conditional = true;
+        }
+
+        $this->app->disableAccessControl();
+
+        try {
+            $field->save(true);
+        } finally {
+            $this->app->enableAccessControl();
+        }
+
+        if ($visible) {
+            $fields = (array) json_decode((string) $this->app->conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = ?', [$opportunity->id]), true);
+            $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = ? WHERE id = ?', [json_encode([$field->fieldName => 'true'] + $fields), $opportunity->id]);
+        }
+
+        $this->app->em->clear();
+        $this->registration()->opportunity->registerRegistrationMetadata();
+
+        return $field->fieldName;
     }
 
     private function meta(string $table, int $id, string $key): string|false
