@@ -45,13 +45,6 @@ class FestivityEventFieldsTest extends TestCase
         }
     }
 
-    // Aprova de novo, com um parecer mais novo que a versão guardada.
-    private function approveAgain(): void
-    {
-        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, FestivityPublication::APPROVED]);
-        $this->approve();
-    }
-
     private function fieldOf(string $key): RegistrationFieldConfiguration
     {
         $this->app->em->clear();

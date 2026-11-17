@@ -3,6 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
+use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FixedOpportunity;
@@ -85,9 +86,16 @@ class FestivityImportFileTest extends TestCase
         $this->assertTrue((bool) $opportunity->publishedRegistrations, 'O resultado sai publicado');
         $this->assertEmpty($opportunity->registrationLimitPerOwner, 'Sem limite por pessoa');
         $fields = [];
+        $classification = null;
         foreach ($opportunity->registrationFieldConfigurations as $field) {
-            $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
+            if ($field->fieldType === FestivityClassificationField::SLUG) {
+                $classification = $field->fieldName;
+                $this->assertSame([true, 'Apresentação do Festejo'], [$field->required, $field->step->name], 'Obrigatória, na etapa 1');
+            } else {
+                $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
+            }
         }
+        $this->assertNotNull($classification, 'A classificação, pelo tipo próprio');
         $this->assertEqualsCanonicalizing([
             'name', 'longDescription', FestivityFields::FIRST_YEAR, FestivityFields::EDITIONS, FestivityFields::SIZE,
             FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
@@ -95,7 +103,7 @@ class FestivityImportFileTest extends TestCase
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
         $moderated = ['name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME];
-        $this->assertEqualsCanonicalizing(['agentsSummary', ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
+        $this->assertEqualsCanonicalizing(['agentsSummary', $classification, ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
         $point = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[FestivityFields::CULTURE_POINT_NAME], strlen('field_')));
         $this->assertSame([$fields[FestivityFields::CULTURE_POINT], 'Sim'], [$point->conditionalField, $point->conditionalValue], 'O nome do Ponto só no "Sim"');
     }

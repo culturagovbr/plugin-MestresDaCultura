@@ -8,6 +8,7 @@ use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
+use MDC\Services\FestivityClassificationField;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -43,6 +44,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('aceite', 'checkbox', title: 'Aceito que meu telefone fique público')
                 ->createField('lgpd', 'checkbox', title: 'Declaro que as informações são verdadeiras')
                 ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural')
+                ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -147,6 +149,18 @@ class RegistrationsSpreadsheetTest extends TestCase
         $rows = array_column($this->batch($this->job($registration, $select)), null, 'number');
 
         return $rows[$registration->number] ?? [];
+    }
+
+    function testWritesTheFestivityClassificationAsLinesInOneCell()
+    {
+        $registration = $this->registration();
+        $field = $this->field('classificacao');
+        $segment = (int) $this->app->conn->fetchOne('SELECT id FROM mdc_tree_node WHERE tree = ? AND name = ?', [Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais']);
+        $carnaval = (int) $this->app->conn->fetchOne('SELECT id FROM mdc_tree_node WHERE parent_id = ? AND name = ?', [$segment, 'Carnaval']);
+
+        $row = $this->exportedRow($registration, ['classificacao' => ['nodes' => [$segment, $carnaval], 'others' => [['parent' => $segment, 'text' => 'Festa do Divino']]]], "number,{$field}");
+
+        $this->assertSame('Segmento: Celebrações e Rituais | Tipologias: Carnaval | Outra tipologia: Festa do Divino', $row[$field] ?? null);
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()

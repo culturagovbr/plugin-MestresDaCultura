@@ -44,6 +44,16 @@ trait FestivityRegistration
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);
     }
 
+    // Aprova de novo, com um parecer mais novo que a versão guardada.
+    private function approveAgain(): void
+    {
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
+            [$this->registrationId, FestivityPublication::APPROVED]
+        );
+        $this->approve();
+    }
+
     private function meta(string $table, int $id, string $key): string|false
     {
         return $this->app->conn->fetchOne("SELECT value FROM {$table} WHERE object_id = ? AND key = ?", [$id, $key]);

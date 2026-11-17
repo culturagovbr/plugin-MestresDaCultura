@@ -3,13 +3,11 @@
 namespace Tests\MDC;
 
 use MapasCulturais\App;
-use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 use MDC\Services\ActingField;
 use Tests\Abstract\TestCase;
-use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\AgentDirector;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RegistrationDirector;
@@ -20,6 +18,7 @@ class ActingFieldTest extends TestCase
 {
     use OpportunityBuilder,
         RegistrationDirector,
+        TreeFieldRegistration,
         AgentDirector,
         UserDirector;
 
@@ -257,47 +256,7 @@ class ActingFieldTest extends TestCase
 
     private function registrationWithField(bool $required = true): array
     {
-        // No tema, só o super administrador do SaaS cria oportunidade.
-        $admin = $this->userDirector->createUser('saasSuperAdmin');
-        $this->login($admin);
-
-        /** @var Opportunity $opportunity */
-        $opportunity = $this->opportunityBuilder
-            ->reset(owner: $admin->profile, owner_entity: $admin->profile)
-            ->fillRequiredProperties()
-            ->save()
-            ->firstPhase()
-                ->setRegistrationPeriod(new Open)
-                ->createStep('etapa')
-                ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural', required: $required)
-                ->done()
-            ->save()
-            ->refresh()
-            ->getInstance();
-
-        $field = $this->opportunityBuilder->getFieldName('atuacao');
-        $registration = $this->registrationDirector->createDraftRegistrations($opportunity, 1)[0];
-        $registration->opportunity->registerRegistrationMetadata();
-        $registration->registerFieldsMetadata();
-
-        return [$registration, $field];
-    }
-
-    private function answer(Registration $registration, string $field, array $value): Registration
-    {
-        App::i()->controller('registration')->setEntityProperties($registration, [$field => $value]);
-        $registration->save(true);
-
-        return $this->reload($registration);
-    }
-
-    private function reload(Registration $registration): Registration
-    {
-        $registration = App::i()->repo('Registration')->find($registration->id);
-        $registration->opportunity->registerRegistrationMetadata();
-        $registration->registerFieldsMetadata();
-
-        return $registration;
+        return $this->registrationWithTreeField(ActingField::SLUG, 'Atuação Cultural', $required);
     }
 
     function testRequiredFieldLeftEmptyBlocksTheSending()
