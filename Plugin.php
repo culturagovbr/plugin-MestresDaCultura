@@ -44,6 +44,7 @@ class Plugin extends \MapasCulturais\Plugin
         $app->registerRegistrationFieldType(new RegistrationFieldType(Services\ActingField::definition()));
         $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityField::definition()));
         $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityClassificationField::definition()));
+        $app->registerRegistrationFieldType(new RegistrationFieldType(Services\FestivityEconomyField::definition()));
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
         $this->registerModerationQueueOptions();
 

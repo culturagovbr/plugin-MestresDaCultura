@@ -18,8 +18,6 @@ return [
     'territorio' => i::__('Território em que o festejo é realizado'),
     'lei' => i::__('O festejo é reconhecido pelo poder público local com legislação própria?'),
     'arquivo da lei' => i::__('Arquivo da legislação'),
-    'economia' => i::__('Quais atividades da economia da cultura, criativa e solidária são envolvidas para a realização do festejo?'),
-    'economia dica' => i::__('Abra cada segmento e marque as ocupações, profissionais e serviços.'),
     'com mestres' => i::__('O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?'),
     'ponto' => i::__('O festejo conta com a participação, articulação ou parceria com algum Ponto ou Pontão de Cultura?'),
     'ponto nome' => i::__('Qual o nome do Ponto ou Pontão de Cultura?'),

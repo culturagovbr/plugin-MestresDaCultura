@@ -36,7 +36,10 @@ class FestivityPublication
     ];
 
     // Os tipos de campo próprios que levam a resposta ao evento, cada um nas chaves fixas dele.
-    const COPIED_FIELD_TYPES = [FestivityClassificationField::SLUG => FestivityClassificationField::class];
+    const COPIED_FIELD_TYPES = [
+        FestivityClassificationField::SLUG => FestivityClassificationField::class,
+        FestivityEconomyField::SLUG => FestivityEconomyField::class,
+    ];
 
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
     const ENTITY_FIELD_TYPES = ['agent-owner-field', 'agent-collective-field', 'space-field'];

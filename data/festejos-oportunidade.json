@@ -266,6 +266,21 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(qs)": {
+            "step": "STEP(9o)",
+            "title": "Quais atividades da economia da cultura, criativa e solidária são envolvidas para a realização do festejo?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "mdc-festejo-economia",
+            "displayOrder": 1,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
           "FIELD(qo)": {
             "step": "STEP(9o)",
             "title": "O festejo é reconhecido pelo poder público local com legislação própria?",
@@ -273,7 +288,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 1,
+            "displayOrder": 2,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -293,7 +308,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 2,
+            "displayOrder": 3,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -313,7 +328,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 3,
+            "displayOrder": 4,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoPontoNome"
@@ -348,7 +363,8 @@
           ":FIELD(qo)": "true",
           ":FIELD(qp)": "true",
           ":FIELD(qq)": "true",
-          ":FIELD(qr)": "true"
+          ":FIELD(qr)": "true",
+          ":FIELD(qs)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"

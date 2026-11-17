@@ -1,6 +1,6 @@
 # Componente `<mdc-festivity-checklist>`
 
-Lista de caixas de marcar com "Outro", da etapa 3 do cadastro do festejo: economia criativa (item 16), acessibilidade (19) e acolhimento (20).
+Lista de caixas de marcar com "Outro", da etapa 3 do cadastro do festejo: acessibilidade (item 19) e acolhimento (20).
 
 - Os grupos e os itens vêm de `MDC\Services\FestivityForm::lists()`, por `$MAPAS.config.mdcFestivity.lists`.
 - O desenho é o da Atuação Cultural dos Mestres (`mdc-acting-field`): as etiquetas de "Selecionados" com o x e as opções em `.check-row`. O grupo com nome vira um acordeão numerado, aberto se já tem item marcado, com quantos tem; a lista sem grupo fica aberta.

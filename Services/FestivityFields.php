@@ -53,7 +53,7 @@ class FestivityFields
     // O grupo de arquivo da lei própria, público como o resto do festejo.
     const LAW_FILE = 'mdcLegislacao';
 
-    // Cada item como "Segmento: Ocupação".
+    // Cada item como "Segmento: Atividade".
     const ECONOMY = 'mdcFestejoEconomia';
 
     const OTHER_ECONOMY = 'mdcFestejoEconomiaOutra';

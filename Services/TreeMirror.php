@@ -91,6 +91,26 @@ final class TreeMirror
         return $removed;
     }
 
+    /**
+     * Nomes do que saiu da árvore atual: no rascunho, em todo o espelho; depois do envio, só no que não estava gravado.
+     * @return string[]
+     */
+    function removedSinceStored(Registration $registration, string $fieldName, array $value): array
+    {
+        if ($registration->status === Registration::STATUS_DRAFT) {
+            return $this->removedFromTree($value);
+        }
+
+        $stored = self::unserialize(App::i()->conn->fetchOne(
+            'SELECT value FROM registration_meta WHERE object_id = ? AND key = ?',
+            [$registration->id, $fieldName]
+        ));
+        $kept = array_column($stored['nodes'] ?? [], 'id');
+        $new = array_filter($value['nodes'] ?? [], fn ($node) => !in_array($node['id'], $kept, true));
+
+        return $this->removedFromTree(['nodes' => array_values($new), 'others' => []]);
+    }
+
     // Confere só a estrutura do espelho.
     static function isValid(mixed $value): bool
     {

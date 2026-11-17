@@ -2,7 +2,6 @@
 
 namespace MDC\Services;
 
-use MapasCulturais\App;
 use MapasCulturais\Definitions\Metadata as MetadataDefinition;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
@@ -67,19 +66,7 @@ class FestivityClassificationField
             return sprintf(i::__('Escolha um segmento e de 1 a %d tipologias dele; a outra tipologia conta como uma.'), self::MAX_TYPOLOGIES);
         }
 
-        $new = $value;
-
-        if ($registration->status !== Registration::STATUS_DRAFT) {
-            $stored = TreeMirror::unserialize(App::i()->conn->fetchOne(
-                'SELECT value FROM registration_meta WHERE object_id = ? AND key = ?',
-                [$registration->id, $fieldName]
-            ));
-            $kept = array_column($stored['nodes'] ?? [], 'id');
-            $nodes = array_filter($value['nodes'], fn ($node) => !in_array($node['id'], $kept, true));
-            $new = ['nodes' => array_values($nodes), 'others' => []];
-        }
-
-        $removed = self::mirror()->removedFromTree($new);
+        $removed = self::mirror()->removedSinceStored($registration, $fieldName, $value);
 
         return $removed
             ? sprintf(i::__('Saíram da lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $removed))
@@ -136,7 +123,7 @@ class FestivityClassificationField
     {
         $items = array_map(fn ($line) => '<li>' . htmlspecialchars($line, ENT_QUOTES) . '</li>', self::lines($value));
 
-        return $items ? '<ul class="mdc-festivity-classification-view">' . implode('', $items) . '</ul>' : '';
+        return $items ? '<ul class="mdc-festivity-tree-view">' . implode('', $items) . '</ul>' : '';
     }
 
     /** @return string[] o segmento, as tipologias e a outra tipologia, uma por linha, só as preenchidas */

@@ -195,6 +195,10 @@ class RegistrationsSpreadsheet
             return $list([FestivityClassificationField::class, 'toCell']);
         }
 
+        if ($field->fieldType === FestivityEconomyField::SLUG) {
+            return $list([FestivityEconomyField::class, 'toCell']);
+        }
+
         // O festejo do Calendário pelo nome, e não pelo id.
         if ($field->fieldType === FestivityField::SLUG) {
             return [FestivityField::class, 'toText'];

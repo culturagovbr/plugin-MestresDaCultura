@@ -60,20 +60,18 @@ class FestivityForm
     }
 
     /**
-     * As listas da etapa 3 no formato do formulário (mdc-festivity-checklist): grupos com os itens. Na economia, o
-     * valor leva o segmento ("Música: DJ").
+     * As listas da etapa 3 no formato do formulário (mdc-festivity-checklist): grupos com os itens.
      *
      * @return array<string, list<array{label: string, items: list<array{value: string, label: string}>}>>
      */
     static function lists(): array
     {
-        $group = fn (string $label, array $items, ?string $prefix = null) => [
+        $group = fn (string $label, array $items) => [
             'label' => $label,
-            'items' => array_map(fn ($item) => ['value' => $prefix ? "{$prefix}: {$item}" : $item, 'label' => $item], $items),
+            'items' => array_map(fn ($item) => ['value' => $item, 'label' => $item], $items),
         ];
 
         return [
-            'economy' => array_map(fn ($segment) => $group($segment['segmento'], $segment['ocupacoes'], $segment['segmento']), FestivityFields::economy()),
             'accessibility' => array_map(fn ($type) => $group($type['tipo'], $type['requisitos']), FestivityFields::accessibility()),
             'shelter' => [$group('', FestivityFields::shelter())],
         ];
