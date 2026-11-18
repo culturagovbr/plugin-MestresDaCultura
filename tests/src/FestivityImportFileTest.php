@@ -94,12 +94,14 @@ class FestivityImportFileTest extends TestCase
         $fields = [];
         $own = [];
         $profile = [];
+        $byKey = [];
         foreach ($opportunity->registrationFieldConfigurations as $field) {
             $config = (array) $field->config;
             if ($field->fieldType !== FestivityYearsField::SLUG && in_array($field->fieldType, array_map(fn ($type) => $type::SLUG, OwnFields::TYPES), true)) {
                 $own[$field->fieldType] = $field;
             } elseif (isset($config[FestivityPublication::EVENT_KEY])) {
                 $fields[$config[FestivityPublication::EVENT_KEY]] = $field->fieldName;
+                $byKey[$config[FestivityPublication::EVENT_KEY]][] = $field;
             } elseif (isset($config['entityField'])) {
                 $profile[$config['entityField']] = $field;
             }
@@ -131,8 +133,31 @@ class FestivityImportFileTest extends TestCase
             FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
             ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
-            FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE,
+            FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE, FestivityFields::PRODUCER, FestivityFields::INSTITUTION,
+            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
+        $this->assertCount(1, $byKey[FestivityFields::PRODUCER]);
+        [$producer] = $byKey[FestivityFields::PRODUCER];
+        $this->assertSame(['Sobre o Realizador', 1, true], [$producer->step->name, $producer->displayOrder, $producer->required], 'O tipo de realizador abre a etapa');
+        $conditions = fn (string $key) => array_map(fn ($field) => [$field->conditionalField, $field->conditionalValue, $field->required], $byKey[$key]);
+        $this->assertEqualsCanonicalizing(
+            array_map(fn ($type) => [$producer->fieldName, $type, true], FestivityFields::WITH_INSTITUTION),
+            $conditions(FestivityFields::INSTITUTION),
+            'Um nome de instituição obrigatório por tipo que pede'
+        );
+        $this->assertEqualsCanonicalizing(
+            array_map(fn ($type) => [$producer->fieldName, $type, false], FestivityFields::WITH_INSTITUTION),
+            $conditions(FestivityFields::INSTITUTION_IS_POINT),
+            'Um "é Ponto" opcional por tipo que pede'
+        );
+        $this->assertEqualsCanonicalizing(
+            array_map(fn ($type) => [$producer->fieldName, $type, true], FestivityFields::WITH_CNPJ),
+            $conditions(FestivityFields::CNPJ),
+            'Um CNPJ obrigatório por tipo que pede'
+        );
+        $orders = array_map(fn ($field) => $field->displayOrder, [...$byKey[FestivityFields::INSTITUTION], ...$byKey[FestivityFields::INSTITUTION_IS_POINT], ...$byKey[FestivityFields::CNPJ]]);
+        sort($orders);
+        $this->assertSame(range(2, 12), $orders, 'O realizador nas posições 1 a 12');
         $this->assertEqualsCanonicalizing(
             ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'],
             array_keys($profile),
@@ -145,6 +170,7 @@ class FestivityImportFileTest extends TestCase
             fn ($field) => $field->fieldType === 'section' && $field->step->name === 'Sobre o Realizador'
         ))[0] ?? null;
         $this->assertStringContainsString('valem na hora', (string) $section?->description, 'A tela diz que os dados do perfil valem na hora');
+        $this->assertSame(13, $section?->displayOrder, 'A pessoa responsável depois do realizador');
         foreach ([FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE] as $key) {
             $contact = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
