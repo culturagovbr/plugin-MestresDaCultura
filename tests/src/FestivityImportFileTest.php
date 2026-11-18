@@ -3,6 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityClassificationField;
@@ -132,15 +133,23 @@ class FestivityImportFileTest extends TestCase
         );
     }
 
-    function testThePresentationStepTakesThePhotoTheNetworksAndThePortfolioOutOfTheCommission()
+    /** @return list<RegistrationFieldConfiguration|RegistrationFileConfiguration> os itens da última etapa, em ordem */
+    private function presentationStep(Opportunity $opportunity): array
     {
-        $opportunity = $this->importFestivity();
         $step = array_values(array_filter($opportunity->registrationSteps->toArray(), fn ($step) => $step->name === 'Apresentação e LGPD'))[0];
         $items = array_merge(
             array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->step->id === $step->id),
             array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->step->id === $step->id),
         );
         usort($items, fn ($a, $b) => $a->displayOrder <=> $b->displayOrder);
+
+        return $items;
+    }
+
+    function testThePresentationStepTakesThePhotoTheNetworksAndThePortfolioOutOfTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        $items = array_slice($this->presentationStep($opportunity), 0, 14);
         $files = array_values(array_filter($items, fn ($item) => $item instanceof RegistrationFileConfiguration));
         $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration));
 
@@ -166,6 +175,21 @@ class FestivityImportFileTest extends TestCase
 
         $this->assertNotContains(null, $names);
         $this->assertSame([], array_values(array_intersect($names, $visible)), 'A comissão não vê nenhum deles');
+    }
+
+    function testTheConsentClosesTheFormOutOfTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        [$section, $consent] = array_slice($this->presentationStep($opportunity), -2);
+
+        $this->assertSame(['section', 'Termo de Responsabilidade (LGPD)'], [$section->fieldType, $section->title]);
+        $this->assertSame(
+            ['checkbox', true, FestivityFields::CONSENT],
+            [$consent->fieldType, $consent->required, FestivityPublication::markOf($consent)],
+            'A caixa obrigatória do aceite, marcada para o evento'
+        );
+        $this->assertStringContainsString('depois de aprovado pela moderação', $consent->title, 'O festejo entra no Calendário depois da moderação');
+        $this->assertArrayNotHasKey($consent->fieldName, (array) $opportunity->avaliableEvaluationFields, 'A comissão não vê o aceite');
     }
 
     function testTheImportKeepsOnlyMarksOfItsAttachmentsToTheAllowedGroups()
@@ -258,7 +282,7 @@ class FestivityImportFileTest extends TestCase
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
             ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
             FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE, FestivityFields::PRODUCER, FestivityFields::INSTITUTION,
-            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ, ...FestivityFields::NETWORKS,
+            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ, ...FestivityFields::NETWORKS, FestivityFields::CONSENT,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $this->assertCount(1, $byKey[FestivityFields::PRODUCER]);
         [$producer] = $byKey[FestivityFields::PRODUCER];
