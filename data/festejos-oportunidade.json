@@ -1201,6 +1201,176 @@
             "conditional": true,
             "conditionalField": "FIELD(rx)",
             "conditionalValue": "Órgão Público"
+          },
+          "FIELD(sl)": {
+            "step": "STEP(9r)",
+            "title": "Instagram",
+            "description": "Redes sociais: preencha só as que o festejo usa, com o endereço ou o nome de usuário.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 2,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "instagram"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sm)": {
+            "step": "STEP(9r)",
+            "title": "X (antigo Twitter)",
+            "description": "Endereço em x.com ou nome de usuário.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 3,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "twitter"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sn)": {
+            "step": "STEP(9r)",
+            "title": "Facebook",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 4,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "facebook"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(so)": {
+            "step": "STEP(9r)",
+            "title": "Vimeo",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 5,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "vimeo"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sp)": {
+            "step": "STEP(9r)",
+            "title": "YouTube",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 6,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "youtube"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sq)": {
+            "step": "STEP(9r)",
+            "title": "LinkedIn",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 7,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "linkedin"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sr)": {
+            "step": "STEP(9r)",
+            "title": "Spotify",
+            "description": "Endereço em open.spotify.com ou identificador do Spotify.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 8,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "spotify"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ss)": {
+            "step": "STEP(9r)",
+            "title": "Pinterest",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 9,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "pinterest"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(st)": {
+            "step": "STEP(9r)",
+            "title": "TikTok",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 10,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "tiktok"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(su)": {
+            "step": "STEP(9r)",
+            "title": "Fediverso (Mastodon e outros)",
+            "description": "Endereço completo do perfil, como https://servidor/@usuario.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 11,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "fediverso"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           }
         },
         "attachments": {
@@ -1221,6 +1391,69 @@
             "conditional": true,
             "conditionalField": "FIELD(qo)",
             "conditionalValue": "Sim"
+          },
+          "FILE(sk)": {
+            "step": "STEP(9r)",
+            "title": "Foto principal do festejo",
+            "description": "A foto que aparece no cartão e na página do festejo, em JPG ou PNG.",
+            "required": false,
+            "displayOrder": 1,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
+          },
+          "FILE(sv)": {
+            "step": "STEP(9r)",
+            "title": "Portfólio do festejo (arquivo 1)",
+            "description": "Portfólio do festejo já existente, em PDF, JPG ou PNG.",
+            "required": false,
+            "displayOrder": 12,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
+          },
+          "FILE(sw)": {
+            "step": "STEP(9r)",
+            "title": "Portfólio do festejo (arquivo 2)",
+            "description": "",
+            "required": false,
+            "displayOrder": 13,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
+          },
+          "FILE(sx)": {
+            "step": "STEP(9r)",
+            "title": "Portfólio do festejo (arquivo 3)",
+            "description": "",
+            "required": false,
+            "displayOrder": 14,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
           }
         }
       },
@@ -1231,7 +1464,11 @@
           "isContinuousFlow": true,
           "hasEndDate": false,
           "eventFiles": {
-            "%FILE(sj)": "mdcLegislacao"
+            "%FILE(sj)": "mdcLegislacao",
+            "%FILE(sk)": "avatar",
+            "%FILE(sv)": "downloads",
+            "%FILE(sw)": "downloads",
+            "%FILE(sx)": "downloads"
           }
         },
         "infos": {
