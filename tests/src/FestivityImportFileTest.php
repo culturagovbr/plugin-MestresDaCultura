@@ -139,7 +139,7 @@ class FestivityImportFileTest extends TestCase
         $mark[$other] = FestivityFields::LAW_FILE;
         $mark['%FILE(zzzz)'] = FestivityFields::LAW_FILE;
         $data['phases'][0]['form']['attachments']['FILE(zzzy)'] = ['title' => 'Comprovante de organizador'] + $data['phases'][0]['form']['attachments'][ltrim($law, '%')];
-        $mark['%FILE(zzzy)'] = 'downloads';
+        $mark['%FILE(zzzy)'] = 'gallery';
         unset($mark);
 
         $opportunity = $this->importFestivity($data);

@@ -38,17 +38,21 @@ class FestivityFilesTest extends TestCase
         $this->mark([$this->law => FestivityFields::LAW_FILE]);
     }
 
-    // Um anexo condicional ao "Sim" da pergunta da lei; devolve o grupo do anexo.
-    private function addAttachment(string $title): string
+    // Um anexo, condicional ao "Sim" da pergunta da lei ou sem condição; devolve o grupo do anexo.
+    private function addAttachment(string $title, bool $conditional = true): string
     {
         $opportunity = $this->registration()->opportunity;
         $attachment = new RegistrationFileConfiguration;
         $attachment->owner = $opportunity;
         $attachment->step = $opportunity->registrationSteps[0];
         $attachment->title = $title;
-        $attachment->conditional = true;
-        $attachment->conditionalField = $this->question;
-        $attachment->conditionalValue = 'Sim';
+        $attachment->conditional = $conditional;
+
+        if ($conditional) {
+            $attachment->conditionalField = $this->question;
+            $attachment->conditionalValue = 'Sim';
+        }
+
         $this->app->disableAccessControl();
 
         try {
@@ -369,5 +373,236 @@ class FestivityFilesTest extends TestCase
         $kept = $this->lawsOfTheEvent();
         $this->assertSame([$law], array_map(fn ($file) => $file->id, $kept));
         $this->assertFalse($kept[0]->private, 'Pública, com o festejo no ar');
+    }
+
+    // Um JPEG como o de um celular: deitado, com a orientação girada e a latitude do GPS no EXIF.
+    private function photoFromAPhone(int $width, int $height): string
+    {
+        $image = new \Imagick;
+        $image->newImage($width, $height, 'red');
+        $image->setImageFormat('jpeg');
+        $jpeg = $image->getImageBlob();
+        $ifd = pack('v', 2) . pack('vvVvv', 0x0112, 3, 1, 6, 0) . pack('vvVV', 0x8825, 4, 1, 38) . pack('V', 0);
+        $gps = pack('v', 1) . pack('vvVa4', 0x0001, 2, 2, "S\0\0\0") . pack('V', 0);
+        $tiff = "II*\0" . pack('V', 8) . $ifd . $gps;
+
+        return substr($jpeg, 0, 2) . "\xFF\xE1" . pack('n', strlen($tiff) + 8) . "Exif\0\0" . $tiff . substr($jpeg, 2);
+    }
+
+    /** @return list<string> os três anexos de portfólio, marcados para os arquivos para baixar do evento */
+    private function addPortfolio(): array
+    {
+        $this->createFestivityRegistration();
+        $portfolio = array_map(fn ($n) => $this->addAttachment("Portfólio {$n}", conditional: false), [1, 2, 3]);
+        $this->mark(array_fill_keys($portfolio, 'downloads'));
+
+        return $portfolio;
+    }
+
+    /** @return EventFile[] os arquivos do grupo dado no evento, em ordem de id */
+    private function filesOfTheEvent(string $group): array
+    {
+        return $this->app->repo('EventFile')->findBy(['owner' => $this->event(), 'group' => $group], ['id' => 'ASC']);
+    }
+
+    function testThePhotoIsRewrittenUprightWithoutMetadataAndLimited()
+    {
+        $this->createFestivityRegistration();
+        $photo = $this->addAttachment('Foto do festejo', conditional: false);
+        $this->mark([$photo => 'avatar']);
+        $this->upload($photo, $this->photoFromAPhone(3000, 1000), 'foto.jpg');
+
+        $this->approve();
+        $copied = new \Imagick($this->filesOfTheEvent('avatar')[0]->path);
+
+        $this->assertSame([667, 2000], [$copied->getImageWidth(), $copied->getImageHeight()], 'De pé e com no máximo 2000 px');
+        $this->assertContains($copied->getImageOrientation(), [\Imagick::ORIENTATION_UNDEFINED, \Imagick::ORIENTATION_TOPLEFT]);
+        $this->assertSame([], $copied->getImageProperties('exif:*'), 'Sem os metadados da câmera');
+    }
+
+    function testThePhotoAndItsThumbnailsArePrivateOffTheAir()
+    {
+        $this->createFestivityRegistration();
+        $photo = $this->addAttachment('Foto do festejo', conditional: false);
+        $this->mark([$photo => 'avatar']);
+        $this->upload($photo, base64_decode(self::PNG), 'foto.png');
+        $this->approve();
+        $files = fn () => [$this->filesOfTheEvent('avatar')[0], ...$this->filesOfTheEvent('avatar')[0]->getChildren()];
+
+        $this->assertNotSame([], $this->filesOfTheEvent('avatar')[0]->getChildren(), 'Com as miniaturas');
+        $this->setStatus('setStatusToNotApproved');
+        $this->assertSame([true], array_values(array_unique(array_map(fn ($file) => $file->private, $files()))), 'Fora do ar, tudo privado');
+        $this->assertSame([true], array_values(array_unique(array_map(fn ($file) => file_exists($file->path), $files()))), 'Na pasta privada');
+        $this->setStatus('setStatusToApproved');
+        $this->assertSame([false], array_values(array_unique(array_map(fn ($file) => $file->private, $files()))), 'De volta, tudo público');
+    }
+
+    function testThreePortfolioFilesLiveTogetherAndOnlyTheChangedOneIsReplaced()
+    {
+        $portfolio = $this->addPortfolio();
+        foreach ($portfolio as $n => $attachment) {
+            $this->upload($attachment, "%PDF-1.4 portfólio {$n}");
+        }
+        $this->approve();
+        $before = $this->filesOfTheEvent('downloads');
+
+        $this->assertSame(['Portfólio 1', 'Portfólio 2', 'Portfólio 3'], array_map(fn ($file) => $file->description, $before), 'Com o título do anexo');
+        foreach ($before as $n => $file) {
+            $this->assertMatchesRegularExpression('/^portfolio-do-festejo-' . ($n + 1) . '(-\\d+)?\\.pdf$/', $file->name);
+        }
+
+        $this->upload($portfolio[1], '%PDF-1.4 portfólio novo');
+        $this->approveAgain();
+        $after = $this->filesOfTheEvent('downloads');
+
+        $this->assertCount(3, $after);
+        $this->assertSame([$before[0]->id, $before[2]->id], [$after[0]->id, $after[1]->id], 'Os outros ficam');
+        $this->assertSame('%PDF-1.4 portfólio novo', file_get_contents($after[2]->path));
+    }
+
+    // Desmarcado o primeiro, a cópia nova do terceiro leva o número da cópia mantida do segundo.
+    function testAPortfolioReplacedAfterGoingOffTheAirKeepsEveryFile()
+    {
+        $portfolio = $this->addPortfolio();
+        foreach ($portfolio as $n => $attachment) {
+            $this->upload($attachment, "%PDF-1.4 portfólio {$n}");
+        }
+        $this->approve();
+        $this->setStatus('setStatusToNotApproved');
+
+        $this->mark(array_fill_keys([$portfolio[1], $portfolio[2]], 'downloads'));
+        $this->upload($portfolio[2], '%PDF-1.4 portfólio novo');
+        $this->approveAgain();
+        $files = $this->filesOfTheEvent('downloads');
+        $contents = array_map(fn ($file) => file_get_contents($file->path), $files);
+        sort($contents);
+
+        $this->assertSame(['%PDF-1.4 portfólio 1', '%PDF-1.4 portfólio novo'], $contents);
+        $this->assertSame([false, false], array_map(fn ($file) => $file->private, $files));
+    }
+
+    function testAFileUploadedToThePortfolioOfTheEventStays()
+    {
+        $portfolio = $this->addPortfolio();
+        $this->upload($portfolio[0], '%PDF-1.4 portfólio');
+        $this->approve();
+        $path = sys_get_temp_dir() . '/mdc-portfolio-' . uniqid();
+        file_put_contents($path, '%PDF-1.4 do superadmin');
+        $direct = new EventFile(['error' => UPLOAD_ERR_OK, 'name' => 'programa.pdf', 'tmp_name' => $path, 'size' => 22]);
+        $direct->owner = $this->event();
+        $direct->group = 'downloads';
+        $this->app->disableAccessControl();
+        $direct->save(true);
+        $this->app->enableAccessControl();
+
+        $this->upload($portfolio[0], '%PDF-1.4 portfólio novo');
+        $this->approveAgain();
+
+        $this->assertContains($direct->id, array_map(fn ($file) => $file->id, $this->filesOfTheEvent('downloads')));
+    }
+
+    function testAtMostThreePortfolioAttachmentsAndOnePhotoAreMarked()
+    {
+        $portfolio = $this->addPortfolio();
+        $fourth = $this->addAttachment('Portfólio 4', conditional: false);
+        $photos = [$this->addAttachment('Foto 1', conditional: false), $this->addAttachment('Foto 2', conditional: false)];
+        $this->mark(array_fill_keys([...$portfolio, $fourth], 'downloads') + array_fill_keys($photos, 'avatar'));
+
+        $this->assertSame(
+            array_fill_keys($portfolio, 'downloads') + [$photos[0] => 'avatar'],
+            FestivityFiles::marked($this->registration()->opportunity)
+        );
+    }
+
+    private function addPhoto(): string
+    {
+        $this->createFestivityRegistration();
+        $photo = $this->addAttachment('Foto do festejo', conditional: false);
+        $this->mark([$photo => FestivityFiles::PHOTO_GROUP]);
+
+        return $photo;
+    }
+
+    function testReplacingThePhotoLeavesOnePhotoWithItsThumbnailsAndRemovingItTakesItOff()
+    {
+        $photo = $this->addPhoto();
+        $this->upload($photo, base64_decode(self::PNG), 'foto.png');
+        $this->approve();
+        $first = $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP)[0];
+
+        $this->upload($photo, $this->photoFromAPhone(300, 100), 'foto.jpg');
+        $this->approveAgain();
+        $photos = $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP);
+
+        $this->assertCount(1, $photos);
+        $this->assertNotSame($first->id, $photos[0]->id);
+        $this->assertSame('image/jpeg', $photos[0]->mimeType);
+        $this->assertMatchesRegularExpression('/^foto-do-festejo(-\\d+)?\\.jpg$/', $photos[0]->name);
+        $this->assertNull($this->app->repo('EventFile')->find($first->id), 'A foto anterior sai');
+
+        $this->app->disableAccessControl();
+        foreach ($this->app->repo('RegistrationFile')->findBy(['owner' => $this->registration(), 'group' => $photo]) as $file) {
+            $file->delete(true);
+        }
+        $this->app->enableAccessControl();
+        $this->approveAgain();
+
+        $this->assertSame([], $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP), 'Sem a foto na inscrição, sai do evento');
+    }
+
+    function testAPngPhotoKeepsItsTransparency()
+    {
+        $photo = $this->addPhoto();
+        $image = new \Imagick;
+        $image->newImage(40, 40, 'transparent');
+        $image->setImageFormat('png');
+        $this->upload($photo, $image->getImageBlob(), 'foto.png');
+
+        $this->approve();
+        $copied = new \Imagick($this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP)[0]->path);
+
+        $this->assertSame('PNG', $copied->getImageFormat());
+        $this->assertTrue((bool) $copied->getImageAlphaChannel(), 'Com a transparência');
+    }
+
+    function testRemarkingTheAttachmentToAnotherGroupMovesTheCopy()
+    {
+        $photo = $this->addPhoto();
+        $this->mark([$photo => 'downloads']);
+        $this->upload($photo, base64_decode(self::PNG), 'foto.png');
+        $this->approve();
+
+        $this->mark([$photo => FestivityFiles::PHOTO_GROUP]);
+        $this->approveAgain();
+
+        $this->assertSame([], $this->filesOfTheEvent('downloads'));
+        $this->assertCount(1, $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP));
+    }
+
+    function testAFailedAttachmentDoesNotStopTheOthers()
+    {
+        $portfolio = $this->addPortfolio();
+        $this->upload($portfolio[0], 'texto sem formato de portfólio');
+        $this->upload($portfolio[1], '%PDF-1.4 portfólio');
+
+        $this->approve();
+
+        $this->assertSame(['%PDF-1.4 portfólio'], array_map(fn ($file) => file_get_contents($file->path), $this->filesOfTheEvent('downloads')));
+        $this->assertTrue($this->log->hasErrorThatContains('tipo recusado: text/plain'));
+        $this->assertNull($this->approvedVersion(), 'A versão fica para a próxima aprovação');
+    }
+
+    function testAnOversizedPhotoIsRefusedBeforeBeingRead()
+    {
+        $photo = $this->addPhoto();
+        $image = new \Imagick;
+        $image->newImage(13000, 10, 'red');
+        $image->setImageFormat('png');
+        $this->upload($photo, $image->getImageBlob(), 'foto.png');
+
+        $this->approve();
+
+        $this->assertSame([], $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP));
+        $this->assertTrue($this->log->hasErrorThatContains('a foto tem 13000x10 pixels'));
     }
 }
