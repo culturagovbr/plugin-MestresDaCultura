@@ -3,18 +3,22 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
+use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\Moderation;
 use MDC\Services\OwnFields;
+use OpportunityExporter\Exporter;
 use OpportunityExporter\Importer;
 use Tests\Abstract\TestCase;
+use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
@@ -24,6 +28,7 @@ use Tests\Traits\UserDirector;
 class FestivityImportFileTest extends TestCase
 {
     use FestivityFormFile;
+    use RequestFactory;
     use UserDirector;
 
     /** @return string[] os marcadores de campo e de anexo do formulário (`FIELD(..)`, `FILE(..)`) */
@@ -64,24 +69,102 @@ class FestivityImportFileTest extends TestCase
         }
     }
 
-    // Importado, o arquivo monta a oportunidade dos festejos com o que a marca completa.
-    function testTheImportBuildsTheFestivityOpportunity()
+    // Importa o arquivo dado (ou o do repositório) em rascunho e sem os limites de vagas, como saasSuperAdmin.
+    private function importFestivity(?array $data = null): Opportunity
     {
         $admin = $this->userDirector->createUser('saasSuperAdmin');
         $this->login($admin);
         $this->app->config[FixedOpportunity::CONFIG_KEY] = null;
 
-        // Importa em rascunho e sem os limites de vagas.
         $opportunity = (new Importer(
             onwerEntity: $admin->profile,
-            data: $this->festivityFormFile(),
+            data: $data ?? $this->festivityFormFile(),
             dates: true,
             statusLabels: true,
             status: Opportunity::STATUS_DRAFT,
         ))->import();
 
         $this->app->em->clear();
-        $opportunity = $this->app->repo('Opportunity')->find($opportunity->id);
+
+        return $this->app->repo('Opportunity')->find($opportunity->id);
+    }
+
+    private function lawAttachment(Opportunity $opportunity): RegistrationFileConfiguration
+    {
+        $found = array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->title === 'Arquivo da lei');
+        $this->assertCount(1, $found, 'Um anexo da lei');
+
+        return array_values($found)[0];
+    }
+
+    function testTheLawAttachmentIsAskedOnYesSeenByTheCommissionAndMarkedForTheEvent()
+    {
+        $opportunity = $this->importFestivity();
+        $law = $this->lawAttachment($opportunity);
+        $question = array_values(array_filter(
+            $opportunity->registrationFieldConfigurations,
+            fn ($field) => FestivityPublication::markOf($field) === FestivityFields::LAW
+        ))[0];
+
+        $this->assertSame(
+            [$question->step->id, $question->displayOrder + 1, true, true, $question->fieldName, 'Sim', ['application/pdf', 'image/jpeg', 'image/png']],
+            [$law->step->id, $law->displayOrder, $law->required, $law->conditional, $law->conditionalField, $law->conditionalValue, $law->allowedFileTypes],
+            'Logo depois da pergunta, obrigatório no "Sim", em PDF ou imagem'
+        );
+        $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$law->fileGroupName] ?? null, 'A comissão vê o anexo');
+        $this->assertSame([$law->fileGroupName => FestivityFields::LAW_FILE], FestivityFiles::marked($opportunity), 'A marca aponta para o anexo importado');
+
+        // Marca a importada como oportunidade do programa.
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $exported = json_decode((new Exporter($opportunity))->export(), true);
+        $this->assertSame(
+            [FestivityFields::LAW_FILE],
+            array_values($exported['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles'] ?? []),
+            'A exportação devolve a marca'
+        );
+        $exportedLaw = array_keys(array_filter($exported['phases'][0]['form']['attachments'], fn ($file) => $file['title'] === 'Arquivo da lei'));
+        $this->assertSame(
+            ['%' . ($exportedLaw[0] ?? '')],
+            array_keys($exported['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles']),
+            'Pela referência do anexo da lei exportado'
+        );
+    }
+
+    function testTheImportKeepsOnlyMarksOfItsAttachmentsToTheAllowedGroups()
+    {
+        $other = $this->lawAttachment($this->importFestivity())->fileGroupName;
+        $data = $this->festivityFormFile();
+        $mark = &$data['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles'];
+        $law = array_key_first($mark);
+        $mark[$other] = FestivityFields::LAW_FILE;
+        $mark['%FILE(zzzz)'] = FestivityFields::LAW_FILE;
+        $data['phases'][0]['form']['attachments']['FILE(zzzy)'] = ['title' => 'Comprovante de organizador'] + $data['phases'][0]['form']['attachments'][ltrim($law, '%')];
+        $mark['%FILE(zzzy)'] = 'downloads';
+        unset($mark);
+
+        $opportunity = $this->importFestivity($data);
+
+        $this->assertSame([$this->lawAttachment($opportunity)->fileGroupName => FestivityFields::LAW_FILE], FestivityFiles::marked($opportunity));
+    }
+
+    function testTheMarkDoesNotComeFromARequest()
+    {
+        $opportunity = $this->importFestivity();
+        $before = FestivityFiles::marked($opportunity);
+
+        $law = $this->lawAttachment($opportunity)->fileGroupName;
+        $this->app->run($this->requestFactory->PATCH('opportunity', 'single', [$opportunity->id], [FestivityFiles::MARK => [$law => 'downloads'], 'shortDescription' => 'Festejos do Brasil']), false);
+
+        $this->app->em->clear();
+        $this->assertSame('Festejos do Brasil', $this->app->repo('Opportunity')->find($opportunity->id)->shortDescription, 'A requisição gravou');
+        $this->assertNotSame([], $before);
+        $this->assertSame($before, FestivityFiles::marked($this->app->repo('Opportunity')->find($opportunity->id)), 'Nem o saasSuperAdmin muda a marca');
+    }
+
+    // Importado, o arquivo monta a oportunidade dos festejos com o que a marca completa.
+    function testTheImportBuildsTheFestivityOpportunity()
+    {
+        $opportunity = $this->importFestivity();
         $configuration = $opportunity->evaluationMethodConfiguration;
 
         $this->assertCount(6, $opportunity->registrationSteps);
@@ -115,8 +198,8 @@ class FestivityImportFileTest extends TestCase
             'A economia criativa, opcional, abre a etapa 3'
         );
         $blocks = [
-            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 5],
-            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 7],
+            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 6],
+            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 8],
         ];
         foreach ($blocks as $block => [$key, $type, $order]) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
@@ -176,7 +259,7 @@ class FestivityImportFileTest extends TestCase
             $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
             $this->assertSame(['checkbox', '1', true], [$consent->fieldType, $contact->conditionalValue, $contact->required], "{$key} só com o aceite");
         }
-        $order = 9;
+        $order = 10;
         foreach (array_keys(FestivityFields::fundingSources()) as $key) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $years = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields["{$key}Anos"], strlen('field_')));
@@ -193,7 +276,11 @@ class FestivityImportFileTest extends TestCase
             'name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME,
             FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
         ];
-        $this->assertEqualsCanonicalizing(['agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated)], $visible, 'Os moderados, pelos campos importados, visíveis à comissão');
+        $this->assertEqualsCanonicalizing(
+            ['agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated), $this->lawAttachment($opportunity)->fileGroupName],
+            $visible,
+            'Os moderados, pelos campos importados, visíveis à comissão'
+        );
         $point = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[FestivityFields::CULTURE_POINT_NAME], strlen('field_')));
         $this->assertSame([$fields[FestivityFields::CULTURE_POINT], 'Sim'], [$point->conditionalField, $point->conditionalValue], 'O nome do Ponto só no "Sim"');
     }
