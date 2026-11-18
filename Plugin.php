@@ -60,6 +60,10 @@ class Plugin extends \MapasCulturais\Plugin
         foreach (Services\FestivityPublication::registrationMetadata() as $key => $definition) {
             $this->registerRegistrationMetadata($key, $definition);
         }
+
+        foreach (Services\FestivityFiles::opportunityMetadata() as $key => $definition) {
+            $this->registerOpportunityMetadata($key, $definition);
+        }
         $app->registerFileGroup('event', new FileGroup(Services\FestivityFields::LAW_FILE, ['^application/pdf$', '^image/(jpeg|png)$'], i::__('Envie a lei em PDF ou em imagem (JPG ou PNG).'), true));
     }
 

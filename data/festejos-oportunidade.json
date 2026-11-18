@@ -308,7 +308,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 3,
+            "displayOrder": 4,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -328,7 +328,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 4,
+            "displayOrder": 5,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoPontoNome"
@@ -354,7 +354,7 @@
             "title": "O festejo atende aos requisitos de acessibilidade?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 5,
+            "displayOrder": 6,
             "config": {
               "mdcEventKey": "mdcFestejoTemAcessibilidade",
               "mdcBlock": "acessibilidade"
@@ -372,7 +372,7 @@
             "title": "Requisitos de acessibilidade",
             "required": true,
             "fieldType": "mdc-festejo-acessibilidade",
-            "displayOrder": 6,
+            "displayOrder": 7,
             "config": {
               "mdcBlock": "acessibilidade"
             },
@@ -394,7 +394,7 @@
             "title": "O festejo possui espaços de acolhimento?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 7,
+            "displayOrder": 8,
             "config": {
               "mdcEventKey": "mdcFestejoTemAcolhimento",
               "mdcBlock": "acolhimento"
@@ -412,7 +412,7 @@
             "title": "Espaços de acolhimento disponíveis",
             "required": true,
             "fieldType": "mdc-festejo-acolhimento",
-            "displayOrder": 8,
+            "displayOrder": 9,
             "config": {
               "mdcBlock": "acolhimento"
             },
@@ -434,7 +434,7 @@
             "title": "O festejo já foi realizado com recursos captados pela Lei Rouanet?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 9,
+            "displayOrder": 10,
             "config": {
               "mdcEventKey": "mdcFestejoRouanet"
             },
@@ -451,7 +451,7 @@
             "title": "Em que anos o festejo recebeu recursos da Lei Rouanet?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 10,
+            "displayOrder": 11,
             "config": {
               "mdcEventKey": "mdcFestejoRouanetAnos"
             },
@@ -473,7 +473,7 @@
             "title": "O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 11,
+            "displayOrder": 12,
             "config": {
               "mdcEventKey": "mdcFestejoPnab"
             },
@@ -490,7 +490,7 @@
             "title": "Em que anos o festejo recebeu recursos da PNAB?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 12,
+            "displayOrder": 13,
             "config": {
               "mdcEventKey": "mdcFestejoPnabAnos"
             },
@@ -512,7 +512,7 @@
             "title": "O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 13,
+            "displayOrder": 14,
             "config": {
               "mdcEventKey": "mdcFestejoIncentivoLocal"
             },
@@ -529,7 +529,7 @@
             "title": "Em que anos o festejo recebeu recursos das leis de incentivo dos estados, DF ou municípios?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 14,
+            "displayOrder": 15,
             "config": {
               "mdcEventKey": "mdcFestejoIncentivoLocalAnos"
             },
@@ -551,7 +551,7 @@
             "title": "O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 15,
+            "displayOrder": 16,
             "config": {
               "mdcEventKey": "mdcFestejoOutrasFontes"
             },
@@ -568,7 +568,7 @@
             "title": "Em que anos o festejo recebeu recursos de outras fontes públicas?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 16,
+            "displayOrder": 17,
             "config": {
               "mdcEventKey": "mdcFestejoOutrasFontesAnos"
             },
@@ -1203,14 +1203,36 @@
             "conditionalValue": "Órgão Público"
           }
         },
-        "attachments": []
+        "attachments": {
+          "FILE(sj)": {
+            "step": "STEP(9o)",
+            "title": "Arquivo da lei",
+            "description": "Envie a lei que reconhece o festejo, em PDF ou imagem (JPG ou PNG).",
+            "required": true,
+            "displayOrder": 3,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": true,
+            "conditionalField": "FIELD(qo)",
+            "conditionalValue": "Sim"
+          }
+        }
       },
       "evaluationPhase": {
         "name": "Moderação do festejo",
         "type": "documentary",
         "mdcOpportunity": {
           "isContinuousFlow": true,
-          "hasEndDate": false
+          "hasEndDate": false,
+          "eventFiles": {
+            "%FILE(sj)": "mdcLegislacao"
+          }
         },
         "infos": {
           "general": ""
@@ -1230,7 +1252,8 @@
           ":FIELD(qt)": "true",
           ":FIELD(qu)": "true",
           ":FIELD(qv)": "true",
-          ":FIELD(qw)": "true"
+          ":FIELD(qw)": "true",
+          "%FILE(sj)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"

@@ -209,8 +209,8 @@ final class FixedOpportunityLock
         });
     }
 
-    // A importação das oportunidades do programa traz a autoaplicação de resultados, os campos que o avaliador vê e o
-    // fluxo contínuo, e publica o resultado; a comissão fica de fora.
+    // A importação das oportunidades do programa traz a autoaplicação de resultados, os campos que o avaliador vê, o
+    // fluxo contínuo e os anexos que vão ao evento, e publica o resultado; a comissão fica de fora.
     private static function completeOpportunityImport(Plugin $plugin): void
     {
         $app = App::i();
@@ -219,10 +219,11 @@ final class FixedOpportunityLock
         $app->hook('evaluationMethod(<<*>>).export:after', function (&$result) use ($plugin) {
             /** @var \MapasCulturais\Entities\EvaluationMethodConfiguration $this */
             if ($plugin->programOpportunities()->matches($this->opportunity)) {
+                $files = Services\FestivityFiles::marked($this->opportunity->firstPhase);
                 $result[self::IMPORT_MARK] = [
                     'isContinuousFlow' => (bool) $this->opportunity->firstPhase->isContinuousFlow,
                     'hasEndDate' => (bool) $this->opportunity->firstPhase->hasEndDate,
-                ];
+                ] + ($files ? ['eventFiles' => $files] : []);
             }
         });
 
@@ -245,6 +246,12 @@ final class FixedOpportunityLock
             $opportunity->avaliableEvaluationFields = $data['avaliableEvaluationFields'] ?? [];
             $opportunity->save(true);
 
+            if (isset($mark['eventFiles'])) {
+                $first = $opportunity->firstPhase;
+                $first->{Services\FestivityFiles::MARK} = Services\FestivityFiles::valid($first, (array) $mark['eventFiles']);
+                $first->save(true);
+            }
+
             // Todas as fases recebem o fluxo contínuo e a data de término marcados.
             foreach ($opportunity->allPhases as $phase) {
                 $phase->isContinuousFlow = $mark['isContinuousFlow'];
@@ -254,6 +261,11 @@ final class FixedOpportunityLock
 
             // A oportunidade importada nasce com o resultado publicado: cada resultado aparece ao inscrito assim que aplicado.
             $opportunity->publishRegistrations();
+        });
+
+        // A marca dos anexos que vão ao evento só vem da importação.
+        $app->hook('<<PATCH|PUT>>(opportunity.single):data, POST(opportunity.index):data', function (&$data) {
+            unset($data[Services\FestivityFiles::MARK]);
         });
     }
 }
