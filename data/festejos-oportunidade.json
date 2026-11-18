@@ -308,7 +308,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 4,
+            "displayOrder": 6,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -328,7 +328,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 5,
+            "displayOrder": 7,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoPontoNome"
@@ -354,7 +354,7 @@
             "title": "O festejo atende aos requisitos de acessibilidade?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 6,
+            "displayOrder": 8,
             "config": {
               "mdcEventKey": "mdcFestejoTemAcessibilidade",
               "mdcBlock": "acessibilidade"
@@ -372,7 +372,7 @@
             "title": "Requisitos de acessibilidade",
             "required": true,
             "fieldType": "mdc-festejo-acessibilidade",
-            "displayOrder": 7,
+            "displayOrder": 9,
             "config": {
               "mdcBlock": "acessibilidade"
             },
@@ -394,7 +394,7 @@
             "title": "O festejo possui espaços de acolhimento?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 8,
+            "displayOrder": 10,
             "config": {
               "mdcEventKey": "mdcFestejoTemAcolhimento",
               "mdcBlock": "acolhimento"
@@ -412,7 +412,7 @@
             "title": "Espaços de acolhimento disponíveis",
             "required": true,
             "fieldType": "mdc-festejo-acolhimento",
-            "displayOrder": 9,
+            "displayOrder": 11,
             "config": {
               "mdcBlock": "acolhimento"
             },
@@ -434,7 +434,7 @@
             "title": "O festejo já foi realizado com recursos captados pela Lei Rouanet?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 10,
+            "displayOrder": 12,
             "config": {
               "mdcEventKey": "mdcFestejoRouanet"
             },
@@ -451,7 +451,7 @@
             "title": "Em que anos o festejo recebeu recursos da Lei Rouanet?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 11,
+            "displayOrder": 13,
             "config": {
               "mdcEventKey": "mdcFestejoRouanetAnos"
             },
@@ -473,7 +473,7 @@
             "title": "O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 12,
+            "displayOrder": 14,
             "config": {
               "mdcEventKey": "mdcFestejoPnab"
             },
@@ -490,7 +490,7 @@
             "title": "Em que anos o festejo recebeu recursos da PNAB?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 13,
+            "displayOrder": 15,
             "config": {
               "mdcEventKey": "mdcFestejoPnabAnos"
             },
@@ -512,7 +512,7 @@
             "title": "O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 14,
+            "displayOrder": 16,
             "config": {
               "mdcEventKey": "mdcFestejoIncentivoLocal"
             },
@@ -529,7 +529,7 @@
             "title": "Em que anos o festejo recebeu recursos das leis de incentivo dos estados, DF ou municípios?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 15,
+            "displayOrder": 17,
             "config": {
               "mdcEventKey": "mdcFestejoIncentivoLocalAnos"
             },
@@ -551,7 +551,7 @@
             "title": "O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?",
             "required": false,
             "fieldType": "select",
-            "displayOrder": 16,
+            "displayOrder": 18,
             "config": {
               "mdcEventKey": "mdcFestejoOutrasFontes"
             },
@@ -568,7 +568,7 @@
             "title": "Em que anos o festejo recebeu recursos de outras fontes públicas?",
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 17,
+            "displayOrder": 19,
             "config": {
               "mdcEventKey": "mdcFestejoOutrasFontesAnos"
             },
@@ -1418,6 +1418,46 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(tb)": {
+            "step": "STEP(9o)",
+            "title": "O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 4,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoComMestres",
+              "mdcBlock": "mestres"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(tc)": {
+            "step": "STEP(9o)",
+            "title": "Mestras e Mestres da Rede no festejo",
+            "description": "Busque pelo nome as mestras e os mestres da Rede que participam do festejo. Quem ainda não está na Rede pode ser citado no \"Sobre\".",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-mestres",
+            "displayOrder": 5,
+            "fieldOptions": [],
+            "config": {
+              "mdcBlock": "mestres"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(tb)",
+            "conditionalValue": "Sim"
           }
         },
         "attachments": {
@@ -1538,7 +1578,9 @@
           ":FIELD(qv)": "true",
           ":FIELD(qw)": "true",
           "%FILE(sj)": "true",
-          ":FIELD(ta)": "true"
+          ":FIELD(ta)": "true",
+          ":FIELD(tb)": "true",
+          ":FIELD(tc)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
