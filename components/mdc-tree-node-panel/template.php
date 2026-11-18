@@ -10,7 +10,7 @@ $this->import('
 ?>
 <div class="mdc-tree-node-panel">
     <div class="mdc-tree-node-panel__head">
-        <p class="mdc-tree-node-panel__path">{{path.slice(0, -1).join(' › ') || (isRoot ? '' : text('raiz'))}}</p>
+        <p class="mdc-tree-node-panel__path">{{path.slice(0, -1).join(' › ') || (isRoot ? '' : curation.definition.root)}}</p>
         <h2 class="mdc-tree-node-panel__name">{{node.name}}</h2>
         <div class="mdc-tree-node-panel__chips">
             <span class="mdc-tree-node-panel__chip">{{level}}</span>
@@ -99,7 +99,7 @@ $this->import('
                     <li v-if="!moveFound.length" class="mdc-tree-node-panel__empty">{{text('nenhum destino')}}</li>
                     <li v-if="moveFound.length > moveLimit" class="mdc-tree-node-panel__empty">{{format('mais destinos', moveFound.length - moveLimit)}}</li>
                 </ul>
-                <p class="mdc-tree-node-panel__hint">{{branch.all ? format('mover ramo', branch.all) : text('mover sozinho')}} {{text('mover regra')}}</p>
+                <p class="mdc-tree-node-panel__hint">{{branch.all ? format('mover ramo', branch.all) : text('mover sozinho')}} {{format('mover regra', curation.definition.levels.length)}}</p>
             </template>
             <template #actions="modal">
                 <button type="button" class="button button--text" @click="modal.close()">{{text('cancelar')}}</button>
@@ -137,7 +137,7 @@ $this->import('
             <template #default>
                 <p>{{branch.all ? format('desativar ramo', branch.active) : text('desativar sozinho')}}</p>
                 <ul class="mdc-tree-node-panel__effects">
-                    <li>{{text('efeito formulario')}}</li>
+                    <li>{{format('efeito formulario', curation.definition.question)}}</li>
                     <li>{{text('efeito enviados')}}</li>
                     <li>{{node.drafts ? format('efeito rascunhos', node.drafts) : text('efeito sem rascunhos')}}</li>
                     <li>{{text('efeito volta')}}</li>

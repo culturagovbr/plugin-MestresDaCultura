@@ -9,7 +9,7 @@ $this->import('
 ');
 ?>
 <div class="mdc-tree-map">
-    <svg ref="svg" class="mdc-tree-map__canvas" role="tree" :aria-label="text('mapa')">
+    <svg ref="svg" class="mdc-tree-map__canvas" role="tree" :aria-label="format('mapa', definition.name)">
         <g :transform="transform">
             <path v-for="link in layout.links" :key="'link-' + link.id" class="mdc-tree-map__link" :class="{ 'mdc-tree-map__link--off': link.off }" :d="link.d"></path>
 

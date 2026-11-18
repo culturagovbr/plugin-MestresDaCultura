@@ -28,8 +28,8 @@ final class Tree
         });
     }
 
-    // Curadoria da árvore: página no painel e item no grupo de administração, só para curadores e só no subsite dos
-    // Mestres.
+    // Curadoria das árvores: página no painel, com a árvore pedida em `tree`, e item no grupo de administração, só para
+    // curadores e só no subsite dos Mestres.
     private static function addTreeCurationPage(Plugin $plugin): void
     {
         $app = App::i();
@@ -44,12 +44,14 @@ final class Tree
             $this->requireAuthentication();
 
             if (!Services\Curators::includes()) {
-                throw new PermissionDenied($app->user, null, i::__('Curadoria da Árvore de Atuação'));
+                throw new PermissionDenied($app->user, null, i::__('Curadoria das Árvores'));
             }
 
+            $tree = Services\CurationTrees::requested($this->data['tree'] ?? null);
+            $app->view->jsObject['config']['mdcCurationTree'] = Services\CurationTrees::forPage($tree);
             $app->view->enqueueScript('app-v2', 'mdc-tree-curation', 'js/tree-curation.js');
 
-            $this->render('mdc-tree-curation');
+            $this->render('mdc-tree-curation', ['tree' => $tree]);
         });
 
         $app->hook('panel.nav', function (&$nav) use ($app) {
@@ -60,7 +62,7 @@ final class Tree
             $nav['admin']['items'][] = [
                 'route' => 'panel/mdc-tree-curation',
                 'icon' => 'mdc-tree',
-                'label' => i::__('Curadoria da Árvore de Atuação'),
+                'label' => i::__('Curadoria das Árvores'),
                 'condition' => fn () => Services\Curators::includes(),
             ];
         });

@@ -3,7 +3,7 @@
 use MapasCulturais\i;
 
 return [
-    'arvore' => i::__('Árvore de Atuação, em lista: setas para navegar, Enter para escolher'),
+    'arvore' => i::__('%s, em lista: setas para navegar, Enter para escolher'),
     'abrir' => i::__('Abrir %s itens'),
     'fechar' => i::__('Fechar ramo'),
     'desativado' => i::__('desativado'),

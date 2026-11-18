@@ -6,8 +6,10 @@ app.component('mdc-tree-curation', {
         const messages = useMessages();
         // Sem cache: a árvore e a fila mudam a cada ação.
         const api = new API('mdc', 'curation', { cacheMode: 'no-store' });
+        // A árvore da página: chave, nome, raiz, níveis, arquivo da carga e se tem a fila do "Não encontrou?".
+        const definition = $MAPAS.config.mdcCurationTree;
 
-        return { text, messages, api };
+        return { text, messages, api, definition };
     },
 
     // O painel do item chama as ações por aqui.
@@ -39,7 +41,7 @@ app.component('mdc-tree-curation', {
 
     computed: {
         root() {
-            return { id: 0, name: this.text('raiz'), enabled: true, sent: 0, drafts: 0, children: this.tree || [] };
+            return { id: 0, name: this.definition.root, enabled: true, sent: 0, drafts: 0, children: this.tree || [] };
         },
 
         // id => { node, parent, path }: o caminho são os nomes da raiz até o item.
@@ -56,7 +58,7 @@ app.component('mdc-tree-curation', {
         },
 
         exportUrl() {
-            return this.api.createUrl('curationExport');
+            return this.api.createUrl('curationExport', { tree: this.definition.key });
         },
 
         current() {
@@ -66,7 +68,10 @@ app.component('mdc-tree-curation', {
 
     created() {
         this.load();
-        this.countOthers();
+
+        if (this.definition.queue) {
+            this.countOthers();
+        }
     },
 
     mounted() {
@@ -117,7 +122,7 @@ app.component('mdc-tree-curation', {
 
         async load() {
             try {
-                this.tree = await this.read('curationTree');
+                this.tree = await this.read('curationTree', { tree: this.definition.key });
             } catch {
                 this.failed = true;
             } finally {
@@ -202,7 +207,7 @@ app.component('mdc-tree-curation', {
 
         async add(name) {
             const parent = this.current.node;
-            const result = await this.act('curationAdd', { parent: parent.id || null, name }, this.format('adicionado', name.trim(), parent.name));
+            const result = await this.act('curationAdd', { tree: this.definition.key, parent: parent.id || null, name }, this.format('adicionado', name.trim(), parent.name));
 
             if (result?.id) {
                 this.selected = result.id;
@@ -213,7 +218,7 @@ app.component('mdc-tree-curation', {
 
         async move(parentId) {
             const name = this.current.node.name;
-            const place = parentId ? this.index[parentId].path.join(' › ') : this.text('raiz');
+            const place = parentId ? this.index[parentId].path.join(' › ') : this.definition.root;
 
             return !!(await this.act('curationMove', { id: this.selected, parent: parentId || null }, this.format('movido', name, place)));
         },

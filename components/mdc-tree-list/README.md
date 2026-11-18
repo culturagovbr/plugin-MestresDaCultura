@@ -1,6 +1,6 @@
 # Componente `<mdc-tree-list>`
 
-A Árvore de Atuação em lista, alternativa ao `<mdc-tree-map>` na curadoria: acessível por teclado e leitor de tela (padrão de árvore do WAI-ARIA) e a forma padrão em telas estreitas.
+A árvore da curadoria em lista, alternativa ao `<mdc-tree-map>` na curadoria: acessível por teclado e leitor de tela (padrão de árvore do WAI-ARIA) e a forma padrão em telas estreitas.
 
 - Setas para cima e para baixo andam pelos itens à vista; para a direita abre o ramo (ou vai ao primeiro filho), para a esquerda fecha (ou vai ao pai); Home e End vão ao primeiro e ao último; Enter ou espaço escolhem o item.
 - Só o item com o foco entra na tabulação (tabindex móvel); ao mudar a seleção, a lista abre o caminho até o item.

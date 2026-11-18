@@ -48,7 +48,8 @@ app.component('mdc-tree-map', {
 
         const format = (key, ...values) => MdcTreeText.format(text(key), ...values);
 
-        return { text, format };
+        // A árvore da página (mdc-tree-curation).
+        return { text, format, definition: $MAPAS.config.mdcCurationTree };
     },
 
     data() {
@@ -60,7 +61,7 @@ app.component('mdc-tree-map', {
 
     computed: {
         root() {
-            return { id: 0, name: this.text('raiz'), enabled: true, sent: 0, children: this.tree };
+            return { id: 0, name: this.definition.root, enabled: true, sent: 0, children: this.tree };
         },
 
         // id => { node, parent, depth, segment }: o segmento dá a cor do ramo.

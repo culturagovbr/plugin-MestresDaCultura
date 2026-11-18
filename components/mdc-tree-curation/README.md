@@ -1,9 +1,9 @@
 # Componente `<mdc-tree-curation>`
 
-Página de curadoria da Árvore de Atuação (`painel/mdc-tree-curation`, só para administradores do subsite do programa).
+Página de curadoria das árvores (`painel/mdc-tree-curation`, só para administradores do subsite do programa), na árvore escolhida em `tree` (a definição chega em `$MAPAS.config.mdcCurationTree`).
 
 - Lê a árvore com os desativados e o uso de cada item em `GET mdc/curationTree`.
-- Barra com a busca (`<mdc-tree-search>`, que leva ao item e destaca no mapa os encontrados), "Mostrar desativados", "Abrir ramo selecionado", "Fechar tudo", "Enquadrar" e "Exportar árvore (JSON)" (`GET mdc/curationExport`: os itens ativos no formato de `data/atuacao.json`, para levar os ajustes de um ambiente ao Git).
+- Barra com a busca (`<mdc-tree-search>`, que leva ao item e destaca no mapa os encontrados), "Mostrar desativados", "Abrir ramo selecionado", "Fechar tudo", "Enquadrar" e "Exportar árvore (JSON)" (`GET mdc/curationExport`: os itens ativos no formato do arquivo da carga da árvore em `data/`, para levar os ajustes de um ambiente ao Git).
 - Duas abas (`<mc-tabs>`, mantidas montadas): "Mapa" e "Não encontrou? (N)", a fila `<mdc-tree-others>`, que leva ao item no mapa por `goTo()`.
 - A escolha "Mapa | Lista" troca o mapa pelo `<mdc-tree-list>`, acessível por teclado e leitor de tela; em telas estreitas a lista é a padrão.
 - O mapa é o `<mdc-tree-map>`; o painel ao lado é o `<mdc-tree-node-panel>`, do item escolhido.

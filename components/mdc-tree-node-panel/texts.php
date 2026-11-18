@@ -3,11 +3,6 @@
 use MapasCulturais\i;
 
 return [
-    'raiz' => i::__('Atuação Cultural'),
-    'segmento' => i::__('Segmento'),
-    'tipologia' => i::__('Tipologia'),
-    'subtipologia' => i::__('Subtipologia'),
-    'atividade' => i::__('Atividade'),
     'ativo' => i::__('Ativo'),
     'desativado' => i::__('Desativado'),
     'enviados' => i::__('cadastros enviados marcaram'),
@@ -38,7 +33,7 @@ return [
     'desativar titulo' => i::__('Desativar %s?'),
     'desativar ramo' => i::__('Também saem os %s itens ativos abaixo dele.'),
     'desativar sozinho' => i::__('Não há itens abaixo dele.'),
-    'efeito formulario' => i::__('Sai da lista da pergunta "Atuação Cultural".'),
+    'efeito formulario' => i::__('Sai da lista da pergunta "%s".'),
     'efeito enviados' => i::__('Cadastros enviados não mudam: guardam o que foi escolhido.'),
     'efeito rascunhos' => i::__('%s rascunhos o marcaram: quem tem rascunho é avisado ao abrir, e o item é desmarcado.'),
     'efeito sem rascunhos' => i::__('Nenhum rascunho o marcou.'),
@@ -51,7 +46,7 @@ return [
     'mover titulo' => i::__('Mover %s'),
     'para onde' => i::__('Para onde'),
     'para onde exemplo' => i::__('Digite parte do nome do destino'),
-    'virar segmento' => i::__('Atuação Cultural (vira segmento)'),
+    'virar segmento' => i::__('%s (vira segmento)'),
     'nenhum destino' => i::__('Nenhum destino com esse nome.'),
     'mais destinos' => i::__('Mais %s destinos: escreva mais para refinar.'),
     'mover ramo' => i::__('Vão junto os %s itens abaixo dele.'),
@@ -73,5 +68,5 @@ return [
     'equivale a qual' => i::__('Item de referência'),
     'nenhum item' => i::__('Nenhum item com esse nome.'),
     'marcar' => i::__('Marcar'),
-    'mover regra' => i::__('Só aparecem destinos onde o ramo cabe nos 4 níveis; ele entra no fim da lista do destino.'),
+    'mover regra' => i::__('Só aparecem destinos onde o ramo cabe nos %s níveis; ele entra no fim da lista do destino.'),
 ];

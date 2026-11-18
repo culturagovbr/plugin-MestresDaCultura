@@ -55,8 +55,9 @@ app.component('mdc-tree-node-panel', {
             return this.node.id === 0;
         },
 
+        // Os nomes dos níveis vêm da árvore da página (mdc-tree-curation).
         level() {
-            return this.text(['raiz', 'segmento', 'tipologia', 'subtipologia', 'atividade'][this.path.length]);
+            return [this.curation.definition.root, ...this.curation.definition.levels][this.path.length];
         },
 
         branch() {
@@ -75,16 +76,16 @@ app.component('mdc-tree-node-panel', {
             return this.siblings.indexOf(this.node);
         },
 
-        // Atividade é o último nível; abaixo de desativado não se adiciona.
+        // O último nível da árvore não tem itens abaixo; abaixo de desativado não se adiciona.
         childLevel() {
-            const levels = ['segmento', 'tipologia', 'subtipologia', 'atividade'];
+            const levels = this.curation.definition.levels;
 
-            return this.node.enabled && this.path.length < levels.length ? this.text(levels[this.path.length]).toLowerCase() : null;
+            return this.node.enabled && this.path.length < levels.length ? levels[this.path.length].toLowerCase() : null;
         },
 
         /**
          * Destinos de "Mover", com as regras do serviço (TreeCuration::move): ativos, fora do próprio ramo,
-         * não o lugar atual, e onde o ramo inteiro (desativados inclusive) cabe nos 4 níveis.
+         * não o lugar atual, e onde o ramo inteiro (desativados inclusive) cabe nos níveis da árvore.
          */
         moveTargets() {
             if (this.isRoot || !this.node.enabled) {
@@ -102,8 +103,8 @@ app.component('mdc-tree-node-panel', {
             const need = height(this.node);
 
             return Object.values(this.curation.index)
-                .filter(({ node, path }) => node.enabled && !inBranch.has(node.id) && node.id !== this.parent.id && path.length + 1 + need <= 4)
-                .map(({ node, path }) => ({ id: node.id, place: node.id ? path.join(' › ') : this.text('virar segmento'), key: MdcTreeText.comparable(path.join(' ')) }))
+                .filter(({ node, path }) => node.enabled && !inBranch.has(node.id) && node.id !== this.parent.id && path.length + 1 + need <= this.curation.definition.levels.length)
+                .map(({ node, path }) => ({ id: node.id, place: node.id ? path.join(' › ') : this.format('virar segmento', this.curation.definition.root), key: MdcTreeText.comparable(path.join(' ')) }))
                 .sort((a, b) => a.place.localeCompare(b.place, 'pt-BR'));
         },
 

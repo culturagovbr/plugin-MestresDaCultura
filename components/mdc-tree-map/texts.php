@@ -3,8 +3,7 @@
 use MapasCulturais\i;
 
 return [
-    'raiz' => i::__('Atuação Cultural'),
-    'mapa' => i::__('Mapa da Árvore de Atuação'),
+    'mapa' => i::__('Mapa da %s'),
     'item' => i::__('%s, %s cadastros enviados'),
     'item desativado' => i::__('%s, desativado, %s cadastros enviados'),
     'abrir ramo' => i::__('Abrir %s itens'),

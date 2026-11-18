@@ -31,7 +31,7 @@ $this->import('
                             <button type="button" class="mdc-tree-curation__view" :aria-pressed="view === 'mapa'" @click="view = 'mapa'">{{text('ver mapa')}}</button>
                             <button type="button" class="mdc-tree-curation__view" :aria-pressed="view === 'lista'" @click="view = 'lista'">{{text('ver lista')}}</button>
                         </div>
-                        <a class="button button--sm button--primary-outline" :href="exportUrl" download="atuacao.json" :title="text('exportar dica')">{{text('exportar')}}</a>
+                        <a class="button button--sm button--primary-outline" :href="exportUrl" :download="definition.file" :title="format('exportar dica', definition.file)">{{text('exportar')}}</a>
                     </div>
                 </div>
 
@@ -64,7 +64,7 @@ $this->import('
             </div>
         </mc-tab>
 
-        <mc-tab :label="format('aba fila', pendingOthers)" slug="nao-encontrou" cache>
+        <mc-tab v-if="definition.queue" :label="format('aba fila', pendingOthers)" slug="nao-encontrou" cache>
             <mdc-tree-others @count="pendingOthers = $event"></mdc-tree-others>
         </mc-tab>
     </mc-tabs>

@@ -1,6 +1,6 @@
 # Componente `<mdc-tree-search>`
 
-Busca de itens na curadoria da Árvore de Atuação: a partir de duas letras, lista até 12 itens com o caminho de cada um, sem diferenciar maiúsculas nem acentos. Itens desativados aparecem marcados.
+Busca de itens na curadoria das árvores: a partir de duas letras, lista até 12 itens com o caminho de cada um, sem diferenciar maiúsculas nem acentos. Itens desativados aparecem marcados.
 
 - Escolher um resultado emite `select`; a página repassa ao `<mdc-tree-map>`, que abre o caminho e centraliza o item.
 - A cada busca emite `matches`, com os ids encontrados, para o mapa destacar os que estão à vista.

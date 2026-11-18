@@ -19,7 +19,8 @@ app.component('mdc-tree-search', {
 
         const format = (key, ...values) => MdcTreeText.format(text(key), ...values);
 
-        return { text, format, uid };
+        // A árvore da página (mdc-tree-curation).
+        return { text, format, uid, definition: $MAPAS.config.mdcCurationTree };
     },
 
     data() {

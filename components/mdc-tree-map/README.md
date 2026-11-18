@@ -1,6 +1,6 @@
 # Componente `<mdc-tree-map>`
 
-Mapa mental da Árvore de Atuação na curadoria: "Atuação Cultural" no centro e os segmentos dos dois lados, na ordem do formulário (a primeira metade à direita, o resto à esquerda).
+Mapa mental da árvore da curadoria: a raiz (por exemplo, "Atuação Cultural") no centro e os segmentos dos dois lados, na ordem do formulário (a primeira metade à direita, o resto à esquerda).
 
 - O SVG é montado pelo Vue; o d3 (`TreeMapD3`, de `assets-src/js/tree-curation.js`) só calcula as posições e cuida do zoom e do arraste.
 - Cada ramo abre e fecha no círculo ao lado do item ("+N" quando fechado). Clicar no item o escolhe e abre o ramo dele.

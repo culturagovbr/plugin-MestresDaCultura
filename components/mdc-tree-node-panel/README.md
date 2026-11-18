@@ -1,6 +1,6 @@
 # Componente `<mdc-tree-node-panel>`
 
-Painel do item escolhido na curadoria da Árvore de Atuação: caminho, nível, se está ativo, quantos cadastros enviados e rascunhos o marcaram, quantos itens há no ramo, a lista dos itens logo abaixo e a ordem entre os irmãos.
+Painel do item escolhido na curadoria das árvores: caminho, nível, se está ativo, quantos cadastros enviados e rascunhos o marcaram, quantos itens há no ramo, a lista dos itens logo abaixo e a ordem entre os irmãos.
 
 - A ordem muda entre os irmãos ativos, os que aparecem no formulário (como em `TreeCuration::reorder`).
 - Na raiz (id 0), mostra o resumo da árvore e a lista dos segmentos.
