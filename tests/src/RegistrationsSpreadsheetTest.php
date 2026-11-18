@@ -10,6 +10,7 @@ use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
+use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
@@ -53,6 +54,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('acolhimento', FestivityShelterField::SLUG, title: 'Espaços de acolhimento')
                 ->createField('anos', FestivityYearsField::SLUG, title: 'Anos com recursos')
                 ->createField('periodo', FestivityPeriodField::SLUG, title: 'Quando costuma acontecer')
+                ->createField('mestres', FestivityMastersField::SLUG, title: 'Mestras e mestres da Rede')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -216,6 +218,21 @@ class RegistrationsSpreadsheetTest extends TestCase
         $row = $this->exportedRow($registration, ['periodo' => ['periodicidade' => 'semestral', 'meses' => [12, 6]]], "number,{$field}");
 
         $this->assertSame('Semestral, em junho e dezembro', $row[$field] ?? null);
+    }
+
+    function testWritesTheMastersByTheirPublicName()
+    {
+        $registration = $this->registration();
+        $field = $this->field('mestres');
+        $master = $this->userDirector->createUser()->profile;
+        $master->name = 'Celina Pereira';
+        $this->app->disableAccessControl();
+        $master->save(true);
+        $this->app->enableAccessControl();
+
+        $row = $this->exportedRow($registration, ['mestres' => [$master->id]], "number,{$field}");
+
+        $this->assertSame('Celina Pereira (sem o selo)', $row[$field] ?? null, 'Sem o selo, a marca aparece');
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()
