@@ -112,22 +112,60 @@ class FestivityImportFileTest extends TestCase
             'Logo depois da pergunta, obrigatório no "Sim", em PDF ou imagem'
         );
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$law->fileGroupName] ?? null, 'A comissão vê o anexo');
-        $this->assertSame([$law->fileGroupName => FestivityFields::LAW_FILE], FestivityFiles::marked($opportunity), 'A marca aponta para o anexo importado');
+        $this->assertSame([$law->fileGroupName], array_keys(FestivityFiles::marked($opportunity), FestivityFields::LAW_FILE, true), 'A marca aponta para o anexo importado');
 
         // Marca a importada como oportunidade do programa.
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
         $exported = json_decode((new Exporter($opportunity))->export(), true);
-        $this->assertSame(
-            [FestivityFields::LAW_FILE],
-            array_values($exported['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles'] ?? []),
-            'A exportação devolve a marca'
+        $reference = fn (string $prefix) => array_map(
+            fn ($key) => "%{$key}",
+            array_keys(array_filter($exported['phases'][0]['form']['attachments'], fn ($file) => str_starts_with($file['title'], $prefix)))
         );
-        $exportedLaw = array_keys(array_filter($exported['phases'][0]['form']['attachments'], fn ($file) => $file['title'] === 'Arquivo da lei'));
         $this->assertSame(
-            ['%' . ($exportedLaw[0] ?? '')],
-            array_keys($exported['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles']),
-            'Pela referência do anexo da lei exportado'
+            [
+                ...array_fill_keys($reference('Arquivo da lei'), FestivityFields::LAW_FILE),
+                ...array_fill_keys($reference('Foto principal'), 'avatar'),
+                ...array_fill_keys($reference('Portfólio do festejo'), 'downloads'),
+            ],
+            $exported['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles'] ?? [],
+            'A exportação devolve a marca, pela referência de cada anexo exportado'
         );
+    }
+
+    function testThePresentationStepTakesThePhotoTheNetworksAndThePortfolioOutOfTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        $step = array_values(array_filter($opportunity->registrationSteps->toArray(), fn ($step) => $step->name === 'Apresentação e LGPD'))[0];
+        $items = array_merge(
+            array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->step->id === $step->id),
+            array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->step->id === $step->id),
+        );
+        usort($items, fn ($a, $b) => $a->displayOrder <=> $b->displayOrder);
+        $files = array_values(array_filter($items, fn ($item) => $item instanceof RegistrationFileConfiguration));
+        $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration));
+
+        $this->assertSame(
+            ['foto', ...FestivityFields::NETWORKS, 'portfolio', 'portfolio', 'portfolio'],
+            array_map(fn ($item) => $item instanceof RegistrationFileConfiguration ? (str_starts_with($item->title, 'Foto') ? 'foto' : 'portfolio') : FestivityPublication::markOf($item), $items),
+            'A foto, as dez redes e os três arquivos, na ordem do formulário'
+        );
+        $this->assertSame(['text'], array_values(array_unique(array_map(fn ($field) => $field->fieldType, $networks))));
+        $this->assertSame(
+            [['image/jpeg', 'image/png'], ...array_fill(0, 3, ['application/pdf', 'image/jpeg', 'image/png'])],
+            array_map(fn ($file) => $file->allowedFileTypes, $files)
+        );
+        $this->assertSame([false], array_values(array_unique(array_map(fn ($item) => (bool) $item->required, $items))), 'Tudo opcional');
+        $this->assertSame(
+            [$files[0]->fileGroupName => 'avatar', ...array_fill_keys(array_map(fn ($file) => $file->fileGroupName, array_slice($files, 1)), 'downloads')],
+            array_diff_key(FestivityFiles::marked($opportunity), [$this->lawAttachment($opportunity)->fileGroupName => true]),
+            'A foto vai à foto do evento e os três ao portfólio'
+        );
+
+        $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
+        $names = array_map(fn ($item) => $item instanceof RegistrationFileConfiguration ? $item->fileGroupName : $item->fieldName, $items);
+
+        $this->assertNotContains(null, $names);
+        $this->assertSame([], array_values(array_intersect($names, $visible)), 'A comissão não vê nenhum deles');
     }
 
     function testTheImportKeepsOnlyMarksOfItsAttachmentsToTheAllowedGroups()
@@ -135,7 +173,7 @@ class FestivityImportFileTest extends TestCase
         $other = $this->lawAttachment($this->importFestivity())->fileGroupName;
         $data = $this->festivityFormFile();
         $mark = &$data['phases'][0]['evaluationPhase']['mdcOpportunity']['eventFiles'];
-        $law = array_key_first($mark);
+        $law = array_search(FestivityFields::LAW_FILE, $mark, true);
         $mark[$other] = FestivityFields::LAW_FILE;
         $mark['%FILE(zzzz)'] = FestivityFields::LAW_FILE;
         $data['phases'][0]['form']['attachments']['FILE(zzzy)'] = ['title' => 'Comprovante de organizador'] + $data['phases'][0]['form']['attachments'][ltrim($law, '%')];
@@ -144,7 +182,10 @@ class FestivityImportFileTest extends TestCase
 
         $opportunity = $this->importFestivity($data);
 
-        $this->assertSame([$this->lawAttachment($opportunity)->fileGroupName => FestivityFields::LAW_FILE], FestivityFiles::marked($opportunity));
+        $marked = FestivityFiles::marked($opportunity);
+
+        $this->assertSame([$this->lawAttachment($opportunity)->fileGroupName], array_keys($marked, FestivityFields::LAW_FILE, true));
+        $this->assertSame(['avatar', 'downloads', 'downloads', 'downloads'], array_values(array_diff($marked, [FestivityFields::LAW_FILE])), 'Só os anexos do arquivo');
     }
 
     function testTheMarkDoesNotComeFromARequest()
@@ -217,7 +258,7 @@ class FestivityImportFileTest extends TestCase
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
             ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
             FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE, FestivityFields::PRODUCER, FestivityFields::INSTITUTION,
-            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ,
+            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ, ...FestivityFields::NETWORKS,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $this->assertCount(1, $byKey[FestivityFields::PRODUCER]);
         [$producer] = $byKey[FestivityFields::PRODUCER];
