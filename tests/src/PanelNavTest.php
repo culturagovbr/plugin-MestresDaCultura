@@ -189,10 +189,10 @@ class PanelNavTest extends TestCase
     function testOnlyAdminsSeeTheTreeCuration()
     {
         $this->login($this->userDirector->createUser('admin'));
-        $this->assertContains('Curadoria da Árvore de Atuação', $this->labels($this->applyNav()));
+        $this->assertContains('Curadoria das Árvores', $this->labels($this->applyNav()));
 
         $this->login($this->userDirector->createUser());
-        $this->assertNotContains('Curadoria da Árvore de Atuação', $this->labels($this->applyNav()));
+        $this->assertNotContains('Curadoria das Árvores', $this->labels($this->applyNav()));
     }
 
     /** @return array<string, array> os itens do menu de quem está logado, pelo rótulo */
