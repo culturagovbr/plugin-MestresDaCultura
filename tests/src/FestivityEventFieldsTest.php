@@ -95,6 +95,8 @@ class FestivityEventFieldsTest extends TestCase
             ...FestivityShelterField::clearedEventFields(),
             FestivityFields::HAS_ACCESSIBILITY => '',
             FestivityFields::HAS_SHELTER => '',
+            FestivityFields::PUBLIC_EMAIL => '',
+            FestivityFields::PUBLIC_PHONE => '',
             ...array_fill_keys(array_keys(FestivityFields::fundingSources()), ''),
             ...array_fill_keys(array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())), ''),
             'name' => self::NAME,

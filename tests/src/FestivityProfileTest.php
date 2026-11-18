@@ -56,8 +56,9 @@ class FestivityProfileTest extends TestCase
         $owner = $event->owner;
         $owner->nomeCompleto = 'Celina Pereira dos Santos';
         $owner->emailPrivado = 'celina.privado@example.com';
-        $owner->emailPublico = 'samba.santabarbara@example.com';
+        $owner->emailPublico = 'perfil@example.com';
         $this->asSystem(fn () => $owner->save(true));
+        $event->{FestivityFields::PUBLIC_EMAIL} = 'samba.santabarbara@example.com';
         $event->{FestivityFields::PRODUCER} = 'Pessoa Jurídica sem fins lucrativos';
         $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
         $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
@@ -79,12 +80,25 @@ class FestivityProfileTest extends TestCase
         foreach (['11.222.333/0001-81', 'celina.privado@example.com', 'Celina Pereira dos Santos', $consent] as $private) {
             $this->assertStringNotContainsString($private, $json, "{$private} não vai para a página");
         }
-        $this->assertSame('samba.santabarbara@example.com', $profile['email'], 'O e-mail autorizado vai');
+        $this->assertSame('samba.santabarbara@example.com', $profile['email'], 'O e-mail do festejo vai, e não o do perfil');
         $this->assertSame('Associação Filhas do Recôncavo', $profile['institution']);
         $this->assertSame('Médio: de 501 a 5.000 pessoas', $profile['size']);
         $this->assertSame([['segment' => 'Música', 'items' => ['DJ']]], $profile['economy']);
         $this->assertSame([['label' => 'Lei Rouanet', 'years' => '2023, 2024']], $profile['funding']);
         $this->assertNotEmpty($profile['certificateUrl'], 'Publicado, tem o certificado');
+    }
+
+    function testEachFestivityOfTheSameOwnerHasItsOwnContact()
+    {
+        $first = $this->draft();
+        $second = $this->draft($first->owner->user);
+        $first->{FestivityFields::PUBLIC_PHONE} = '(71) 99999-1234';
+        $second->{FestivityFields::PUBLIC_PHONE} = '(75) 98888-4321';
+        $this->asSystem(fn () => $first->save(true));
+        $this->asSystem(fn () => $second->save(true));
+
+        $this->assertSame($first->owner->id, $second->owner->id, 'O mesmo dono');
+        $this->assertSame(['(71) 99999-1234', '(75) 98888-4321'], [$this->profile($first)['phone'], $this->profile($second)['phone']]);
     }
 
     function testOnlyMastersOfTheNetworkAppear()

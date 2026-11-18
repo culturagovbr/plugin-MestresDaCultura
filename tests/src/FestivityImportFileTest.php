@@ -93,11 +93,15 @@ class FestivityImportFileTest extends TestCase
         $this->assertEmpty($opportunity->registrationLimitPerOwner, 'Sem limite por pessoa');
         $fields = [];
         $own = [];
+        $profile = [];
         foreach ($opportunity->registrationFieldConfigurations as $field) {
+            $config = (array) $field->config;
             if ($field->fieldType !== FestivityYearsField::SLUG && in_array($field->fieldType, array_map(fn ($type) => $type::SLUG, OwnFields::TYPES), true)) {
                 $own[$field->fieldType] = $field;
-            } else {
-                $fields[((array) $field->config)[FestivityPublication::EVENT_KEY] ?? $field->fieldName] = $field->fieldName;
+            } elseif (isset($config[FestivityPublication::EVENT_KEY])) {
+                $fields[$config[FestivityPublication::EVENT_KEY]] = $field->fieldName;
+            } elseif (isset($config['entityField'])) {
+                $profile[$config['entityField']] = $field;
             }
         }
         $classification = $own[FestivityClassificationField::SLUG];
@@ -127,7 +131,25 @@ class FestivityImportFileTest extends TestCase
             FestivityFields::VENUE, FestivityFields::TERRITORY, FestivityFields::LAW, FestivityFields::CULTURE_POINT,
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
             ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
+            FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
+        $this->assertEqualsCanonicalizing(
+            ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'],
+            array_keys($profile),
+            'Os dados da pessoa responsável, no perfil'
+        );
+        $this->assertSame(['Sobre o Realizador', true], [$profile['nomeCompleto']->step->name, $profile['nomeCompleto']->required], 'O nome completo é obrigatório');
+        $this->assertSame('Marcadores Sociais', $profile['genero']->step->name);
+        $section = array_values(array_filter(
+            $opportunity->registrationFieldConfigurations,
+            fn ($field) => $field->fieldType === 'section' && $field->step->name === 'Sobre o Realizador'
+        ))[0] ?? null;
+        $this->assertStringContainsString('valem na hora', (string) $section?->description, 'A tela diz que os dados do perfil valem na hora');
+        foreach ([FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE] as $key) {
+            $contact = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
+            $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
+            $this->assertSame(['checkbox', '1', true], [$consent->fieldType, $contact->conditionalValue, $contact->required], "{$key} só com o aceite");
+        }
         $order = 9;
         foreach (array_keys(FestivityFields::fundingSources()) as $key) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
