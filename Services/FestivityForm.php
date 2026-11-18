@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use MDC\Plugin;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
@@ -154,10 +155,13 @@ class FestivityForm
         $typologies = (array) $event->{FestivityFields::TYPOLOGIES};
         $ofSegment = array_column(FestivityFields::classification(legible: true), 'tipologias', 'segmento')[$segment] ?? [];
         $count = count($typologies) + (self::filled($event->{FestivityFields::OTHER_TYPOLOGY}) ? 1 : 0);
+        // As tipologias já gravadas com o mesmo segmento ficam; só as novas passam pela árvore atual.
+        $outside = array_diff($typologies, $ofSegment);
+        $outside = $outside && $event->id ? array_diff($outside, self::storedTypologies($event, (string) $segment)) : $outside;
 
         $invalid = [];
 
-        if ($count > FestivityClassificationField::MAX_TYPOLOGIES || array_diff($typologies, $ofSegment)) {
+        if ($count > FestivityClassificationField::MAX_TYPOLOGIES || $outside) {
             $invalid[FestivityFields::TYPOLOGIES] = [i::__('Escolha até duas tipologias do segmento')];
         }
 
@@ -217,6 +221,22 @@ class FestivityForm
             'responsible' => !self::filled($event->owner?->getMetadata('nomeCompleto')),
             default => !self::filled($event->$key),
         };
+    }
+
+    /** @return string[] as tipologias gravadas no evento, quando o segmento gravado é o dado */
+    private static function storedTypologies(Event $event, string $segment): array
+    {
+        $stored = App::i()->conn->fetchAllKeyValue(
+            'SELECT key, value FROM event_meta WHERE object_id = :id AND key IN (:keys)',
+            ['id' => $event->id, 'keys' => [FestivityFields::SEGMENT, FestivityFields::TYPOLOGIES]],
+            ['keys' => ArrayParameterType::STRING]
+        );
+
+        if (($stored[FestivityFields::SEGMENT] ?? null) !== $segment) {
+            return [];
+        }
+
+        return array_filter((array) json_decode((string) ($stored[FestivityFields::TYPOLOGIES] ?? ''), true), 'is_string');
     }
 
     private static function filled(mixed $value): bool
