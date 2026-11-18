@@ -95,6 +95,11 @@ class FestivityFields
 
     const WITH_CNPJ = ['Pessoa Jurídica com fins lucrativos', 'Pessoa Jurídica sem fins lucrativos', 'Órgão Público'];
 
+    // O contato público do festejo, que a página mostra.
+    const PUBLIC_EMAIL = 'mdcFestejoEmail';
+
+    const PUBLIC_PHONE = 'mdcFestejoTelefone';
+
     const CONSENT = 'mdcFestejoAceite';
 
     // A data da primeira publicação, de onde o certificado conta (FestivitySeal).
@@ -167,6 +172,8 @@ class FestivityFields
             self::INSTITUTION => ['label' => i::__('Nome da instituição ou órgão'), 'type' => 'string'],
             self::CNPJ => ['label' => i::__('CNPJ'), 'type' => 'cnpj', 'private' => true, 'validations' => ['v::cnpj()' => i::__('O CNPJ é inválido')]],
             self::INSTITUTION_IS_POINT => ['label' => i::__('A instituição é Ponto de Cultura')] + $yesNo,
+            self::PUBLIC_EMAIL => ['label' => i::__('E-mail público do festejo'), 'type' => 'string', 'validations' => ['v::email()' => i::__('O e-mail informado é inválido')]],
+            self::PUBLIC_PHONE => ['label' => i::__('Telefone público do festejo'), 'type' => 'string', 'validations' => ['v::brPhone()' => i::__('O telefone informado é inválido')]],
             self::CONSENT => ['label' => i::__('Aceite da publicação'), 'type' => 'string', 'private' => true],
             self::FIRST_PUBLISHED => ['label' => i::__('No Calendário desde'), 'type' => 'string'],
         ];

@@ -9,7 +9,7 @@ use MapasCulturais\Entities\Event;
 
 /**
  * A página pública do festejo, sobre a página de evento do core: o que o cadastro do programa guarda no festejo, só o
- * que é público. Da pessoa responsável, só o e-mail e o telefone que ela autorizou.
+ * que é público. Do contato, o e-mail e o telefone do próprio festejo.
  */
 class FestivityProfile
 {
@@ -51,9 +51,8 @@ class FestivityProfile
             'producer' => (string) $event->{FestivityFields::PRODUCER},
             'institution' => (string) $event->{FestivityFields::INSTITUTION},
             'institutionIsPoint' => $event->{FestivityFields::INSTITUTION_IS_POINT} === 'Sim',
-            // Os campos públicos do perfil: só existem com a autorização (mdc-festivity-person).
-            'email' => (string) $event->owner?->emailPublico,
-            'phone' => (string) $event->owner?->telefonePublico,
+            'email' => (string) $event->{FestivityFields::PUBLIC_EMAIL},
+            'phone' => (string) $event->{FestivityFields::PUBLIC_PHONE},
             'law' => $law,
             'lawUrl' => $law ? $event->getFile(FestivityFields::LAW_FILE)?->url : null,
             'funding' => $this->funding($event),

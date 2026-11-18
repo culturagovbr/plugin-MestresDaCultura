@@ -33,6 +33,8 @@ class FestivityPublication
         FestivityFields::PRODUCER => ['select'],
         FestivityFields::HAS_ACCESSIBILITY => ['select'],
         FestivityFields::HAS_SHELTER => ['select'],
+        FestivityFields::PUBLIC_EMAIL => ['email'],
+        FestivityFields::PUBLIC_PHONE => ['brPhone'],
         'mdcFestejoRouanet' => ['select'],
         'mdcFestejoRouanetAnos' => [FestivityYearsField::SLUG],
         'mdcFestejoPnab' => ['select'],

@@ -575,6 +575,387 @@
             "conditional": true,
             "conditionalField": "FIELD(rd)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(rf)": {
+            "step": "STEP(9p)",
+            "description": "Estes dados são do seu perfil: valem na hora para todos os seus cadastros e não aparecem na página do festejo.",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Pessoa responsável",
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 10,
+            "config": {},
+            "conditional": false
+          },
+          "FIELD(rg)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Nome Completo",
+            "required": true,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 11,
+            "config": {
+              "entityField": "nomeCompleto"
+            },
+            "conditional": false
+          },
+          "FIELD(rh)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Data de Nascimento",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 12,
+            "config": {
+              "entityField": "dataDeNascimento"
+            },
+            "conditional": false
+          },
+          "FIELD(ri)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "E-mail (privado)",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 13,
+            "config": {
+              "entityField": "emailPrivado"
+            },
+            "conditional": false
+          },
+          "FIELD(rj)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Telefone (privado)",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 14,
+            "config": {
+              "entityField": "telefone1"
+            },
+            "conditional": false
+          },
+          "FIELD(rk)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Aceito que o festejo tenha um e-mail público",
+            "required": false,
+            "fieldType": "checkbox",
+            "displayOrder": 15,
+            "config": {},
+            "conditional": false
+          },
+          "FIELD(rl)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "E-mail público do festejo",
+            "required": true,
+            "fieldType": "email",
+            "displayOrder": 16,
+            "config": {
+              "mdcEventKey": "mdcFestejoEmail"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rk)",
+            "conditionalValue": "1"
+          },
+          "FIELD(rm)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Aceito que o festejo tenha um telefone público",
+            "required": false,
+            "fieldType": "checkbox",
+            "displayOrder": 17,
+            "config": {},
+            "conditional": false
+          },
+          "FIELD(rn)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Telefone público do festejo",
+            "required": true,
+            "fieldType": "brPhone",
+            "displayOrder": 18,
+            "config": {
+              "mdcEventKey": "mdcFestejoTelefone"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rm)",
+            "conditionalValue": "1"
+          },
+          "FIELD(ro)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Feminina:Mulher cisgênera",
+              "Masculina:Homem cisgênero",
+              "Mulher transgênera",
+              "Homem transgênero",
+              "Não binárie:Pessoa não binária",
+              "Travesti",
+              "Prefiro não declarar:Não desejo informar",
+              "Outro"
+            ],
+            "title": "Gênero e identidade de gênero",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 1,
+            "config": {
+              "entityField": "genero",
+              "viewMode": "radio"
+            },
+            "conditional": false
+          },
+          "FIELD(rp)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Gênero e identidade de gênero",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 2,
+            "config": {},
+            "conditional": true,
+            "conditionalField": "FIELD(ro)",
+            "conditionalValue": "Outro"
+          },
+          "FIELD(rq)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Lésbica",
+              "Gay",
+              "Bissexual",
+              "Assexual",
+              "Panssexual",
+              "Heterossexual",
+              "Prefiro não declarar:Não desejo informar",
+              "Outra:Outro"
+            ],
+            "title": "Orientação sexual",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 3,
+            "config": {
+              "entityField": "orientacaoSexual",
+              "viewMode": "radio"
+            },
+            "conditional": false
+          },
+          "FIELD(rr)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Orientação sexual",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 4,
+            "config": {},
+            "conditional": true,
+            "conditionalField": "FIELD(rq)",
+            "conditionalValue": "Outra"
+          },
+          "FIELD(rs)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Branca:Pessoa branca",
+              "Preta:Pessoa preta",
+              "Parda:Pessoa parda",
+              "Amarela:Pessoa amarela",
+              "Indígena:Pessoa indígena"
+            ],
+            "title": "Raça/Cor",
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 5,
+            "config": {
+              "entityField": "raca",
+              "viewMode": "select"
+            },
+            "conditional": false
+          },
+          "FIELD(rt)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "Você é uma pessoa com deficiência?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 6,
+            "config": {
+              "viewMode": "radio"
+            },
+            "conditional": false
+          },
+          "FIELD(ru)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Física-motora:Física",
+              "Auditiva",
+              "Visual",
+              "Intelectual",
+              "Múltipla",
+              "Transtorno do Espectro Autista:TEA"
+            ],
+            "title": "Indique o tipo de deficiência:",
+            "required": true,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 7,
+            "config": {
+              "entityField": "pessoaDeficiente"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rt)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(rv)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "Trata-se de pessoa pertencente a povos ou comunidades tradicionais?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 8,
+            "config": {
+              "viewMode": "radio"
+            },
+            "conditional": false
+          },
+          "FIELD(rw)": {
+            "step": "STEP(9q)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Andirobeiros",
+              "Apanhadores de flores sempre vivas",
+              "Benzedeiros",
+              "Caatingueiros",
+              "Caboclos",
+              "Caiçaras",
+              "Castanheiras",
+              "Catadores de mangaba",
+              "Cipozeiros",
+              "Comunidades de fundos e fechos de pasto",
+              "Extrativistas",
+              "Extrativistas costeiros e marinhos",
+              "Faxinalenses",
+              "Geraizeiros",
+              "Ilhéus",
+              "Isqueiros",
+              "Morroquianos",
+              "Pantaneiros",
+              "Pescadores artesanais",
+              "Piaçaveiros",
+              "Povo Pomerano",
+              "Povos ciganos",
+              "Povos e comunidades de terreiro/povos e comunidades de matriz africana",
+              "Povos indígenas",
+              "Quebradeiras de coco babaçu",
+              "Quilombolas",
+              "Raizeiros",
+              "Retireiros do Araguaia",
+              "Ribeirinhos",
+              "Seringueiros",
+              "Vazanteiros",
+              "Veredeiros"
+            ],
+            "title": "Indique qual povo ou comunidade tradicional pertence:",
+            "required": true,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 9,
+            "config": {
+              "entityField": "comunidadesTradicional"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rv)",
+            "conditionalValue": "Sim"
           }
         },
         "attachments": []
