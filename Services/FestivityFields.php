@@ -245,16 +245,25 @@ class FestivityFields
         }
     }
 
-    // O aceite guarda a data e a hora em que foi dado, pelo relógio do servidor: qualquer valor diferente do gravado
-    // vira a hora de agora.
+    // Guarda a data do envio da inscrição ligada; outro valor diferente do gravado vira a hora do servidor.
     static function stampConsent(Event $event): void
     {
         $consent = trim((string) $event->{self::CONSENT});
+        $conn = App::i()->conn;
         $stored = $event->id
-            ? App::i()->conn->fetchOne('SELECT value FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::CONSENT])
+            ? $conn->fetchOne('SELECT value FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::CONSENT])
             : false;
 
-        if ($consent !== '' && $consent !== $stored) {
+        if ($consent === '' || $consent === $stored) {
+            return;
+        }
+
+        $registration = FestivityPublication::registrationOf($event);
+        $sent = $registration
+            ? $conn->fetchOne("SELECT to_char(sent_timestamp, 'YYYY-MM-DD HH24:MI:SS') FROM registration WHERE id = :id", ['id' => $registration])
+            : false;
+
+        if ($consent !== $sent) {
             $event->{self::CONSENT} = date('Y-m-d H:i:s');
         }
     }

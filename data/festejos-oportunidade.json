@@ -1371,6 +1371,38 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(sy)": {
+            "step": "STEP(9r)",
+            "title": "Termo de Responsabilidade (LGPD)",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 15,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sz)": {
+            "step": "STEP(9r)",
+            "title": "Declaro que as informações deste cadastro são verdadeiras e de minha responsabilidade e autorizo que, depois de aprovado pela moderação, o festejo entre no Calendário de Festejos Populares do Brasil, nos termos da Lei Geral de Proteção de Dados (LGPD).",
+            "description": "Entram no Calendário os dados públicos deste cadastro e as fotos e os vídeos, para divulgação. Seus dados pessoais não ficam públicos, a não ser o e-mail e o telefone que você autorizou.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "checkbox",
+            "displayOrder": 16,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoAceite"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           }
         },
         "attachments": {

@@ -411,7 +411,10 @@ class FestivityPublication
                 $fields += $copier::clearedEventFields();
             }
 
-            if ($key && $visible) {
+            if ($key === FestivityFields::CONSENT && $visible) {
+                $checked = filter_var($registration->{$field->fieldName}, FILTER_VALIDATE_BOOLEAN);
+                $fields[$key] = $checked ? (string) $registration->sentTimestamp?->format('Y-m-d H:i:s') : '';
+            } elseif ($key && $visible) {
                 $fields[$key] = trim((string) $registration->{$field->fieldName});
             } elseif ($key) {
                 $fields[$key] ??= '';
