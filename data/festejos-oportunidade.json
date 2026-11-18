@@ -587,7 +587,7 @@
             "title": "Pessoa responsável",
             "required": false,
             "fieldType": "section",
-            "displayOrder": 10,
+            "displayOrder": 13,
             "config": {},
             "conditional": false
           },
@@ -602,7 +602,7 @@
             "title": "Nome Completo",
             "required": true,
             "fieldType": "agent-owner-field",
-            "displayOrder": 11,
+            "displayOrder": 14,
             "config": {
               "entityField": "nomeCompleto"
             },
@@ -619,7 +619,7 @@
             "title": "Data de Nascimento",
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 12,
+            "displayOrder": 15,
             "config": {
               "entityField": "dataDeNascimento"
             },
@@ -636,7 +636,7 @@
             "title": "E-mail (privado)",
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 13,
+            "displayOrder": 16,
             "config": {
               "entityField": "emailPrivado"
             },
@@ -653,7 +653,7 @@
             "title": "Telefone (privado)",
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 14,
+            "displayOrder": 17,
             "config": {
               "entityField": "telefone1"
             },
@@ -670,7 +670,7 @@
             "title": "Aceito que o festejo tenha um e-mail público",
             "required": false,
             "fieldType": "checkbox",
-            "displayOrder": 15,
+            "displayOrder": 18,
             "config": {},
             "conditional": false
           },
@@ -685,7 +685,7 @@
             "title": "E-mail público do festejo",
             "required": true,
             "fieldType": "email",
-            "displayOrder": 16,
+            "displayOrder": 19,
             "config": {
               "mdcEventKey": "mdcFestejoEmail"
             },
@@ -704,7 +704,7 @@
             "title": "Aceito que o festejo tenha um telefone público",
             "required": false,
             "fieldType": "checkbox",
-            "displayOrder": 17,
+            "displayOrder": 20,
             "config": {},
             "conditional": false
           },
@@ -719,7 +719,7 @@
             "title": "Telefone público do festejo",
             "required": true,
             "fieldType": "brPhone",
-            "displayOrder": 18,
+            "displayOrder": 21,
             "config": {
               "mdcEventKey": "mdcFestejoTelefone"
             },
@@ -956,6 +956,251 @@
             "conditional": true,
             "conditionalField": "FIELD(rv)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(rx)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Pessoa Física",
+              "Pessoa Jurídica com fins lucrativos",
+              "Pessoa Jurídica sem fins lucrativos",
+              "Grupo/Coletivo Cultural",
+              "Comunidade (Festeiro)",
+              "Órgão Público"
+            ],
+            "title": "Tipo de realizador do festejo",
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 1,
+            "config": {
+              "mdcEventKey": "mdcFestejoRealizador"
+            },
+            "conditional": false
+          },
+          "FIELD(ry)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Nome da pessoa jurídica",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 2,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicao"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
+          },
+          "FIELD(rz)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "CNPJ",
+            "required": true,
+            "fieldType": "cnpj",
+            "displayOrder": 3,
+            "config": {
+              "mdcEventKey": "mdcFestejoCnpj"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
+          },
+          "FIELD(sa)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "A instituição é Ponto de Cultura?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 4,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
+          },
+          "FIELD(sb)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Nome da pessoa jurídica",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 5,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicao"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
+          },
+          "FIELD(sc)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "CNPJ",
+            "required": true,
+            "fieldType": "cnpj",
+            "displayOrder": 6,
+            "config": {
+              "mdcEventKey": "mdcFestejoCnpj"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
+          },
+          "FIELD(sd)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "A instituição é Ponto de Cultura?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 7,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
+          },
+          "FIELD(se)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Nome do grupo ou coletivo",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 8,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicao"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Grupo/Coletivo Cultural"
+          },
+          "FIELD(sf)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "A instituição é Ponto de Cultura?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 9,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Grupo/Coletivo Cultural"
+          },
+          "FIELD(sg)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "Nome do órgão público",
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 10,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicao"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Órgão Público"
+          },
+          "FIELD(sh)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [],
+            "title": "CNPJ",
+            "required": true,
+            "fieldType": "cnpj",
+            "displayOrder": 11,
+            "config": {
+              "mdcEventKey": "mdcFestejoCnpj"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Órgão Público"
+          },
+          "FIELD(si)": {
+            "step": "STEP(9p)",
+            "description": "",
+            "maxSize": null,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "title": "A instituição é Ponto de Cultura?",
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 12,
+            "config": {
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
+            },
+            "conditional": true,
+            "conditionalField": "FIELD(rx)",
+            "conditionalValue": "Órgão Público"
           }
         },
         "attachments": []

@@ -31,6 +31,8 @@ class FestivityPublication
         FestivityFields::CULTURE_POINT => ['select'],
         FestivityFields::CULTURE_POINT_NAME => ['text'],
         FestivityFields::PRODUCER => ['select'],
+        FestivityFields::INSTITUTION => ['text'],
+        FestivityFields::INSTITUTION_IS_POINT => ['select'],
         FestivityFields::HAS_ACCESSIBILITY => ['select'],
         FestivityFields::HAS_SHELTER => ['select'],
         FestivityFields::PUBLIC_EMAIL => ['email'],
