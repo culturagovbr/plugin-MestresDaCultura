@@ -12,5 +12,6 @@ final class OwnFields
         FestivityAccessibilityField::class,
         FestivityShelterField::class,
         FestivityYearsField::class,
+        FestivityPeriodField::class,
     ];
 }

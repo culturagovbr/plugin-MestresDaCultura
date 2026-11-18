@@ -65,6 +65,7 @@ class FestivityPublication
         FestivityEconomyField::SLUG => FestivityEconomyField::class,
         FestivityAccessibilityField::SLUG => FestivityAccessibilityField::class,
         FestivityShelterField::SLUG => FestivityShelterField::class,
+        FestivityPeriodField::SLUG => FestivityPeriodField::class,
     ];
 
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.

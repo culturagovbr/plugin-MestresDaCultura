@@ -63,7 +63,7 @@ final class RegistrationForm
     private static function renderFieldComponents(Plugin $plugin): void
     {
         App::i()->hook('template(<<*>>.<<*>>.entity-field-label):after', function () {
-            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist mdc-festivity-years');
+            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist mdc-festivity-years mdc-festivity-period');
 
             $slug = Services\ActingField::SLUG;
             $festivity = Services\FestivityField::SLUG;
@@ -72,6 +72,7 @@ final class RegistrationForm
             $accessibility = Services\FestivityAccessibilityField::SLUG;
             $shelter = Services\FestivityShelterField::SLUG;
             $years = Services\FestivityYearsField::SLUG;
+            $period = Services\FestivityPeriodField::SLUG;
 
             // O festejo do Calendário também: componente próprio dentro do campo do core.
             echo <<<HTML
@@ -89,6 +90,8 @@ final class RegistrationForm
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-checklist>
                 <mdc-festivity-years v-if="is('{$years}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-years>
+                <mdc-festivity-period v-if="is('{$period}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
+                    :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-period>
             HTML;
         });
     }

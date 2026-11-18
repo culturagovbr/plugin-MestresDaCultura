@@ -87,7 +87,7 @@
             "metadata": []
           },
           "STEP(9n)": {
-            "name": "Localização",
+            "name": "Localização e agenda",
             "displayOrder": 1,
             "metadata": []
           },
@@ -248,7 +248,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 1,
+            "displayOrder": 2,
             "fieldOptions": [
               "Urbano",
               "Rural",
@@ -1403,6 +1403,21 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(ta)": {
+            "step": "STEP(9n)",
+            "title": "Quando o festejo costuma acontecer",
+            "description": "A periodicidade e o mês, ou os meses, de sempre.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "mdc-festejo-periodo",
+            "displayOrder": 1,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           }
         },
         "attachments": {
@@ -1522,7 +1537,8 @@
           ":FIELD(qu)": "true",
           ":FIELD(qv)": "true",
           ":FIELD(qw)": "true",
-          "%FILE(sj)": "true"
+          "%FILE(sj)": "true",
+          ":FIELD(ta)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
