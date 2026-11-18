@@ -170,6 +170,24 @@ class FestivityTreeTest extends TestCase
         $this->assertSame(['Festas de Santos/Devocional'], (array) $event->{FestivityFields::TYPOLOGIES});
     }
 
+    // Renomeada a tipologia gravada, o festejo segue válido; a tipologia nova que não é do segmento continua recusada.
+    function testARenamedTypologyKeepsTheApprovedFestivityValid()
+    {
+        $event = $this->draft();
+        $this->complete($event);
+        $this->publishThroughApproval($event);
+        $typology = (array) $event->{FestivityFields::TYPOLOGIES};
+        $this->app->conn->executeStatement('UPDATE mdc_tree_node SET name = ? WHERE tree = ? AND name = ?', ['Festas de Santos e Devoções', Node::TREE_FESTIVITY_CLASSIFICATION, $typology[0]]);
+        $this->app->em->clear();
+        $event = $this->app->repo('Event')->find($event->id);
+
+        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, FestivityForm::invalid($event), 'A gravada fica');
+        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, $event->validationErrors, 'Nem a gravação do evento a recusa');
+
+        $event->{FestivityFields::TYPOLOGIES} = [...$typology, 'Carnaval de outro segmento'];
+        $this->assertArrayHasKey(FestivityFields::TYPOLOGIES, FestivityForm::invalid($event), 'A nova é conferida');
+    }
+
     /** @return array<string, mixed> a configuração da busca pública de festejos */
     private function festivitiesSearchConfig(): array
     {
