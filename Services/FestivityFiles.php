@@ -3,8 +3,12 @@
 namespace MDC\Services;
 
 use MapasCulturais\App;
+use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\EventFile;
 use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
+use MapasCulturais\Utils;
 
 /**
  * Os anexos da inscrição de festejo que vão ao evento na aprovação. Só vai o anexo marcado na oportunidade, e só para
@@ -18,10 +22,154 @@ final class FestivityFiles
     // Os grupos do evento que recebem anexo da inscrição, com o nome base do arquivo copiado.
     const GROUPS = [FestivityFields::LAW_FILE => 'lei-do-festejo'];
 
+    // No evento, a origem de cada arquivo copiado: id do arquivo do evento => {rfc: anexo, file: id do arquivo}.
+    const COPIES = 'mdcFestejoArquivos';
+
+    // A extensão do arquivo copiado, pelo tipo.
+    const EXTENSIONS = ['application/pdf' => 'pdf', 'image/jpeg' => 'jpg', 'image/png' => 'png'];
+
     /** @return array<string, array> o metadado privado da oportunidade */
     static function opportunityMetadata(): array
     {
         return [self::MARK => ['label' => i::__('Anexos que vão ao evento do festejo'), 'type' => 'json', 'private' => true]];
+    }
+
+    /** @return array<string, array> o metadado privado do evento */
+    static function eventMetadata(): array
+    {
+        return [self::COPIES => ['label' => i::__('Origem dos arquivos do festejo'), 'type' => 'json', 'private' => true]];
+    }
+
+    /**
+     * Põe no evento publicado os anexos marcados da versão aprovada: mantém a cópia da mesma origem, troca a de origem
+     * nova, tira a do anexo sem arquivo e deixa as cópias públicas.
+     *
+     * @param array<string, array{id: int, name: string}> $files os anexos da versão, por grupo do anexo
+     */
+    function publish(Registration $registration, Event $event, array $files): void
+    {
+        $marked = self::marked($registration->opportunity);
+        $copies = $this->copiesOf($event);
+        $unmarked = array_filter($copies, fn ($copy) => !isset($marked[$copy['rfc']]));
+        $this->remove($event, array_keys($unmarked));
+        $copies = array_diff_key($copies, $unmarked);
+
+        foreach ($marked as $attachment => $group) {
+            $source = (int) ($files[$attachment]['id'] ?? 0);
+            $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $attachment);
+
+            if (!$current && !$source || $source && array_values(array_column($current, 'file')) === [$source]) {
+                continue;
+            }
+
+            $copies = array_diff_key($copies, $current);
+            $this->clearGroup($event, $group);
+
+            if ($source) {
+                $copy = $this->copyFrom($registration, $event, $attachment, $group, $source);
+                $copies[$copy->id] = ['rfc' => $attachment, 'file' => $source];
+            }
+        }
+
+        $this->store($event, $copies);
+        $this->setPrivacy($event, array_keys($copies), private: false);
+    }
+
+    // As cópias do evento fora do ar ficam privadas.
+    function hide(Event $event): void
+    {
+        $this->setPrivacy($event, array_keys($this->copiesOf($event)), private: true);
+    }
+
+    /** @return array<int, array{rfc: string, file: int}> a origem das cópias que existem no evento */
+    private function copiesOf(Event $event): array
+    {
+        $conn = App::i()->conn;
+        $stored = (array) json_decode((string) $conn->fetchOne(
+            'SELECT value FROM event_meta WHERE object_id = :id AND key = :key',
+            ['id' => $event->id, 'key' => self::COPIES]
+        ), true);
+        $existing = array_map('intval', $conn->fetchFirstColumn(
+            'SELECT id FROM file WHERE object_type = :type AND object_id = :id',
+            ['type' => Event::class, 'id' => $event->id]
+        ));
+
+        return array_intersect_key($stored, array_flip($existing));
+    }
+
+    // Copia o arquivo do anexo da inscrição para o grupo do evento, por um temporário, com o nome base do grupo.
+    private function copyFrom(Registration $registration, Event $event, string $attachment, string $group, int $source): EventFile
+    {
+        $original = App::i()->repo('RegistrationFile')->find($source);
+
+        if ($original?->owner?->id !== $registration->id || $original->group !== $attachment) {
+            throw new \RuntimeException(sprintf('o arquivo %d não é do anexo %s da inscrição', $source, $attachment));
+        }
+
+        $temporary = tempnam(sys_get_temp_dir(), 'mdc-festejo-');
+
+        try {
+            if ($temporary === false || !copy($original->path, $temporary)) {
+                throw new \RuntimeException(sprintf('o arquivo %d não foi lido', $source));
+            }
+
+            $type = Utils::getMimeType($temporary);
+            $extension = self::EXTENSIONS[$type] ?? throw new \RuntimeException(sprintf('o arquivo %d tem tipo recusado: %s', $source, $type));
+            $name = self::GROUPS[$group] . ".{$extension}";
+            $file = new EventFile(['name' => $name, 'type' => $type, 'tmp_name' => $temporary, 'error' => UPLOAD_ERR_OK, 'size' => filesize($temporary)]);
+
+            if (App::i()->getRegisteredFileGroup('event', $group)?->getError($file) !== '') {
+                throw new \RuntimeException(sprintf('o arquivo %d tem tipo recusado no grupo %s: %s', $source, $group, $type));
+            }
+
+            $file->owner = $event;
+            $file->group = $group;
+            $file->save(true);
+
+            return $file;
+        } finally {
+            if ($temporary !== false && file_exists($temporary)) {
+                unlink($temporary);
+            }
+        }
+    }
+
+    // Apaga os arquivos do grupo no evento.
+    private function clearGroup(Event $event, string $group): void
+    {
+        foreach (App::i()->repo('EventFile')->findBy(['owner' => $event, 'group' => $group]) as $file) {
+            $file->delete(true);
+        }
+    }
+
+    /** @param int[] $ids */
+    private function remove(Event $event, array $ids): void
+    {
+        foreach ($ids ? App::i()->repo('EventFile')->findBy(['owner' => $event, 'id' => $ids]) : [] as $file) {
+            $file->delete(true);
+        }
+    }
+
+    /** @param array<int, array{rfc: string, file: int}> $copies */
+    private function store(Event $event, array $copies): void
+    {
+        App::i()->conn->executeStatement(
+            "INSERT INTO event_meta (id, object_id, key, value) VALUES (nextval('event_meta_id_seq'), :id, :key, :value)
+             ON CONFLICT (object_id, key) DO UPDATE SET value = EXCLUDED.value",
+            ['id' => $event->id, 'key' => self::COPIES, 'value' => json_encode((object) $copies)]
+        );
+    }
+
+    /** @param int[] $ids */
+    private function setPrivacy(Event $event, array $ids, bool $private): void
+    {
+        if (!$ids) {
+            return;
+        }
+
+        foreach (App::i()->repo('EventFile')->findBy(['owner' => $event, 'id' => $ids]) as $file) {
+            $private ? $file->makePrivate() : $file->makePublic();
+        }
     }
 
     /** @return array<string, string> a marca gravada na oportunidade, já conferida */
@@ -37,16 +185,18 @@ final class FestivityFiles
 
     /**
      * @param array<mixed, mixed> $mark
-     * @return array<string, string> a marca sem os anexos de fora da oportunidade e os grupos de fora da lista
+     * @return array<string, string> a marca só com anexos da oportunidade e grupos da lista, um anexo por grupo
      */
     static function valid(Opportunity $opportunity, array $mark): array
     {
         $attachments = array_map(fn ($file) => $file->fileGroupName, $opportunity->registrationFileConfigurations);
 
-        return array_filter(
+        $valid = array_filter(
             $mark,
             fn ($group, $attachment) => in_array($attachment, $attachments, true) && is_string($group) && isset(self::GROUPS[$group]),
             ARRAY_FILTER_USE_BOTH
         );
+
+        return array_unique($valid);
     }
 }

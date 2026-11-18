@@ -53,7 +53,8 @@ class Plugin extends \MapasCulturais\Plugin
         }
 
         // O festejo é um Evento do core (ver Services\FestivityFields).
-        foreach (Services\FestivityFields::definitions() + Services\FestivityPublication::eventMetadata() as $key => $definition) {
+        $eventMetadata = Services\FestivityFields::definitions() + Services\FestivityPublication::eventMetadata() + Services\FestivityFiles::eventMetadata();
+        foreach ($eventMetadata as $key => $definition) {
             $this->registerEventMetadata($key, $definition);
         }
 

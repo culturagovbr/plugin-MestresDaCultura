@@ -262,6 +262,8 @@ class FestivityPublication
             return null;
         }
 
+        (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? []));
+
         if ($isNew) {
             $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
@@ -313,6 +315,10 @@ class FestivityPublication
         if ($event?->status === Event::STATUS_ENABLED) {
             $event->status = Event::STATUS_DRAFT;
             $event->save(true);
+        }
+
+        if ($event) {
+            (new FestivityFiles)->hide($event);
         }
     }
 
