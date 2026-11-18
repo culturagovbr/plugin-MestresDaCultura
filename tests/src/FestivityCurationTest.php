@@ -6,6 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 use MDC\Entities\Node;
 use MDC\Services\FestivityClassificationField;
+use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\TreeDuplicates;
 use Psr\Http\Message\ServerRequestInterface;
@@ -215,7 +216,7 @@ class FestivityCurationTest extends TestCase
         $typology = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
 
         [$status] = $this->post('curationOtherAssociate', ['key' => 'x', 'node' => $typology->id]);
-        $this->assertSame(404, $status, 'A fila da atuação não associa item do festejo');
+        $this->assertSame(400, $status, 'A fila da atuação não associa item do festejo');
 
         $this->app->conn->executeStatement("INSERT INTO mdc_tree_legit_repeat (tree, name_key) VALUES (?, 'carnaval'), (?, 'carnaval')", [Node::TREE_ACTING, Node::TREE_FESTIVITY_CLASSIFICATION]);
         [, $created] = $this->post('curationAdd', ['parent' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais')->id, 'name' => 'Carnavais']);
@@ -230,5 +231,90 @@ class FestivityCurationTest extends TestCase
         $this->post('curationMove', ['id' => $created['id'], 'parent' => null]);
         [, $history] = $this->get('curationHistory', ['id' => $created['id']]);
         $this->assertContains('moveu de "Desfiles" para "Classificação do festejo (segmento)"', array_merge(...array_column($history, 'changes')), 'A raiz da árvore do item');
+    }
+
+    function testTheOtherTypologyOfTheFestivityEntersItsQueue()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $tree = Node::TREE_FESTIVITY_CLASSIFICATION;
+        $segment = $this->nodeOf($tree, 'Celebrações e Rituais');
+        $carnaval = $this->nodeOf($tree, 'Carnaval');
+        $opportunity = $this->opportunityBuilder
+            ->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('etapa')
+                ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        [$registration] = $this->registrationDirector->createDraftRegistrations($opportunity, 1);
+        $registration->opportunity->registerRegistrationMetadata();
+        $registration->registerFieldsMetadata();
+        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('classificacao') => ['nodes' => [$segment->id, $carnaval->id], 'others' => [['parent' => $segment->id, 'text' => 'Cavalhada']]]]);
+        $registration->save(true);
+
+        [$status, $queue] = $this->get('curationOthers', ['tree' => $tree]);
+        $this->assertSame(200, $status);
+        $this->assertSame(['Cavalhada'], array_column($queue, 'text'), 'Na fila da classificação');
+        $this->assertNotContains('Cavalhada', array_column($this->get('curationOthers')[1], 'text'), 'Não na da atuação');
+
+        [$status, $created] = $this->post('curationOtherCreate', ['tree' => $tree, 'parent' => $segment->id, 'key' => 'Cavalhada', 'name' => 'Cavalhada', 'place' => $segment->id]);
+        $this->assertSame(200, $status);
+        $this->assertSame($tree, $this->app->repo(Node::class)->find($created['id'])->tree, 'O item novo entra na árvore do festejo');
+        $this->assertSame([], $this->get('curationOthers', ['tree' => $tree])[1], 'Tratado, sai dos pendentes');
+        $this->assertContains('Cavalhada', array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'], 'Vale no formulário');
+    }
+
+    function testTheGeneralOtherOfTheEconomyDoesNotMixWithTheActingOne()
+    {
+        $this->asCurator();
+        $this->app->conn->executeStatement("INSERT INTO mdc_tree_other_review (tree, parent_id, text_key, decision) VALUES ('atuacao', NULL, 'benzedura', 'archived')");
+
+        [$status] = $this->post('curationOtherArchive', ['tree' => Node::TREE_FESTIVITY_ECONOMY, 'key' => 'Benzedura', 'note' => 'fora do escopo']);
+        $this->assertSame(200, $status, 'A decisão da atuação não vale na economia');
+        $this->assertSame(['atuacao', 'festejos-economia'], $this->app->conn->fetchFirstColumn("SELECT tree FROM mdc_tree_other_review WHERE text_key = 'benzedura' ORDER BY tree"));
+
+        [$status, $message] = $this->post('curationOtherAssociate', ['tree' => Node::TREE_FESTIVITY_ECONOMY, 'key' => 'Luthier', 'node' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id]);
+        $this->assertSame([400, ['error' => true, 'data' => '"Carnaval" é de outra árvore.']], [$status, $message]);
+        $this->assertSame(404, $this->get('curationOthers', ['tree' => 'outra'])[0]);
+    }
+
+    function testTheOtherActivityOfTheEconomyEntersItsQueueAsGeneral()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $tree = Node::TREE_FESTIVITY_ECONOMY;
+        $segment = $this->nodeOf($tree, 'Áreas Técnicas');
+        $activity = $this->nodeOf($tree, 'Cenotécnico');
+        $opportunity = $this->opportunityBuilder
+            ->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('etapa')
+                ->createField('economia', FestivityEconomyField::SLUG, title: 'Economia criativa')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        [$registration] = $this->registrationDirector->createDraftRegistrations($opportunity, 1);
+        $registration->opportunity->registerRegistrationMetadata();
+        $registration->registerFieldsMetadata();
+        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('economia') => ['nodes' => [$segment->id, $activity->id], 'others' => [['parent' => null, 'text' => 'Luthier']]]]);
+        $registration->save(true);
+
+        [, $queue] = $this->get('curationOthers', ['tree' => $tree]);
+        $this->assertSame([['Luthier', null, 0, 1]], array_map(fn ($entry) => [$entry['text'], $entry['parent'], $entry['sent'], $entry['drafts']], $queue));
+
+        [$status, $message] = $this->post('curationOtherCreate', ['tree' => $tree, 'key' => 'Luthier', 'name' => 'Luthier', 'place' => $this->nodeOf(Node::TREE_ACTING, 'Celebrações e Rituais')->id]);
+        $this->assertSame([400, ['error' => true, 'data' => '"Celebrações e Rituais" é de outra árvore.']], [$status, $message], 'Lugar de outra árvore');
+
+        [$status] = $this->post('curationOtherCreate', ['tree' => $tree, 'key' => 'Luthier', 'name' => 'Luthier', 'place' => $segment->id]);
+        $this->assertSame(200, $status);
+        $this->assertContains('Luthier', array_column(FestivityFields::economy(), 'ocupacoes', 'segmento')['Áreas Técnicas'], 'Vale no formulário');
     }
 }

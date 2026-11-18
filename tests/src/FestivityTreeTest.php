@@ -87,7 +87,7 @@ class FestivityTreeTest extends TestCase
 
         $this->app->reset();
         $this->app->run($this->requestFactory->POST('mdc', 'curationOtherCreate', payload: ['key' => 'x', 'name' => 'Cortejo', 'place' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais')->id]), false);
-        $this->assertSame(404, $this->app->response->getStatusCode(), 'A fila do "Não encontrou?" da atuação não acha item do festejo');
+        $this->assertSame(400, $this->app->response->getStatusCode(), 'A fila do "Não encontrou?" da atuação recusa item do festejo');
     }
 
     function testTheActingTreeDoesNotSeeTheFestivityTrees()
