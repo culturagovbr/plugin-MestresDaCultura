@@ -63,7 +63,7 @@ class FestivityFields
     const WITH_MASTERS = 'mdcFestejoComMestres';
 
     // As mestras e os mestres da Rede ligados ao festejo, como "|12|34|"; só quem tem o selo do programa
-    // (FestivityForm::invalid).
+    // (FestivityMastersField na inscrição, FestivityForm::invalid no evento).
     const MASTERS = 'mdcFestejoMestres';
 
     const CULTURE_POINT = 'mdcFestejoPonto';

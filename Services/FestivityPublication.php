@@ -35,6 +35,7 @@ class FestivityPublication
         FestivityFields::INSTITUTION_IS_POINT => ['select'],
         FestivityFields::HAS_ACCESSIBILITY => ['select'],
         FestivityFields::HAS_SHELTER => ['select'],
+        FestivityFields::WITH_MASTERS => ['select'],
         FestivityFields::PUBLIC_EMAIL => ['email'],
         FestivityFields::PUBLIC_PHONE => ['brPhone'],
         'mdcFestejoRouanet' => ['select'],
@@ -66,6 +67,7 @@ class FestivityPublication
         FestivityAccessibilityField::SLUG => FestivityAccessibilityField::class,
         FestivityShelterField::SLUG => FestivityShelterField::class,
         FestivityPeriodField::SLUG => FestivityPeriodField::class,
+        FestivityMastersField::SLUG => FestivityMastersField::class,
     ];
 
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
