@@ -1,0 +1,234 @@
+<?php
+
+namespace Tests\MDC;
+
+use MapasCulturais\App;
+use MapasCulturais\Entities\Registration;
+use MDC\Entities\Node;
+use MDC\Services\FestivityClassificationField;
+use MDC\Services\FestivityFields;
+use MDC\Services\TreeDuplicates;
+use Psr\Http\Message\ServerRequestInterface;
+use Tests\Abstract\TestCase;
+use Tests\Builders\PhasePeriods\Open;
+use Tests\Traits\OpportunityBuilder;
+use Tests\Traits\RegistrationDirector;
+use Tests\Traits\RequestFactory;
+use Tests\Traits\UserDirector;
+
+/**
+ * A curadoria das árvores do festejo (classificação e economia criativa) pelas mesmas rotas e ações da de atuação.
+ */
+class FestivityCurationTest extends TestCase
+{
+    use OpportunityBuilder;
+    use RegistrationDirector;
+    use RequestFactory;
+    use UserDirector;
+
+    /** @return array{0: int, 1: mixed} status e corpo (JSON decodificado) */
+    private function call(ServerRequestInterface $request): array
+    {
+        $this->app->reset();
+        $this->app->run($request, false);
+        $body = (string) $this->app->response->getBody();
+
+        return [$this->app->response->getStatusCode(), json_decode($body, true) ?? $body];
+    }
+
+    private function get(string $action, array $query = []): array
+    {
+        return $this->call($this->requestFactory->GET('mdc', $action, query_params: $query, ajax: true));
+    }
+
+    private function post(string $action, array $payload = []): array
+    {
+        return $this->call($this->requestFactory->POST('mdc', $action, payload: $payload));
+    }
+
+    private function asCurator(): void
+    {
+        $this->login($this->userDirector->createUser('admin'));
+    }
+
+    private function nodeOf(string $tree, string $name): Node
+    {
+        return $this->app->repo(Node::class)->findOneBy(['tree' => $tree, 'name' => $name]);
+    }
+
+    /** @return array<string,mixed>|null o item da árvore da curadoria pelo id, onde estiver */
+    private function curationNode(array $tree, int $id): ?array
+    {
+        foreach ($tree as $node) {
+            if ($node['id'] === $id) {
+                return $node;
+            }
+
+            if ($found = $this->curationNode($node['children'], $id)) {
+                return $found;
+            }
+        }
+
+        return null;
+    }
+
+    function testTheCuratorChangesTheClassificationTreeThroughTheRoutes()
+    {
+        $this->asCurator();
+        $tree = Node::TREE_FESTIVITY_CLASSIFICATION;
+        $segment = $this->nodeOf($tree, 'Celebrações e Rituais');
+        $carnaval = $this->nodeOf($tree, 'Carnaval');
+
+        [$status, $created] = $this->post('curationAdd', ['parent' => $segment->id, 'name' => 'Festa de Reis']);
+        $this->assertSame(200, $status);
+        [$status, $root] = $this->post('curationAdd', ['tree' => $tree, 'name' => 'Cortejos']);
+        $this->assertSame(200, $status);
+        $this->assertSame($tree, $this->app->repo(Node::class)->find($root['id'])->tree, 'O segmento novo fica na árvore pedida');
+
+        $this->assertSame([200, true], $this->post('curationRename', ['id' => $carnaval->id, 'name' => 'Carnaval de rua']));
+        $this->assertSame([200, true], $this->post('curationReorder', ['id' => $created['id'], 'offset' => -1]));
+        $this->assertSame([200, true], $this->post('curationMove', ['id' => $created['id'], 'parent' => $root['id']]));
+        $this->assertSame([200, true], $this->post('curationDisable', ['id' => $created['id']]));
+        $this->assertSame([200, true], $this->post('curationEnable', ['id' => $created['id']]));
+
+        [$status, $read] = $this->get('curationTree', ['tree' => $tree]);
+        $this->assertSame(200, $status);
+        $this->assertSame(['Festa de Reis'], array_column($this->curationNode($read, $root['id'])['children'], 'name'), 'Movida para o segmento novo');
+        $this->assertNotContains('Áreas Técnicas', array_column($read, 'name'), 'Só a árvore pedida');
+        $this->assertContains('Carnaval de rua', array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'], 'O nome novo chega ao formulário');
+
+        [$status, $history] = $this->get('curationHistory', ['id' => $created['id']]);
+        $this->assertSame(200, $status);
+        $this->assertContains('moveu de "Celebrações e Rituais" para "Cortejos"', array_merge(...array_column($history, 'changes')));
+    }
+
+    function testTheFestivityTreesHaveTwoLevels()
+    {
+        $this->asCurator();
+        $classification = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+        $economy = $this->nodeOf(Node::TREE_FESTIVITY_ECONOMY, 'Áreas Técnicas');
+
+        $this->assertSame([400, ['error' => true, 'data' => 'Tipologia é o último nível da árvore: não há itens abaixo dela.']], $this->post('curationAdd', ['parent' => $classification->id, 'name' => 'Frevo']));
+        [$status, $message] = $this->post('curationMove', ['id' => $economy->id, 'parent' => $this->nodeOf(Node::TREE_FESTIVITY_ECONOMY, 'Artesanato')->id]);
+        $this->assertSame([400, ['error' => true, 'data' => 'O ramo não cabe nesse lugar: a árvore tem no máximo 2 níveis.']], [$status, $message]);
+    }
+
+    function testTheTreeComesFromTheClosedListAndAnItemStaysInItsTree()
+    {
+        $this->asCurator();
+
+        $this->assertSame(404, $this->get('curationTree', ['tree' => 'outra'])[0]);
+        $this->assertSame(404, $this->post('curationAdd', ['tree' => 'outra', 'name' => 'X'])[0]);
+
+        [$status, $message] = $this->post('curationAdd', ['tree' => Node::TREE_ACTING, 'parent' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais')->id, 'name' => 'X']);
+        $this->assertSame([400, ['error' => true, 'data' => '"Celebrações e Rituais" é de outra árvore.']], [$status, $message]);
+
+        [$status] = $this->post('curationMove', ['id' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id, 'parent' => $this->nodeOf(Node::TREE_ACTING, 'Celebrações e Rituais')->id]);
+        $this->assertSame(400, $status, 'Não muda de árvore');
+
+        [$status, $message] = $this->post('curationEquivalence', ['id' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id, 'to' => $this->nodeOf(Node::TREE_ACTING, 'Celebrações e Rituais')->id]);
+        $this->assertSame([400, ['error' => true, 'data' => '"Celebrações e Rituais" é de outra árvore.']], [$status, $message]);
+    }
+
+    function testOnlyCuratorsReachTheFestivityTrees()
+    {
+        $this->assertNotSame(200, $this->get('curationTree', ['tree' => Node::TREE_FESTIVITY_ECONOMY])[0], 'Visitante');
+
+        $this->login($this->userDirector->createUser());
+        $carnaval = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+
+        $this->assertSame(403, $this->get('curationTree', ['tree' => Node::TREE_FESTIVITY_ECONOMY])[0]);
+        $this->assertSame(403, $this->post('curationRename', ['id' => $carnaval->id, 'name' => 'Carnavais'])[0]);
+        $this->assertSame('Carnaval', $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->name);
+    }
+
+    function testTheUsageIsCountedByTheFieldOfTheTree()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $tree = Node::TREE_FESTIVITY_CLASSIFICATION;
+        $segment = $this->nodeOf($tree, 'Celebrações e Rituais');
+        $carnaval = $this->nodeOf($tree, 'Carnaval');
+        $opportunity = $this->opportunityBuilder
+            ->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('etapa')
+                ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        [$sent, $draft] = $this->registrationDirector->createDraftRegistrations($opportunity, 2);
+
+        foreach ([$sent, $draft] as $registration) {
+            $registration->opportunity->registerRegistrationMetadata();
+            $registration->registerFieldsMetadata();
+            App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('classificacao') => ['nodes' => [$segment->id, $carnaval->id], 'others' => []]]);
+            $registration->save(true);
+        }
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_SENT, $sent->id]);
+
+        [, $read] = $this->get('curationTree', ['tree' => $tree]);
+        $this->assertSame([1, 1], [$this->curationNode($read, $carnaval->id)['sent'], $this->curationNode($read, $carnaval->id)['drafts']]);
+
+        [, $acting] = $this->get('curationTree');
+        $this->assertSame([0, 0], [$this->curationNode($acting, $this->nodeOf(Node::TREE_ACTING, 'Celebrações e Rituais')->id)['sent'], $this->curationNode($acting, $this->nodeOf(Node::TREE_ACTING, 'Celebrações e Rituais')->id)['drafts']], 'O segmento de mesmo nome na atuação não conta o festejo');
+    }
+
+    function testDuplicatesAndLegitimateRepetitionsStayInTheirTree()
+    {
+        $this->asCurator();
+        $tree = Node::TREE_FESTIVITY_ECONOMY;
+        [, $created] = $this->post('curationAdd', ['parent' => $this->nodeOf($tree, 'Artesanato')->id, 'name' => 'Cenotécnico']);
+
+        $duplicates = (new TreeDuplicates)->forTree($tree)['duplicates'];
+        $this->assertArrayHasKey($created['id'], $duplicates, 'Cenotécnico também está em Áreas Técnicas');
+
+        $this->assertSame([200, true], $this->post('curationLegitimate', ['id' => $created['id']]));
+        $this->assertArrayNotHasKey($created['id'], (new TreeDuplicates)->forTree($tree)['duplicates']);
+        $this->assertNotContains('cenotecnico', (new TreeDuplicates)->legitimateKeys(), 'A marca não vale na atuação');
+    }
+
+    function testExportsEachTreeAsItsLoadFile()
+    {
+        $this->asCurator();
+        $data = dirname((new \ReflectionClass(Node::class))->getFileName(), 2) . '/data/';
+
+        foreach ([Node::TREE_FESTIVITY_CLASSIFICATION => 'festejos-classificacao.json', Node::TREE_FESTIVITY_ECONOMY => 'festejos-economia.json'] as $tree => $file) {
+            $this->get('curationExport', ['tree' => $tree]);
+
+            $this->assertSame(200, $this->app->response->getStatusCode());
+            $this->assertSame("attachment; filename=\"{$file}\"", $this->app->response->getHeaderLine('Content-Disposition'));
+            $this->assertSame(file_get_contents($data . $file), (string) $this->app->response->getBody(), "{$file} igual ao da carga");
+        }
+
+        $this->post('curationDisable', ['id' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id]);
+        [, $exported] = $this->get('curationExport', ['tree' => Node::TREE_FESTIVITY_CLASSIFICATION]);
+        $this->assertNotContains('Carnaval', $exported['itens'][0]['tipologias'], 'Só os ativos');
+    }
+
+    function testTheQueueAndTheMarksStayInTheirTree()
+    {
+        $this->asCurator();
+        $typology = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+
+        [$status] = $this->post('curationOtherAssociate', ['key' => 'x', 'node' => $typology->id]);
+        $this->assertSame(404, $status, 'A fila da atuação não associa item do festejo');
+
+        $this->app->conn->executeStatement("INSERT INTO mdc_tree_legit_repeat (tree, name_key) VALUES (?, 'carnaval'), (?, 'carnaval')", [Node::TREE_ACTING, Node::TREE_FESTIVITY_CLASSIFICATION]);
+        [, $created] = $this->post('curationAdd', ['parent' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais')->id, 'name' => 'Carnavais']);
+        $this->post('curationAdd', ['tree' => Node::TREE_FESTIVITY_CLASSIFICATION, 'name' => 'Cortejos']);
+        $this->assertSame([200, true], $this->post('curationLegitimateUndo', ['id' => $typology->id]));
+        $this->assertContains('carnaval', (new TreeDuplicates)->legitimateKeys(), 'Desfazer no festejo não mexe na atuação');
+
+        $this->assertSame([200, true], $this->post('curationEquivalence', ['id' => $created['id'], 'to' => $typology->id]), 'Equivalência na mesma árvore');
+
+        [, $root] = $this->post('curationAdd', ['tree' => Node::TREE_FESTIVITY_CLASSIFICATION, 'name' => 'Desfiles']);
+        $this->post('curationMove', ['id' => $created['id'], 'parent' => $root['id']]);
+        $this->post('curationMove', ['id' => $created['id'], 'parent' => null]);
+        [, $history] = $this->get('curationHistory', ['id' => $created['id']]);
+        $this->assertContains('moveu de "Desfiles" para "Classificação do festejo (segmento)"', array_merge(...array_column($history, 'changes')), 'A raiz da árvore do item');
+    }
+}

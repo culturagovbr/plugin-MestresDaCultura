@@ -86,9 +86,8 @@ class FestivityTreeTest extends TestCase
         $this->assertSame([Node::TREE_ACTING, count($this->app->repo(Node::class)->findTree())], [$technical->tree, $technical->displayOrder], 'Na raiz da atuação, no fim dela');
 
         $this->app->reset();
-        $this->app->run($this->requestFactory->POST('mdc', 'curationRename', payload: ['id' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id, 'name' => 'Carnavais']), false);
-        $this->assertSame(404, $this->app->response->getStatusCode(), 'A rota da atuação não acha item do festejo');
-        $this->assertNotNull($this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval'));
+        $this->app->run($this->requestFactory->POST('mdc', 'curationOtherCreate', payload: ['key' => 'x', 'name' => 'Cortejo', 'place' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais')->id]), false);
+        $this->assertSame(404, $this->app->response->getStatusCode(), 'A fila do "Não encontrou?" da atuação não acha item do festejo');
     }
 
     function testTheActingTreeDoesNotSeeTheFestivityTrees()
