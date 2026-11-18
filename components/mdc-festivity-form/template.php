@@ -18,7 +18,6 @@ $this->import('
     mc-link
     mc-stepper
     mdc-festivity-agenda
-    mdc-festivity-masters
     mdc-festivity-person
 ');
 ?>
@@ -56,9 +55,6 @@ $this->import('
                 </template>
 
                 <template v-else-if="step === 2">
-                    <entity-field :entity="entity" prop="mdcFestejoComMestres" :label="text('com mestres')"></entity-field>
-                    <mdc-festivity-masters v-if="entity.mdcFestejoComMestres === 'Sim'" :entity="entity"></mdc-festivity-masters>
-
                     <entity-field :entity="entity" prop="mdcFestejoPonto" :label="text('ponto')"></entity-field>
                     <entity-field v-if="entity.mdcFestejoPonto === 'Sim'" :entity="entity" prop="mdcFestejoPontoNome" :label="text('ponto nome')" :required="true"></entity-field>
                 </template>

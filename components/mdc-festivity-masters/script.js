@@ -1,45 +1,59 @@
 app.component('mdc-festivity-masters', {
     template: $TEMPLATES['mdc-festivity-masters'],
+    emits: ['change'],
 
     props: {
         entity: {
             type: Entity,
             required: true,
         },
+        prop: {
+            type: String,
+            required: true,
+        },
+        disabled: {
+            type: Boolean,
+            default: false,
+        },
+        // O rótulo do `entity-field`, que nomeia o grupo.
+        fieldLabel: {
+            type: String,
+            default: '',
+        },
     },
 
     setup() {
         const text = Utils.getTexts('mdc-festivity-masters');
-        return { text };
+        return { text, config: $MAPAS.config.mdcFestivityMasters };
     },
 
     data() {
         return {
             query: '',
             results: [],
+            // Os escolhidos; quem perdeu o selo vem com `unsealed`, e o agente que não abre, com `gone`.
             selected: [],
-            // Vínculos gravados que a busca não traz (quem perdeu o selo): seguem gravados, sem aparecer.
-            hidden: [],
             searched: false,
             timer: null,
             loading: false,
             failed: false,
             announcement: '',
-            // a busca em andamento: a resposta de uma anterior, ou depois de escolher, é descartada
+            // Número da busca em andamento; a resposta de uma anterior, ou depois de escolher, é descartada.
             searchId: 0,
             searchFailed: false,
         };
     },
 
     computed: {
-        errors() {
-            return this.entity.__validationErrors?.mdcFestejoMestres || [];
+        // O id da busca, único por campo.
+        inputId() {
+            return `${this.prop}-busca`;
         },
     },
 
-    // Lê os vínculos gravados antes de deixar adicionar ou remover.
+    // Lê os escolhidos gravados; adicionar e remover vêm depois disso.
     async created() {
-        const ids = (this.entity.mdcFestejoMestres || '').split('|').filter(Boolean).map(Number);
+        const ids = this.storedIds();
 
         if (!ids.length) {
             return;
@@ -48,9 +62,20 @@ app.component('mdc-festivity-masters', {
         this.loading = true;
 
         try {
-            this.selected = await this.find({ id: `IN(${ids.join(',')})` });
-            const found = this.selected.map((master) => master.id);
-            this.hidden = ids.filter((id) => !found.includes(id));
+            const sealed = (await this.find({ id: `IN(${ids.join(',')})` })).map((master) => master.id);
+            const agents = await new API('agent').find({ '@select': 'id,name,mdcNomeArtistico,mdcCidade', id: `IN(${ids.join(',')})` });
+
+            this.selected = ids.map((id) => {
+                const agent = agents.find((master) => master.id === id);
+
+                if (!agent) {
+                    return { id, gone: true };
+                }
+
+                agent.unsealed = !sealed.includes(id);
+
+                return agent;
+            });
         } catch {
             this.failed = true;
         } finally {
@@ -59,18 +84,39 @@ app.component('mdc-festivity-masters', {
     },
 
     methods: {
+        // A resposta gravada: lista de ids, ou o texto JSON dela.
+        storedIds() {
+            let value = this.entity[this.prop];
+
+            if (typeof value === 'string') {
+                try {
+                    value = JSON.parse(value);
+                } catch {
+                    value = [];
+                }
+            }
+
+            return (Array.isArray(value) ? value : []).map(Number).filter((id) => id > 0);
+        },
+
         // Só quem tem o selo do programa; a busca por nome procura também o nome artístico.
         find(query) {
             return new API('agent').find({
                 '@select': 'id,name,mdcNomeArtistico,mdcCidade',
-                '@seals': String($MAPAS.config.mdcFestivity.sealId ?? 0),
+                '@seals': String(this.config.sealId),
                 ...query,
             });
         },
 
         labelOf(master) {
+            if (master.gone) {
+                return this.text('removido da rede');
+            }
+
             const name = master.mdcNomeArtistico || master.name;
-            return master.mdcCidade ? `${name} · ${master.mdcCidade}` : name;
+            const label = master.mdcCidade ? `${name} · ${master.mdcCidade}` : name;
+
+            return master.unsealed ? this.text('sem selo').replace('%s', label) : label;
         },
 
         search() {
@@ -101,20 +147,25 @@ app.component('mdc-festivity-masters', {
             }, 300);
         },
 
-        save() {
+        // Os escolhidos, na ordem; sem ninguém, nulo.
+        emit() {
             if (this.loading || this.failed) {
                 return;
             }
 
-            const ids = [...this.selected.map((master) => master.id), ...this.hidden];
-            this.entity.mdcFestejoMestres = ids.length ? `|${ids.join('|')}|` : '';
+            const ids = this.selected.map((master) => master.id);
+            this.$emit('change', ids.length ? ids : null);
         },
 
         // O foco volta à busca, e o leitor de tela anuncia quem entrou.
         add(master) {
+            if (this.disabled) {
+                return;
+            }
+
             this.searchId++;
             this.selected.push(master);
-            this.save();
+            this.emit();
             this.query = '';
             this.results = [];
             this.searched = false;
@@ -124,10 +175,14 @@ app.component('mdc-festivity-masters', {
 
         // O foco vai para o remover vizinho (o seguinte, ou o anterior no fim da lista), ou para a busca na última.
         remove(id) {
+            if (this.disabled) {
+                return;
+            }
+
             const index = this.selected.findIndex((master) => master.id === id);
             const removed = this.selected[index];
             this.selected = this.selected.filter((master) => master.id !== id);
-            this.save();
+            this.emit();
             this.announcement = this.text('removido').replace('%s', this.labelOf(removed));
 
             const next = this.selected[Math.min(index, this.selected.length - 1)];

@@ -1,11 +1,20 @@
 # Componente `<mdc-festivity-masters>`
 
-Vínculo do festejo com as mestras e os mestres da Rede, na etapa 3 do cadastro (item 17 da planilha V2).
+As mestras e os mestres da Rede no festejo, dentro do `entity-field` do campo `mdc-festejo-mestres` da inscrição, que
+aparece no "Sim" da pergunta das mestras (`mdcFestejoComMestres`).
 
-- A busca é a da API de agentes, só com quem tem o selo do programa (`$MAPAS.config.mdcFestivity.sealId`), e por nome também acha o nome artístico, como a busca de Mestras e Mestres.
-- Os escolhidos ficam em `mdcFestejoMestres`, como `|12|34|`; o servidor recusa quem não tem o selo (`MDC\Services\FestivityForm::invalid`).
-- O vínculo é só do festejo: a relação de agentes do core pediria o aceite de cada mestre, que a planilha não prevê.
+- A busca é a da API de agentes, só com quem tem o selo do programa (`$MAPAS.config.mdcFestivityMasters.sealId`), e por
+  nome também acha o nome artístico, como a busca de Mestras e Mestres.
+- Emite a lista de ids. Quem perdeu o selo aparece marcado "(sem o selo)", e o agente que não abre, como "Agente
+  removido", os dois com o botão de remover. O servidor recusa quem entra sem o selo (`MDC\Services\FestivityMastersField`).
 
 ## Propriedades
 
-- *Entity **entity*** - o festejo.
+- *Entity **entity*** - a inscrição.
+- *String **prop*** - o campo das mestras.
+- *Boolean **disabled*** - só leitura.
+- *String **fieldLabel*** - o rótulo do grupo.
+
+## Eventos
+
+- **change** - a lista de ids, ou `null` sem ninguém.
