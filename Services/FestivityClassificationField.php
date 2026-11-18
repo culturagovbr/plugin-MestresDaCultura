@@ -53,8 +53,8 @@ class FestivityClassificationField
     }
 
     /**
-     * O erro da classificação gravada na inscrição; sem erro, null. No rascunho, recusa item desativado; depois do
-     * envio, só o desativado que não estava no espelho gravado.
+     * O erro da classificação gravada na inscrição; sem erro, null. No rascunho, recusa item desativado ou que mudou
+     * de segmento; depois do envio, só o desativado que não estava no espelho gravado.
      */
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
@@ -67,10 +67,13 @@ class FestivityClassificationField
         }
 
         $removed = self::mirror()->removedSinceStored($registration, $fieldName, $value);
+        $moved = $removed ? [] : self::mirror()->movedFromTree($registration, $value);
 
-        return $removed
-            ? sprintf(i::__('Saíram da lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $removed))
-            : null;
+        return match (true) {
+            (bool) $removed => sprintf(i::__('Saíram da lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $removed)),
+            (bool) $moved => sprintf(i::__('Mudaram de segmento na lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $moved)),
+            default => null,
+        };
     }
 
     /**

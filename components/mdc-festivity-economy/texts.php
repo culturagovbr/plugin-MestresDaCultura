@@ -7,6 +7,7 @@ return [
     'carregando' => i::__('Carregando a lista de economia criativa...'),
     'falha' => i::__('Não foi possível carregar a lista de economia criativa. Recarregue a página para tentar de novo.'),
     'removidos' => i::__('Saíram da lista e foram desmarcadas: %s. Confira a seleção.'),
+    'movidos' => i::__('Mudaram de segmento na lista: %s. Confira a seleção.'),
     'selecionados' => i::__('Selecionadas:'),
     'nenhum' => i::__('Nenhuma atividade marcada ainda.'),
     'atividade etiqueta' => i::__('%s: %s'),

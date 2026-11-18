@@ -7,6 +7,7 @@ return [
     'carregando' => i::__('Carregando a lista de classificação...'),
     'falha' => i::__('Não foi possível carregar a lista de classificação. Recarregue a página para tentar de novo.'),
     'removidos' => i::__('Saíram da lista e foram desmarcados: %s. Confira a seleção.'),
+    'movidos' => i::__('Mudaram de segmento na lista e foram desmarcados: %s. Confira a seleção.'),
     'selecionados' => i::__('Selecionados:'),
     'nenhum' => i::__('Nenhum segmento marcado ainda.'),
     'fechado' => i::__('%s tipologias. Marque o segmento para escolher.'),

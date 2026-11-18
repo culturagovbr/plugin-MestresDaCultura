@@ -92,6 +92,24 @@ final class TreeMirror
     }
 
     /**
+     * Nomes dos itens ativos do rascunho que estão com outro pai na árvore atual; depois do envio, nenhum.
+     * @return string[]
+     */
+    function movedFromTree(Registration $registration, array $value): array
+    {
+        if ($registration->status !== Registration::STATUS_DRAFT) {
+            return [];
+        }
+
+        $current = $this->currentNodes(array_filter(array_column($value['nodes'] ?? [], 'id'), 'is_int'));
+
+        return array_values(array_map(fn ($node) => $node['name'], array_filter(
+            $value['nodes'] ?? [],
+            fn ($node) => ($current[$node['id']]['enabled'] ?? false) && $current[$node['id']]['parent'] !== ($node['parent'] ?? null)
+        )));
+    }
+
+    /**
      * Nomes do que saiu da árvore atual: no rascunho, em todo o espelho; depois do envio, só no que não estava gravado.
      * @return string[]
      */

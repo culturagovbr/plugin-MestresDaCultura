@@ -59,6 +59,7 @@ app.component('mdc-festivity-economy', {
 
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
             removed: [],
+            moved: [],
 
             // os segmentos abertos, para o aria-expanded do título
             opened: new Set(),
@@ -110,8 +111,13 @@ app.component('mdc-festivity-economy', {
             this.tree = tree;
             this.opened = new Set(tree.filter(segment => this.countIn(segment) > 0).map(segment => segment.id));
 
-            if (!this.sent && this.dropRemovedFromTree()) {
-                this.emit();
+            if (!this.sent) {
+                const dropped = this.dropRemovedFromTree();
+                const moved = this.followMovedInTree();
+
+                if (dropped || moved) {
+                    this.emit();
+                }
             }
         },
 
@@ -123,6 +129,15 @@ app.component('mdc-festivity-economy', {
             this.activities = this.activities.filter(id => id in this.segmentOf);
 
             return gone.length > 0;
+        },
+
+        // Rascunho segue a lista atual: a atividade que mudou de segmento entra no segmento novo, com aviso.
+        followMovedInTree() {
+            const moved = this.activities.filter(id => this.stored[id] && this.stored[id].parent !== this.segmentOf[id]);
+
+            this.moved = moved.map(id => this.nameOfId[id]).filter(Boolean);
+
+            return moved.length > 0;
         },
 
         isChecked(id) {

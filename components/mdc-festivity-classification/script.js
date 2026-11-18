@@ -63,6 +63,7 @@ app.component('mdc-festivity-classification', {
 
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
             removed: [],
+            moved: [],
         };
     },
 
@@ -133,8 +134,11 @@ app.component('mdc-festivity-classification', {
 
             const current = this.segmentNode.children.map(node => node.id);
             const gone = this.typologies.filter(id => !current.includes(id));
+            // A que segue na lista em outro segmento mudou de segmento; a outra saiu.
+            const elsewhere = new Set(this.tree.flatMap(segment => segment.children.map(node => node.id)));
 
-            this.removed = gone.map(id => this.stored[id]?.name).filter(Boolean);
+            this.moved = gone.filter(id => elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
+            this.removed = gone.filter(id => !elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
             this.typologies = this.typologies.filter(id => current.includes(id));
 
             return gone.length > 0;
