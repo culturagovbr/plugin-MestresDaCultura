@@ -103,6 +103,8 @@ class FestivityEventFieldsTest extends TestCase
             FestivityFields::CNPJ => '',
             FestivityFields::CONSENT => '',
             FestivityFields::USUAL_PERIOD => '',
+            FestivityFields::WITH_MASTERS => '',
+            FestivityFields::MASTERS => '',
             ...array_fill_keys(FestivityFields::NETWORKS, ''),
             ...array_fill_keys(array_keys(FestivityFields::fundingSources()), ''),
             ...array_fill_keys(array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())), ''),

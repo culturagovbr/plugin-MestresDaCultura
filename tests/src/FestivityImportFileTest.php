@@ -10,6 +10,7 @@ use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityFiles;
+use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
@@ -203,6 +204,19 @@ class FestivityImportFileTest extends TestCase
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$period[0]->fieldName] ?? null, 'A comissão lê a resposta');
     }
 
+    function testTheMastersComeAfterTheLawSeenByTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        $question = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => FestivityPublication::markOf($field) === FestivityFields::WITH_MASTERS))[0];
+        $masters = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityMastersField::SLUG))[0];
+        $visible = (array) $opportunity->avaliableEvaluationFields;
+
+        $this->assertSame(['Impacto Cultural, Social e Econômico', 4, false, ['Sim', 'Não']], [$question->step->name, $question->displayOrder, (bool) $question->required, $question->fieldOptions], 'Depois da lei e do anexo');
+        $this->assertSame([5, true, $question->fieldName, 'Sim'], [$masters->displayOrder, (bool) $masters->required, $masters->conditionalField, $masters->conditionalValue], 'No "Sim", obrigatório');
+        $this->assertSame(['true', 'true'], [$visible[$question->fieldName] ?? null, $visible[$masters->fieldName] ?? null], 'A comissão vê os dois');
+        $this->assertSame(['mestres', 'mestres'], [$question->config[Moderation::BLOCK] ?? null, $masters->config[Moderation::BLOCK] ?? null], 'No mesmo bloco da moderação');
+    }
+
     function testTheImportKeepsOnlyMarksOfItsAttachmentsToTheAllowedGroups()
     {
         $other = $this->lawAttachment($this->importFestivity())->fileGroupName;
@@ -274,8 +288,8 @@ class FestivityImportFileTest extends TestCase
             'A economia criativa, opcional, abre a etapa 3'
         );
         $blocks = [
-            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 6],
-            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 8],
+            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 8],
+            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 10],
         ];
         foreach ($blocks as $block => [$key, $type, $order]) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
@@ -293,7 +307,7 @@ class FestivityImportFileTest extends TestCase
             FestivityFields::CULTURE_POINT_NAME, FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
             ...array_keys(FestivityFields::fundingSources()), ...array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())),
             FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE, FestivityFields::PRODUCER, FestivityFields::INSTITUTION,
-            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ, ...FestivityFields::NETWORKS, FestivityFields::CONSENT,
+            FestivityFields::INSTITUTION_IS_POINT, FestivityFields::CNPJ, ...FestivityFields::NETWORKS, FestivityFields::CONSENT, FestivityFields::WITH_MASTERS,
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $this->assertCount(1, $byKey[FestivityFields::PRODUCER]);
         [$producer] = $byKey[FestivityFields::PRODUCER];
@@ -335,7 +349,7 @@ class FestivityImportFileTest extends TestCase
             $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
             $this->assertSame(['checkbox', '1', true], [$consent->fieldType, $contact->conditionalValue, $contact->required], "{$key} só com o aceite");
         }
-        $order = 10;
+        $order = 12;
         foreach (array_keys(FestivityFields::fundingSources()) as $key) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $years = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields["{$key}Anos"], strlen('field_')));
@@ -350,7 +364,7 @@ class FestivityImportFileTest extends TestCase
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
         $moderated = [
             'name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME,
-            FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER,
+            FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER, FestivityFields::WITH_MASTERS,
         ];
         $this->assertEqualsCanonicalizing(
             ['agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated), $this->lawAttachment($opportunity)->fileGroupName],
