@@ -283,4 +283,91 @@ class FestivityFilesTest extends TestCase
         $this->assertSame('Samba', $this->app->repo('Event')->find($event->id)->shortDescription, 'A requisição gravou');
         $this->assertSame($before, $this->meta('event_meta', $event->id, FestivityFiles::COPIES));
     }
+
+    // Aprovada com a lei, troca o anexo por um arquivo novo; devolve o id da lei do evento e o arquivo novo.
+    private function approvedWithANewFile(string $content): array
+    {
+        $this->addLaw();
+        $this->fill($this->question, 'Sim');
+        $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->approve();
+        $law = $this->lawsOfTheEvent()[0]->id;
+
+        return [$law, $this->app->repo('RegistrationFile')->find($this->upload($this->law, $content))];
+    }
+
+    function testAMissingSourceKeepsTheLawAndTheNextApprovalCopies()
+    {
+        [$law, $new] = $this->approvedWithANewFile('%PDF-1.4 nova');
+        $path = $new->path;
+        unlink($path);
+
+        $this->approveAgain();
+
+        $this->assertSame([$law], array_map(fn ($file) => $file->id, $this->lawsOfTheEvent()), 'A lei atual fica');
+        $this->assertTrue($this->log->hasErrorThatContains('não foi lido'), 'A falha vai ao log');
+        $this->assertNotSame($new->id, $this->approvedVersion()['files'][$this->law]['id'] ?? null, 'Sem gravar a versão nova');
+
+        file_put_contents($path, '%PDF-1.4 nova');
+        $this->approveAgain();
+
+        $this->assertSame('%PDF-1.4 nova', file_get_contents($this->lawsOfTheEvent()[0]->path), 'A aprovação seguinte copia');
+        $this->assertSame($new->id, $this->approvedVersion()['files'][$this->law]['id'] ?? null, 'E grava a versão');
+    }
+
+    function testARefusedTypeKeepsTheLaw()
+    {
+        [$law] = $this->approvedWithANewFile('texto sem formato de lei');
+
+        $this->approveAgain();
+
+        $this->assertSame([$law], array_map(fn ($file) => $file->id, $this->lawsOfTheEvent()));
+        $this->assertTrue($this->log->hasErrorThatContains('tipo recusado: text/plain'));
+    }
+
+    function testACopyDeletedOnTheEventComesBackOnApprovingAgain()
+    {
+        $this->addLaw();
+        $this->fill($this->question, 'Sim');
+        $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->approve();
+        $this->app->disableAccessControl();
+        $this->lawsOfTheEvent()[0]->delete(true);
+        $this->app->enableAccessControl();
+
+        $this->approveAgain();
+
+        $this->assertSame('%PDF-1.4 lei municipal', file_get_contents($this->lawsOfTheEvent()[0]->path));
+    }
+
+    function testAFailedFirstCopyLeavesNoVersionAndTheNextApprovalCompletes()
+    {
+        $this->addLaw();
+        $this->fill($this->question, 'Sim');
+        $path = $this->app->repo('RegistrationFile')->find($this->upload($this->law, '%PDF-1.4 lei municipal'))->path;
+        unlink($path);
+
+        $this->approve();
+
+        $this->assertNull($this->approvedVersion(), 'Sem a versão, a próxima aprovação tenta de novo');
+        $this->assertSame([], $this->lawsOfTheEvent(), 'O festejo fica no ar sem a lei até lá');
+
+        file_put_contents($path, '%PDF-1.4 lei municipal');
+        $this->approve();
+
+        $this->assertNotNull($this->approvedVersion());
+        $this->assertSame('%PDF-1.4 lei municipal', file_get_contents($this->lawsOfTheEvent()[0]->path));
+    }
+
+    function testALawKeptAfterAFailureIsPublicWithTheFestivityBackOnTheAir()
+    {
+        [$law] = $this->approvedWithANewFile('texto sem formato de lei');
+        $this->setStatus('setStatusToNotApproved');
+
+        $this->approveAgain();
+
+        $kept = $this->lawsOfTheEvent();
+        $this->assertSame([$law], array_map(fn ($file) => $file->id, $kept));
+        $this->assertFalse($kept[0]->private, 'Pública, com o festejo no ar');
+    }
 }
