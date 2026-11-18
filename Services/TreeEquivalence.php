@@ -31,7 +31,7 @@ class TreeEquivalence
         }
 
         if ($node->getTree() !== $reference->getTree()) {
-            throw new CurationRefused(sprintf(i::__('"%s" é de outra árvore.'), $reference->name));
+            throw CurationRefused::otherTree($reference->name);
         }
 
         if (isset($map[$node->id])) {

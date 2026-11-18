@@ -3,12 +3,12 @@
 use MapasCulturais\i;
 
 return [
-    'intro' => i::__('O que as pessoas escreveram no "Outro" da Atuação Cultural, agrupado pelo lugar onde escreveram. Criar ou associar não altera os cadastros: as respostas continuam como foram dadas.'),
+    'intro' => i::__('O que as pessoas escreveram no "Outro" da %s, agrupado pelo lugar onde escreveram. Criar ou associar não altera os cadastros: as respostas continuam como foram dadas.'),
     'carregando' => i::__('Carregando a fila...'),
     'falha' => i::__('Não foi possível carregar a fila. Recarregue a página para tentar de novo.'),
     'nada pendente' => i::__('Nenhum texto esperando decisão.'),
     'escrito em' => i::__('Escrito em %s'),
-    'geral' => i::__('"Não encontrou sua atuação na lista?" (geral)'),
+    'geral' => i::__('"%s" (geral)'),
     'contagem' => i::__('%s cadastros enviados, %s rascunhos'),
     'parecido com' => i::__('Parecido com:'),
     'item removido' => i::__('item removido'),
@@ -37,8 +37,7 @@ return [
     'nome' => i::__('Nome do item'),
     'onde entra' => i::__('Onde entra'),
     'buscar lugar' => i::__('Digite parte do nome do lugar'),
-    'vira segmento' => i::__('Atuação Cultural (vira segmento)'),
-    'raiz' => i::__('Atuação Cultural'),
+    'vira segmento' => i::__('%s (vira segmento)'),
     'criar dica' => i::__('Já vem marcado o lugar onde o texto foi escrito; dá para corrigir o nome e escolher outro lugar.'),
     'criar' => i::__('Criar'),
     'associar titulo' => i::__('É o mesmo que um item que já existe'),

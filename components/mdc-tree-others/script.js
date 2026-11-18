@@ -55,7 +55,7 @@ app.component('mdc-tree-others', {
 
         // Onde um item novo pode entrar: ativo e com nível abaixo dele; a raiz faz dele um segmento.
         places() {
-            return this.targets(({ node, path }) => node.enabled && path.length < 4);
+            return this.targets(({ node, path }) => node.enabled && path.length < this.curation.definition.levels.length);
         },
 
         // A que item um texto pode ser associado: qualquer item ativo.
@@ -93,7 +93,7 @@ app.component('mdc-tree-others', {
          */
         async fetch(name, page = 1) {
             const list = this.lists[name];
-            const query = { status: name, '@limit': MDC_OTHERS_PAGE, '@page': page };
+            const query = { tree: this.curation.definition.key, status: name, '@limit': MDC_OTHERS_PAGE, '@page': page };
 
             if (this.search.trim()) {
                 query['@keyword'] = this.search.trim();
@@ -156,7 +156,7 @@ app.component('mdc-tree-others', {
         targets(accept) {
             return Object.values(this.curation.index)
                 .filter(accept)
-                .map(({ node, path }) => ({ id: node.id, place: node.id ? path.join(' › ') : this.text('vira segmento'), key: MdcTreeText.comparable(path.join(' ')) }));
+                .map(({ node, path }) => ({ id: node.id, place: node.id ? path.join(' › ') : this.format('vira segmento', this.curation.definition.root), key: MdcTreeText.comparable(path.join(' ')) }));
         },
 
         // O escolhido e as sugestões ficam sempre no topo; abaixo, o que a busca encontrar.
@@ -171,7 +171,7 @@ app.component('mdc-tree-others', {
         },
 
         placeOf(entry) {
-            return entry.parent === null ? this.text('geral') : this.curation.index[entry.parent]?.path.join(' › ') || '';
+            return entry.parent === null ? this.format('geral', this.curation.definition.other) : this.curation.index[entry.parent]?.path.join(' › ') || '';
         },
 
         pathOf(id) {
@@ -193,7 +193,7 @@ app.component('mdc-tree-others', {
 
         async run(modal, action, data, success) {
             modal.loading(true);
-            const done = await this.curation.act(action, { parent: this.active.parent, key: this.active.key, ...data }, success);
+            const done = await this.curation.act(action, { tree: this.curation.definition.key, parent: this.active.parent, key: this.active.key, ...data }, success);
             modal.loading(false);
 
             if (done) {
@@ -203,7 +203,7 @@ app.component('mdc-tree-others', {
         },
 
         create(modal) {
-            const place = this.chosen ? this.pathOf(this.chosen) : this.text('raiz');
+            const place = this.chosen ? this.pathOf(this.chosen) : this.curation.definition.root;
 
             this.run(modal, 'curationOtherCreate', { name: this.name, place: this.chosen || null }, this.format('criado aviso', this.name.trim(), place));
         },

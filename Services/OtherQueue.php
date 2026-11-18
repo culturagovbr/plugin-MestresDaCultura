@@ -10,13 +10,16 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 
 /**
- * Fila "Não encontrou?": os textos de "Outro" das respostas da atuação, agrupados pelo lugar onde foram
- * escritos e pelo texto sem caixa, acento e espaços repetidos. A curadoria cria o item, associa a um que
- * já existe ou arquiva; as respostas continuam como foram dadas.
+ * Fila "Não encontrou?" de uma árvore: os "Outro" das respostas, agrupados por lugar e texto comparável. A curadoria
+ * cria o item, associa a um que já existe ou arquiva; as respostas continuam como foram dadas.
  */
 class OtherQueue
 {
     private const MAX_SUGGESTIONS = 3;
+
+    function __construct(private readonly string $tree = Node::TREE_ACTING)
+    {
+    }
 
     const PENDING = 'pending';
     const DECIDED = 'decided';
@@ -30,12 +33,12 @@ class OtherQueue
      */
     function page(string $status, string $keyword = '', ?string $decision = null, int $page = 1, int $limit = 20): array
     {
-        $result = self::slice($this->groupsWithDecisions(), App::i()->repo(Node::class)->findPaths(), $status, $keyword, $decision, $page, $limit);
+        $result = self::slice($this->groupsWithDecisions(), App::i()->repo(Node::class)->findPaths($this->tree), $status, $keyword, $decision, $page, $limit);
 
         if ($status === self::PENDING && $result['entries']) {
             $nodes = array_map(
                 fn (Node $node) => ['id' => $node->id, 'name' => $node->name, 'parent' => $node->parent?->id],
-                App::i()->repo(Node::class)->findBy(['status' => Node::STATUS_ENABLED, 'tree' => Node::TREE_ACTING])
+                App::i()->repo(Node::class)->findBy(['status' => Node::STATUS_ENABLED, 'tree' => $this->tree])
             );
             $result['entries'] = array_map(fn (OtherEntry $entry) => $entry->withSuggestions(self::suggest($entry->key, $entry->parent, $nodes)), $result['entries']);
         }
@@ -110,8 +113,9 @@ class OtherQueue
     /** Cria o item com o texto (que a curadoria pode corrigir) no lugar escolhido, por padrão onde foi escrito. */
     function create(?Node $parent, string $key, string $name, ?Node $place): Node
     {
+        $this->refuseOtherTree($parent, $place);
         $this->refuseDecided($parent, $key);
-        $node = (new TreeCuration())->add($place, $name);
+        $node = (new TreeCuration())->add($place, $name, $this->tree);
         $this->decide($parent, $key, 'created', $node);
 
         return $node;
@@ -119,6 +123,7 @@ class OtherQueue
 
     function associate(?Node $parent, string $key, Node $node): void
     {
+        $this->refuseOtherTree($parent, $node);
         $this->refuseDecided($parent, $key);
         Curators::require($node);
         $this->decide($parent, $key, 'associated', $node);
@@ -126,6 +131,7 @@ class OtherQueue
 
     function archive(?Node $parent, string $key, string $note = ''): void
     {
+        $this->refuseOtherTree($parent);
         $this->refuseDecided($parent, $key);
         Curators::require($parent);
         $this->decide($parent, $key, 'archived', null, trim($note) ?: null);
@@ -249,7 +255,7 @@ class OtherQueue
                JOIN registration_field_configuration f ON m.key = 'field_' || f.id AND f.field_type = :type
               CROSS JOIN LATERAL jsonb_array_elements(m.value::jsonb -> 'others') AS other
               WHERE m.value LIKE '{%' AND r.status >= :draft",
-            ['type' => ActingField::SLUG, 'draft' => Registration::STATUS_DRAFT]
+            ['type' => CurationTrees::of($this->tree)['field'], 'draft' => Registration::STATUS_DRAFT]
         );
 
         return array_map(fn (array $row) => [
@@ -265,7 +271,7 @@ class OtherQueue
     {
         $decisions = [];
 
-        foreach (App::i()->em->getConnection()->fetchAllAssociative('SELECT parent_id, text_key, decision, node_id, note, create_timestamp FROM mdc_tree_other_review') as $row) {
+        foreach (App::i()->em->getConnection()->fetchAllAssociative('SELECT parent_id, text_key, decision, node_id, note, create_timestamp FROM mdc_tree_other_review WHERE tree = ?', [$this->tree]) as $row) {
             $decisions[self::place($row['parent_id'] === null ? null : (int) $row['parent_id'], $row['text_key'])] = [
                 'type' => $row['decision'],
                 'node' => $row['node_id'] === null ? null : (int) $row['node_id'],
@@ -275,6 +281,16 @@ class OtherQueue
         }
 
         return $decisions;
+    }
+
+    // Os itens da ação são da árvore da fila.
+    private function refuseOtherTree(?Node ...$nodes): void
+    {
+        foreach (array_filter($nodes) as $node) {
+            if ($node->getTree() !== $this->tree) {
+                throw CurationRefused::otherTree($node->name);
+            }
+        }
     }
 
     private function refuseDecided(?Node $parent, string $key): void
@@ -287,6 +303,7 @@ class OtherQueue
     private function decide(?Node $parent, string $key, string $decision, ?Node $node, ?string $note = null): void
     {
         App::i()->em->getConnection()->insert('mdc_tree_other_review', [
+            'tree' => $this->tree,
             'parent_id' => $parent?->id,
             'text_key' => TreeText::comparable($key),
             'decision' => $decision,

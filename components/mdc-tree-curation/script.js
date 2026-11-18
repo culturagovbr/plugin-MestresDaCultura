@@ -108,7 +108,7 @@ app.component('mdc-tree-curation', {
         // Conta a fila para o rótulo da aba; depois de aberta, a fila atualiza a contagem.
         async countOthers() {
             try {
-                this.pendingOthers = (await this.readPage('curationOthers', { status: 'pending', '@limit': 1 })).metadata.totals.pending;
+                this.pendingOthers = (await this.readPage('curationOthers', { tree: this.definition.key, status: 'pending', '@limit': 1 })).metadata.totals.pending;
             } catch {
                 this.pendingOthers = 0;
             }

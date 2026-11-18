@@ -1,6 +1,6 @@
 # Componente `<mdc-tree-others>`
 
-Fila "Não encontrou?" da curadoria da Árvore de Atuação: os textos de "Outro" das respostas, agrupados pelo lugar onde foram escritos (`GET mdc/curationOthers`, ver `MDC\Services\OtherQueue`), com quantos cadastros enviados e rascunhos os escreveram e os itens parecidos.
+Fila "Não encontrou?" da árvore escolhida na curadoria: os textos de "Outro" das respostas do campo da árvore, agrupados pelo lugar onde foram escritos (`GET mdc/curationOthers`, ver `MDC\Services\OtherQueue`), com quantos cadastros enviados e rascunhos os escreveram e os itens parecidos.
 
 - **Criar item…** cria o item com o texto (o nome pode ser corrigido) no lugar onde foi escrito ou em outro, escolhido por busca.
 - **É o mesmo que…** associa o texto a um item que já existe; as sugestões vêm primeiro.

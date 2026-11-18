@@ -39,7 +39,8 @@ A pasta `assets/` precisa existir mesmo que fique vazia: o core acha o `script.j
 
 Página `painel/mdc-tree-curation`, só para administradores do subsite do programa. A mesma tela cura as três árvores,
 escolhidas em `tree` (`atuacao`, `festejos-classificacao`, `festejos-economia`); o que muda entre elas (textos, níveis,
-uso, arquivo da carga e se há a fila "Não encontrou?") está em `Services/CurationTrees`.
+uso, arquivo da carga e se há a fila "Não encontrou?") está em `Services/CurationTrees`. A fila e as rotas dela recebem
+a árvore em `tree`; as decisões da fila ficam por árvore.
 
 - **Regras** em serviços: `TreeCuration` (adicionar, renomear, reordenar, mover, desativar, reativar), `TreeEquivalence` (equivalências) e `OtherQueue` (fila "Não encontrou?"). Regra quebrada lança `Exceptions\CurationRefused`, com a mensagem que a tela mostra.
 - **Rotas** no controller `mdc`, com `tree` nas leituras e no adicionar na raiz: `GET curationTree`, `curationOthers` e `curationExport`; `POST curationAdd`, `curationRename`, `curationReorder`, `curationMove`, `curationDisable`, `curationEnable`, `curationEquivalence`, `curationEquivalenceUndo`, `curationOtherCreate`, `curationOtherAssociate` e `curationOtherArchive`.

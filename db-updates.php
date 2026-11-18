@@ -293,4 +293,15 @@ return [
             DROP CONSTRAINT mdc_tree_legit_repeat_pkey,
             ADD PRIMARY KEY (tree, name_key)");
     },
+
+    // A decisão da fila "Não encontrou?" vale na árvore em que foi tomada.
+    'mdc: separa por árvore as decisões da fila do Não encontrou' => function () {
+        __exec("ALTER TABLE mdc_tree_other_review ADD COLUMN IF NOT EXISTS tree VARCHAR(40) NOT NULL DEFAULT 'atuacao'");
+        __exec('CREATE UNIQUE INDEX IF NOT EXISTS UNQ_mdc_tree_other_review_tree ON mdc_tree_other_review (tree, COALESCE(parent_id, 0), text_key)');
+
+        // O índice antigo só sai com o novo no lugar.
+        if (App::i()->em->getConnection()->fetchOne("SELECT 1 FROM pg_indexes WHERE indexname = 'unq_mdc_tree_other_review_tree'")) {
+            __exec('DROP INDEX IF EXISTS UNQ_mdc_tree_other_review');
+        }
+    },
 ];

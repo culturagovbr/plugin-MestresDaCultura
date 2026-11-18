@@ -12,8 +12,8 @@ use MDC\Entities\Node;
 final class CurationTrees
 {
     /**
-     * @return array<string, array<string, mixed>> árvore => title, subtitle, name, root, question, example, levels, field,
-     *     file, queue e, nas árvores de segmento e filhos, `children` (a chave dos filhos no arquivo)
+     * @return array<string, array<string, mixed>> árvore => title, subtitle, name, root, question, example, other,
+     *     levels, field, file, queue e, nas árvores de segmento e filhos, `children` (a chave dos filhos no arquivo)
      */
     static function all(): array
     {
@@ -25,6 +25,7 @@ final class CurationTrees
                 'root' => i::__('Atuação Cultural'),
                 'question' => i::__('Atuação Cultural'),
                 'example' => i::__('coco, rabeca, benzedeira'),
+                'other' => i::__('Não encontrou sua atuação na lista?'),
                 'levels' => [i::__('Segmento'), i::__('Tipologia'), i::__('Subtipologia'), i::__('Atividade')],
                 'field' => ActingField::SLUG,
                 'file' => 'atuacao.json',
@@ -37,11 +38,12 @@ final class CurationTrees
                 'root' => i::__('Classificação do festejo'),
                 'question' => i::__('Classificação do festejo'),
                 'example' => i::__('carnaval, congada, folia de reis'),
+                'other' => i::__('Outra tipologia'),
                 'levels' => [i::__('Segmento'), i::__('Tipologia')],
                 'field' => FestivityClassificationField::SLUG,
                 'file' => 'festejos-classificacao.json',
                 'children' => 'tipologias',
-                'queue' => false,
+                'queue' => true,
             ],
             Node::TREE_FESTIVITY_ECONOMY => [
                 'title' => i::__('Curadoria da Economia Criativa do Festejo'),
@@ -50,11 +52,12 @@ final class CurationTrees
                 'root' => i::__('Economia criativa do festejo'),
                 'question' => i::__('Quais atividades da economia da cultura, criativa e solidária são envolvidas para a realização do festejo?'),
                 'example' => i::__('iluminador, costureira, cozinheira'),
+                'other' => i::__('Não encontrou a atividade na lista?'),
                 'levels' => [i::__('Segmento'), i::__('Atividade')],
                 'field' => FestivityEconomyField::SLUG,
                 'file' => 'festejos-economia.json',
                 'children' => 'ocupacoes',
-                'queue' => false,
+                'queue' => true,
             ],
         ];
     }
@@ -76,7 +79,7 @@ final class CurationTrees
     {
         $definition = self::of($tree);
 
-        return ['key' => $tree] + array_intersect_key($definition, array_flip(['name', 'root', 'question', 'example', 'levels', 'file', 'queue']));
+        return ['key' => $tree] + array_intersect_key($definition, array_flip(['name', 'root', 'question', 'example', 'other', 'levels', 'file', 'queue']));
     }
 
     static function maxLevel(string $tree): int

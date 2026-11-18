@@ -11,7 +11,7 @@ $this->import('
 ');
 ?>
 <div class="mdc-tree-others">
-    <p class="mdc-tree-others__intro">{{text('intro')}}</p>
+    <p class="mdc-tree-others__intro">{{format('intro', curation.definition.root)}}</p>
 
     <mc-loading :condition="loading">{{text('carregando')}}</mc-loading>
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
