@@ -47,6 +47,16 @@ class FestivityPublication
         'mdcFestejoOutrasFontesAnos' => [FestivityYearsField::SLUG],
         FestivityFields::CNPJ => ['cnpj'],
         FestivityFields::CONSENT => ['checkbox'],
+        'instagram' => ['text'],
+        'twitter' => ['text'],
+        'facebook' => ['text'],
+        'vimeo' => ['text'],
+        'youtube' => ['text'],
+        'linkedin' => ['text'],
+        'spotify' => ['text'],
+        'pinterest' => ['text'],
+        'tiktok' => ['text'],
+        'fediverso' => ['text'],
     ];
 
     // Os tipos de campo próprios que levam a resposta ao evento, cada um nas chaves fixas dele.

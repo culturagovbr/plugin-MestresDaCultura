@@ -23,7 +23,7 @@ final class RegistrationForm
         self::renderFieldComponents($plugin);
         self::validateOwnFields($plugin);
         self::validatePrizeIdOnSend($plugin);
-        self::validateFestivityNumbersOnSend($plugin);
+        self::validateFestivityFieldsOnSend($plugin);
         self::freezeOwnFieldsOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
@@ -123,16 +123,23 @@ final class RegistrationForm
         });
     }
 
-    // No envio, o ano da primeira realização e as edições do festejo ficam nos limites de FestivityFields.
-    private static function validateFestivityNumbersOnSend(Plugin $plugin): void
+    // No envio, o ano e as edições do festejo ficam nos limites de FestivityFields, e as redes passam pela validação do
+    // evento.
+    private static function validateFestivityFieldsOnSend(Plugin $plugin): void
     {
         App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
             /** @var Registration $this */
             foreach ($this->opportunity->registrationFieldConfigurations as $field) {
                 $key = Services\FestivityPublication::markOf($field);
-                $message = is_string($key) ? Services\FestivityFields::numberError($key, $this->{$field->fieldName}) : null;
 
-                if ($message && $this->isFieldVisisble($field)) {
+                if (!is_string($key) || !$this->isFieldVisisble($field)) {
+                    continue;
+                }
+
+                $value = $this->{$field->fieldName};
+                $message = Services\FestivityFields::numberError($key, $value) ?? Services\FestivityFields::networkError($this, $key, $value);
+
+                if ($message) {
                     $errors[$field->fieldName][] = $message;
                 }
             }

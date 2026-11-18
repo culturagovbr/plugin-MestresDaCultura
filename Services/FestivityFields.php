@@ -6,6 +6,8 @@ use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use MapasCulturais\App;
+use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 use MDC\Entities\Node;
 
@@ -102,6 +104,9 @@ class FestivityFields
 
     const CONSENT = 'mdcFestejoAceite';
 
+    // As redes sociais do evento, na ordem do formulário.
+    const NETWORKS = ['instagram', 'twitter', 'facebook', 'vimeo', 'youtube', 'linkedin', 'spotify', 'pinterest', 'tiktok', 'fediverso'];
+
     // A data da primeira publicação, de onde o certificado conta (FestivitySeal).
     const FIRST_PUBLISHED = 'mdcFestejoPublicadoEm';
 
@@ -187,6 +192,28 @@ class FestivityFields
         return $definitions;
     }
 
+    // A mensagem da rede social que o evento recusa, conferida no valor como o evento o grava; outro campo ou vazio,
+    // nenhuma.
+    static function networkError(Registration $registration, string $key, mixed $value): ?string
+    {
+        $definition = App::i()->getRegisteredMetadataByMetakey($key, Event::class);
+        $value = is_scalar($value) ? trim((string) $value) : '';
+
+        if (!$definition || !in_array($key, self::NETWORKS, true) || $value === '') {
+            return null;
+        }
+
+        $stored = is_callable($definition->serialize) ? ($definition->serialize)($value) : $value;
+
+        if ($stored === null || $stored === '') {
+            return reset($definition->_validations) ?: null;
+        }
+
+        $errors = $definition->validate($registration, $stored);
+
+        return is_array($errors) ? $errors[0] : null;
+    }
+
     // A mensagem do ano fora de 1500 até o atual ou das edições abaixo de 1; outro campo ou vazio, nenhuma.
     static function numberError(string $key, mixed $value): ?string
     {
@@ -205,7 +232,7 @@ class FestivityFields
     }
 
     // Marcar "Intérprete de libras" ou "Audiodescrição" marca o campo do core; desmarcar volta a não informado.
-    static function syncCore(\MapasCulturais\Entities\Event $event): void
+    static function syncCore(Event $event): void
     {
         $checked = (array) $event->{self::ACCESSIBILITY};
 
@@ -220,7 +247,7 @@ class FestivityFields
 
     // O aceite guarda a data e a hora em que foi dado, pelo relógio do servidor: qualquer valor diferente do gravado
     // vira a hora de agora.
-    static function stampConsent(\MapasCulturais\Entities\Event $event): void
+    static function stampConsent(Event $event): void
     {
         $consent = trim((string) $event->{self::CONSENT});
         $stored = $event->id
@@ -234,13 +261,13 @@ class FestivityFields
 
     // A primeira publicação pela inscrição aprovada guarda a data, uma vez só, pelo relógio do servidor; um valor vindo
     // de fora volta ao gravado.
-    static function markFirstPublished(\MapasCulturais\Entities\Event $event): void
+    static function markFirstPublished(Event $event): void
     {
         $stored = $event->id
             ? (App::i()->conn->fetchOne('SELECT value FROM event_meta WHERE object_id = :id AND key = :key', ['id' => $event->id, 'key' => self::FIRST_PUBLISHED]) ?: null)
             : null;
         // A inscrição aprovada só se confere enquanto não há data.
-        $date = $stored ?? (($event->status === \MapasCulturais\Entities\Event::STATUS_ENABLED && FestivityPublication::isApproved($event)) ? date('Y-m-d H:i:s') : null);
+        $date = $stored ?? (($event->status === Event::STATUS_ENABLED && FestivityPublication::isApproved($event)) ? date('Y-m-d H:i:s') : null);
 
         if ($event->{self::FIRST_PUBLISHED} != $date) {
             $event->{self::FIRST_PUBLISHED} = $date;
@@ -275,17 +302,17 @@ class FestivityFields
         return $dependencies;
     }
 
-    /** @return array<string, callable(\MapasCulturais\Entities\Event): bool> campo => se ele vale no festejo */
+    /** @return array<string, callable(Event): bool> campo => se ele vale no festejo */
     static function conditions(): array
     {
         return array_map(
-            fn (array $dependency) => fn (\MapasCulturais\Entities\Event $event) => in_array($event->{$dependency[0]}, $dependency[1], true),
+            fn (array $dependency) => fn (Event $event) => in_array($event->{$dependency[0]}, $dependency[1], true),
             self::dependencies()
         );
     }
 
     // Apaga o campo cuja resposta deixou de valer. Roda antes de syncCore.
-    static function clearUnanswered(\MapasCulturais\Entities\Event $event): void
+    static function clearUnanswered(Event $event): void
     {
         foreach (self::conditions() as $key => $applies) {
             $value = $event->$key;
@@ -297,7 +324,7 @@ class FestivityFields
     }
 
     /** @return list<int> os ids das mestras e dos mestres ligados ao festejo */
-    static function masters(\MapasCulturais\Entities\Event $event): array
+    static function masters(Event $event): array
     {
         return array_values(array_filter(array_map('intval', explode('|', (string) $event->{self::MASTERS}))));
     }
