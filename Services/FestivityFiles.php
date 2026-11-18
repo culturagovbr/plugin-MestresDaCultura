@@ -54,25 +54,23 @@ final class FestivityFiles
         $this->remove($event, array_keys($unmarked));
         $copies = array_diff_key($copies, $unmarked);
 
-        foreach ($marked as $attachment => $group) {
-            $source = (int) ($files[$attachment]['id'] ?? 0);
-            $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $attachment);
+        try {
+            foreach ($marked as $attachment => $group) {
+                $source = (int) ($files[$attachment]['id'] ?? 0);
+                $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $attachment);
 
-            if (!$current && !$source || $source && array_values(array_column($current, 'file')) === [$source]) {
-                continue;
+                if (!$current && !$source || $source && array_values(array_column($current, 'file')) === [$source]) {
+                    continue;
+                }
+
+                $copy = $source ? $this->copyFrom($registration, $event, $attachment, $group, $source) : null;
+                $this->clearGroup($event, $group, except: $copy?->id);
+                $copies = array_diff_key($copies, $current) + ($copy ? [$copy->id => ['rfc' => $attachment, 'file' => $source]] : []);
             }
-
-            $copies = array_diff_key($copies, $current);
-            $this->clearGroup($event, $group);
-
-            if ($source) {
-                $copy = $this->copyFrom($registration, $event, $attachment, $group, $source);
-                $copies[$copy->id] = ['rfc' => $attachment, 'file' => $source];
-            }
+        } finally {
+            $this->store($event, $copies);
+            $this->setPrivacy($event, array_keys($copies), private: false);
         }
-
-        $this->store($event, $copies);
-        $this->setPrivacy($event, array_keys($copies), private: false);
     }
 
     // As cópias do evento fora do ar ficam privadas.
@@ -109,7 +107,7 @@ final class FestivityFiles
         $temporary = tempnam(sys_get_temp_dir(), 'mdc-festejo-');
 
         try {
-            if ($temporary === false || !copy($original->path, $temporary)) {
+            if ($temporary === false || !is_file($original->path) || !copy($original->path, $temporary)) {
                 throw new \RuntimeException(sprintf('o arquivo %d não foi lido', $source));
             }
 
@@ -134,11 +132,13 @@ final class FestivityFiles
         }
     }
 
-    // Apaga os arquivos do grupo no evento.
-    private function clearGroup(Event $event, string $group): void
+    // Apaga os arquivos do grupo no evento, menos o dado.
+    private function clearGroup(Event $event, string $group, ?int $except = null): void
     {
         foreach (App::i()->repo('EventFile')->findBy(['owner' => $event, 'group' => $group]) as $file) {
-            $file->delete(true);
+            if ($file->id !== $except) {
+                $file->delete(true);
+            }
         }
     }
 
