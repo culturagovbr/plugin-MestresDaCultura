@@ -92,7 +92,7 @@ app.component('mdc-festivities-search', {
             return {
                 name: entity.name,
                 url: entity.singleUrl,
-                avatar: entity.files?.avatar?.transformations?.avatarMedium?.url ?? entity.files?.avatar?.url ?? null,
+                avatar: entity.files?.avatar?.transformations?.avatarBig?.url ?? entity.files?.avatar?.url ?? null,
                 // Só a data do primeiro período, sem o horário ("3 a 5 de dezembro de 2026").
                 agenda: (entity.mdcFestejoAgenda || '').split(', ')[0],
                 classification: [typologies[0] || entity.mdcFestejoSegmento, [entity.mdcFestejoCidade, entity.mdcFestejoUf].filter(Boolean).join(', ')].filter(Boolean).join(' · '),

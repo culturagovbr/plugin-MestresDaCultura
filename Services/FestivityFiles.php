@@ -19,10 +19,27 @@ final class FestivityFiles
     // Na oportunidade, os anexos marcados: grupo do anexo (`rfc_N`) => grupo do evento.
     const MARK = 'mdcEventFiles';
 
-    // Os grupos do evento que recebem anexo da inscrição, com o nome base do arquivo copiado.
-    const GROUPS = [FestivityFields::LAW_FILE => 'lei-do-festejo'];
+    // O grupo da foto do evento, que é regravada na cópia.
+    const PHOTO_GROUP = 'avatar';
 
-    // No evento, a origem de cada arquivo copiado: id do arquivo do evento => {rfc: anexo, file: id do arquivo}.
+    // Os grupos do evento que recebem anexo da inscrição, com o nome base do arquivo copiado.
+    const GROUPS = [
+        FestivityFields::LAW_FILE => 'lei-do-festejo',
+        self::PHOTO_GROUP => 'foto-do-festejo',
+        'downloads' => 'portfolio-do-festejo',
+    ];
+
+    // Quantos anexos vão a um grupo do evento que não é único.
+    const MAX_PER_GROUP = 3;
+
+    // O maior lado da foto regravada, em pixels.
+    const PHOTO_MAX_SIZE = 2000;
+
+    // O maior lado e a maior área, em pixels, da foto que é lida para regravar.
+    const PHOTO_READ_MAX_SIDE = 12000;
+    const PHOTO_READ_MAX_AREA = 50_000_000;
+
+    // No evento, a origem de cada cópia: id do arquivo do evento => {rfc: anexo, file: id do arquivo, group: grupo}.
     const COPIES = 'mdcFestejoArquivos';
 
     // A extensão do arquivo copiado, pelo tipo.
@@ -53,23 +70,40 @@ final class FestivityFiles
         $unmarked = array_filter($copies, fn ($copy) => !isset($marked[$copy['rfc']]));
         $this->remove($event, array_keys($unmarked));
         $copies = array_diff_key($copies, $unmarked);
+        $this->setPrivacy($event, array_keys($copies), private: false);
 
-        try {
-            foreach ($marked as $attachment => $group) {
-                $source = (int) ($files[$attachment]['id'] ?? 0);
-                $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $attachment);
+        $failure = null;
 
-                if (!$current && !$source || $source && array_values(array_column($current, 'file')) === [$source]) {
-                    continue;
-                }
+        foreach ($marked as $attachment => $group) {
+            $source = (int) ($files[$attachment]['id'] ?? 0);
+            $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $attachment);
+            $same = array_values(array_map(fn ($copy) => [$copy['file'], $copy['group'] ?? null], $current)) === [[$source, $group]];
 
-                $copy = $source ? $this->copyFrom($registration, $event, $attachment, $group, $source) : null;
-                $this->clearGroup($event, $group, except: $copy?->id);
-                $copies = array_diff_key($copies, $current) + ($copy ? [$copy->id => ['rfc' => $attachment, 'file' => $source]] : []);
+            if (!$current && !$source || $source && $same) {
+                continue;
             }
-        } finally {
-            $this->store($event, $copies);
-            $this->setPrivacy($event, array_keys($copies), private: false);
+
+            try {
+                $copy = $source ? $this->copyFrom($registration, $event, $attachment, $group, $this->nameOf($marked, $attachment), $source) : null;
+            } catch (\Throwable $error) {
+                $failure ??= $error;
+                continue;
+            }
+
+            $this->remove($event, array_keys($current));
+
+            if (self::isUnique($group)) {
+                $this->clearGroup($event, $group, except: $copy?->id);
+            }
+
+            $copies = array_diff_key($copies, $current) + ($copy ? [$copy->id => ['rfc' => $attachment, 'file' => $source, 'group' => $group]] : []);
+        }
+
+        $this->store($event, $copies);
+        $this->setPrivacy($event, array_keys($copies), private: false);
+
+        if ($failure) {
+            throw $failure;
         }
     }
 
@@ -79,7 +113,7 @@ final class FestivityFiles
         $this->setPrivacy($event, array_keys($this->copiesOf($event)), private: true);
     }
 
-    /** @return array<int, array{rfc: string, file: int}> a origem das cópias que existem no evento */
+    /** @return array<int, array{rfc: string, file: int, group?: string}> a origem das cópias que existem no evento */
     private function copiesOf(Event $event): array
     {
         $conn = App::i()->conn;
@@ -95,8 +129,9 @@ final class FestivityFiles
         return array_intersect_key($stored, array_flip($existing));
     }
 
-    // Copia o arquivo do anexo da inscrição para o grupo do evento, por um temporário, com o nome base do grupo.
-    private function copyFrom(Registration $registration, Event $event, string $attachment, string $group, int $source): EventFile
+    // Copia o arquivo do anexo da inscrição para o grupo do evento, por um temporário, com o nome dado e o título do
+    // anexo; a foto é regravada.
+    private function copyFrom(Registration $registration, Event $event, string $attachment, string $group, string $base, int $source): EventFile
     {
         $original = App::i()->repo('RegistrationFile')->find($source);
 
@@ -113,7 +148,12 @@ final class FestivityFiles
 
             $type = Utils::getMimeType($temporary);
             $extension = self::EXTENSIONS[$type] ?? throw new \RuntimeException(sprintf('o arquivo %d tem tipo recusado: %s', $source, $type));
-            $name = self::GROUPS[$group] . ".{$extension}";
+
+            if ($group === self::PHOTO_GROUP && str_starts_with($type, 'image/')) {
+                $this->rewritePhoto($temporary, $extension);
+            }
+
+            $name = "{$base}.{$extension}";
             $file = new EventFile(['name' => $name, 'type' => $type, 'tmp_name' => $temporary, 'error' => UPLOAD_ERR_OK, 'size' => filesize($temporary)]);
 
             if (App::i()->getRegisteredFileGroup('event', $group)?->getError($file) !== '') {
@@ -122,6 +162,7 @@ final class FestivityFiles
 
             $file->owner = $event;
             $file->group = $group;
+            $file->description = $this->titleOf($registration, $attachment);
             $file->save(true);
 
             return $file;
@@ -130,6 +171,79 @@ final class FestivityFiles
                 unlink($temporary);
             }
         }
+    }
+
+    // Regrava a foto de pé, em sRGB com o perfil de cor, sem os metadados da câmera e com o maior lado no limite; a
+    // leitura usa o decodificador do tipo conferido e recusa imagem grande demais.
+    private function rewritePhoto(string $path, string $format): void
+    {
+        $image = new \Imagick;
+
+        try {
+            $image->pingImage("{$format}:{$path}");
+            [$width, $height] = [$image->getImageWidth(), $image->getImageHeight()];
+
+            if (max($width, $height) > self::PHOTO_READ_MAX_SIDE || $width * $height > self::PHOTO_READ_MAX_AREA) {
+                throw new \RuntimeException(sprintf('a foto tem %dx%d pixels', $width, $height));
+            }
+
+            $image->clear();
+            $image->readImage("{$format}:{$path}");
+            $image->setFirstIterator();
+            $icc = $image->getImageProfiles('icc', true)['icc'] ?? null;
+
+            if ($image->getImageColorspace() === \Imagick::COLORSPACE_CMYK) {
+                $image->transformImageColorspace(\Imagick::COLORSPACE_SRGB);
+                $icc = null;
+            }
+
+            $image->autoOrient();
+            $image->stripImage();
+
+            if ($icc) {
+                $image->profileImage('icc', $icc);
+            }
+
+            if (max($image->getImageWidth(), $image->getImageHeight()) > self::PHOTO_MAX_SIZE) {
+                $image->thumbnailImage(self::PHOTO_MAX_SIZE, self::PHOTO_MAX_SIZE, true);
+            }
+
+            $image->writeImage("{$format}:{$path}");
+        } finally {
+            $image->clear();
+        }
+    }
+
+    // O nome base da cópia: o do grupo e, no grupo que não é único, a posição do anexo na marca; o número só nomeia.
+    private function nameOf(array $marked, string $attachment): string
+    {
+        $group = $marked[$attachment];
+
+        if (self::isUnique($group)) {
+            return self::GROUPS[$group];
+        }
+
+        $position = array_search($attachment, array_keys(array_filter($marked, fn ($to) => $to === $group)), true);
+
+        return self::GROUPS[$group] . '-' . ($position + 1);
+    }
+
+    // O título do anexo da oportunidade.
+    private function titleOf(Registration $registration, string $attachment): string
+    {
+        foreach ($registration->opportunity->registrationFileConfigurations as $configuration) {
+            if ($configuration->fileGroupName === $attachment) {
+                return (string) $configuration->title;
+            }
+        }
+
+        return '';
+    }
+
+    // O grupo do evento guarda um arquivo só.
+    private static function isUnique(string $group): bool
+    {
+        return (bool) App::i()->getRegisteredFileGroup('event', $group)?->unique;
     }
 
     // Apaga os arquivos do grupo no evento, menos o dado.
@@ -150,7 +264,7 @@ final class FestivityFiles
         }
     }
 
-    /** @param array<int, array{rfc: string, file: int}> $copies */
+    /** @param array<int, array{rfc: string, file: int, group?: string}> $copies */
     private function store(Event $event, array $copies): void
     {
         App::i()->conn->executeStatement(
@@ -185,7 +299,7 @@ final class FestivityFiles
 
     /**
      * @param array<mixed, mixed> $mark
-     * @return array<string, string> a marca só com anexos da oportunidade e grupos da lista, um anexo por grupo
+     * @return array<string, string> a marca só com anexos da oportunidade e grupos da lista, no limite de cada grupo
      */
     static function valid(Opportunity $opportunity, array $mark): array
     {
@@ -196,7 +310,12 @@ final class FestivityFiles
             fn ($group, $attachment) => in_array($attachment, $attachments, true) && is_string($group) && isset(self::GROUPS[$group]),
             ARRAY_FILTER_USE_BOTH
         );
+        $count = [];
 
-        return array_unique($valid);
+        return array_filter($valid, function ($group) use (&$count) {
+            $count[$group] = ($count[$group] ?? 0) + 1;
+
+            return $count[$group] <= (self::isUnique($group) ? 1 : self::MAX_PER_GROUP);
+        });
     }
 }
