@@ -10,6 +10,7 @@ use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
+use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
 use MDC\Services\RegistrationsSpreadsheet;
@@ -51,6 +52,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('economia', FestivityEconomyField::SLUG, title: 'Economia criativa')
                 ->createField('acolhimento', FestivityShelterField::SLUG, title: 'Espaços de acolhimento')
                 ->createField('anos', FestivityYearsField::SLUG, title: 'Anos com recursos')
+                ->createField('periodo', FestivityPeriodField::SLUG, title: 'Quando costuma acontecer')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -204,6 +206,16 @@ class RegistrationsSpreadsheetTest extends TestCase
         $row = $this->exportedRow($registration, ['anos' => '2024, 2023'], "number,{$field}");
 
         $this->assertSame('2023, 2024', $row[$field] ?? null);
+    }
+
+    function testWritesThePeriodAsText()
+    {
+        $registration = $this->registration();
+        $field = $this->field('periodo');
+
+        $row = $this->exportedRow($registration, ['periodo' => ['periodicidade' => 'semestral', 'meses' => [12, 6]]], "number,{$field}");
+
+        $this->assertSame('Semestral, em junho e dezembro', $row[$field] ?? null);
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()

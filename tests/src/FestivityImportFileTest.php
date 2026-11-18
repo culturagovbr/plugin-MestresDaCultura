@@ -10,6 +10,7 @@ use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityFiles;
+use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
@@ -190,6 +191,16 @@ class FestivityImportFileTest extends TestCase
         );
         $this->assertStringContainsString('depois de aprovado pela moderação', $consent->title, 'O festejo entra no Calendário depois da moderação');
         $this->assertArrayNotHasKey($consent->fieldName, (array) $opportunity->avaliableEvaluationFields, 'A comissão não vê o aceite');
+    }
+
+    function testTheUsualPeriodOpensTheLocationAndAgendaStepSeenByTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        $period = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityPeriodField::SLUG));
+
+        $this->assertCount(1, $period);
+        $this->assertSame(['Localização e agenda', 1, false], [$period[0]->step->name, $period[0]->displayOrder, (bool) $period[0]->required]);
+        $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$period[0]->fieldName] ?? null, 'A comissão lê a resposta');
     }
 
     function testTheImportKeepsOnlyMarksOfItsAttachmentsToTheAllowedGroups()
