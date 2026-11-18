@@ -101,6 +101,7 @@ class FestivityEventFieldsTest extends TestCase
             FestivityFields::INSTITUTION => '',
             FestivityFields::INSTITUTION_IS_POINT => '',
             FestivityFields::CNPJ => '',
+            ...array_fill_keys(FestivityFields::NETWORKS, ''),
             ...array_fill_keys(array_keys(FestivityFields::fundingSources()), ''),
             ...array_fill_keys(array_map(fn ($key) => "{$key}Anos", array_keys(FestivityFields::fundingSources())), ''),
             'name' => self::NAME,
