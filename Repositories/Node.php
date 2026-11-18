@@ -6,7 +6,7 @@ use MapasCulturais\Entities\Registration;
 use MDC\Dtos\CurationNode;
 use MDC\Dtos\TreeNode;
 use MDC\Entities\Node as NodeEntity;
-use MDC\Services\ActingField;
+use MDC\Services\CurationTrees;
 use MDC\Services\TreeDuplicates;
 use MDC\Services\TreeEquivalence;
 
@@ -44,7 +44,7 @@ class Node extends \MapasCulturais\Repository
             ->orderBy('n.level', 'ASC')->addOrderBy('n.displayOrder', 'ASC')->addOrderBy('n.id', 'ASC')
             ->getQuery()->getResult();
 
-        $context = ['usage' => $this->countUsage(), 'equivalences' => (new TreeEquivalence())->all()] + (new TreeDuplicates())->forTree();
+        $context = ['usage' => $this->countUsage(CurationTrees::of($tree)['field']), 'equivalences' => (new TreeEquivalence())->all()] + (new TreeDuplicates())->forTree($tree);
 
         return $this->nestForCuration($this->groupByParent($nodes), self::ROOT, $context);
     }
@@ -126,11 +126,11 @@ class Node extends \MapasCulturais\Repository
     }
 
     /**
-     * Cadastros que marcaram cada item, pelo espelho gravado nas respostas da atuação, sem os da lixeira.
+     * Cadastros que marcaram cada item, pelo espelho gravado nas respostas do campo da árvore, sem os da lixeira.
      *
      * @return array<int,array{sent: int, drafts: int}>
      */
-    private function countUsage(): array
+    private function countUsage(string $fieldType): array
     {
         $rows = $this->_em->getConnection()->fetchAllAssociative(
             "SELECT (node->>'id')::int AS id,
@@ -142,7 +142,7 @@ class Node extends \MapasCulturais\Repository
               CROSS JOIN LATERAL jsonb_array_elements(m.value::jsonb -> 'nodes') AS node
               WHERE m.value LIKE '{%'
               GROUP BY 1",
-            ['draft' => Registration::STATUS_DRAFT, 'type' => ActingField::SLUG]
+            ['draft' => Registration::STATUS_DRAFT, 'type' => $fieldType]
         );
 
         $usage = [];

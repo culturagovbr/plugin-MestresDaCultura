@@ -18,6 +18,7 @@ use MDC\Services\FestivityPlace;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
 use MDC\Services\FixedOpportunity;
+use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
 use MDC\Services\OtherQueue;
 use MDC\Services\ProgramSeal;
@@ -264,7 +265,7 @@ class Controller extends \MapasCulturais\Controller
     {
         $this->requireCurator();
 
-        $this->json(App::i()->repo(Node::class)->findCurationTree());
+        $this->json(App::i()->repo(Node::class)->findCurationTree($this->requestedTree($this->data)));
     }
 
     // Histórico de um item, a partir das revisões do core (ver TreeHistory).
@@ -274,7 +275,7 @@ class Controller extends \MapasCulturais\Controller
 
         $app = App::i();
 
-        $node = $app->repo(Node::class)->findOneBy(['id' => (int) ($this->data['id'] ?? 0), 'tree' => Node::TREE_ACTING]);
+        $node = $app->repo(Node::class)->findOneBy(['id' => (int) ($this->data['id'] ?? 0), 'tree' => array_keys(CurationTrees::all())]);
 
         if (!$node) {
             $this->errorJson(i::__('Item da árvore não encontrado.'), 404);
@@ -283,47 +284,57 @@ class Controller extends \MapasCulturais\Controller
         $this->json((new TreeHistory())->forNode($node));
     }
 
-    // Baixa a árvore ativa no formato de data/atuacao.json (ver TreeExport).
+    // Baixa a árvore ativa no formato do arquivo da carga dela (ver TreeExport).
     function GET_curationExport()
     {
         $this->requireCurator();
 
         $app = App::i();
+        $tree = $this->requestedTree($this->data);
 
         $app->response = $app->response
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
-            ->withHeader('Content-Disposition', 'attachment; filename="atuacao.json"');
-        $app->halt(200, TreeExport::json());
+            ->withHeader('Content-Disposition', sprintf('attachment; filename="%s"', CurationTrees::of($tree)['file']));
+        $app->halt(200, TreeExport::json($tree));
     }
 
     function POST_curationAdd()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->add($this->nodeFromPost('parent', optional: true), (string) ($this->postData['name'] ?? ''))->id);
+        $this->curate(function (TreeCuration $curation) {
+            $parent = $this->nodeFromPost('parent', optional: true, anyTree: true);
+            $tree = $this->requestedTree($this->postData);
+
+            if ($parent && isset($this->postData['tree']) && $parent->getTree() !== $tree) {
+                throw new CurationRefused(sprintf(i::__('"%s" é de outra árvore.'), $parent->name));
+            }
+
+            return $curation->add($parent, (string) ($this->postData['name'] ?? ''), $tree)->id;
+        });
     }
 
     function POST_curationRename()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->rename($this->nodeFromPost('id'), (string) ($this->postData['name'] ?? '')));
+        $this->curate(fn (TreeCuration $curation) => $curation->rename($this->nodeFromPost('id', anyTree: true), (string) ($this->postData['name'] ?? '')));
     }
 
     function POST_curationReorder()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->reorder($this->nodeFromPost('id'), (int) ($this->postData['offset'] ?? 0) < 0 ? -1 : 1));
+        $this->curate(fn (TreeCuration $curation) => $curation->reorder($this->nodeFromPost('id', anyTree: true), (int) ($this->postData['offset'] ?? 0) < 0 ? -1 : 1));
     }
 
     function POST_curationMove()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->move($this->nodeFromPost('id'), $this->nodeFromPost('parent', optional: true)));
+        $this->curate(fn (TreeCuration $curation) => $curation->move($this->nodeFromPost('id', anyTree: true), $this->nodeFromPost('parent', optional: true, anyTree: true)));
     }
 
     function POST_curationDisable()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->disable($this->nodeFromPost('id')));
+        $this->curate(fn (TreeCuration $curation) => $curation->disable($this->nodeFromPost('id', anyTree: true)));
     }
 
     function POST_curationEnable()
     {
-        $this->curate(fn (TreeCuration $curation) => $curation->enable($this->nodeFromPost('id')));
+        $this->curate(fn (TreeCuration $curation) => $curation->enable($this->nodeFromPost('id', anyTree: true)));
     }
 
     // Uma página da fila "Não encontrou?" (ver OtherQueue): `@limit`, `@page` e `@keyword` na consulta e os números,
@@ -372,22 +383,22 @@ class Controller extends \MapasCulturais\Controller
 
     function POST_curationLegitimate()
     {
-        $this->curate(fn () => (new TreeDuplicates())->markLegitimate($this->nodeFromPost('id')));
+        $this->curate(fn () => (new TreeDuplicates())->markLegitimate($this->nodeFromPost('id', anyTree: true)));
     }
 
     function POST_curationLegitimateUndo()
     {
-        $this->curate(fn () => (new TreeDuplicates())->unmarkLegitimate($this->nodeFromPost('id')));
+        $this->curate(fn () => (new TreeDuplicates())->unmarkLegitimate($this->nodeFromPost('id', anyTree: true)));
     }
 
     function POST_curationEquivalence()
     {
-        $this->curate(fn () => (new TreeEquivalence())->mark($this->nodeFromPost('id'), $this->nodeFromPost('to')));
+        $this->curate(fn () => (new TreeEquivalence())->mark($this->nodeFromPost('id', anyTree: true), $this->nodeFromPost('to', anyTree: true)));
     }
 
     function POST_curationEquivalenceUndo()
     {
-        $this->curate(fn () => (new TreeEquivalence())->undo($this->nodeFromPost('id')));
+        $this->curate(fn () => (new TreeEquivalence())->undo($this->nodeFromPost('id', anyTree: true)));
     }
 
     // Executa a ação de curadoria; regra quebrada volta como a mensagem do serviço.
@@ -421,8 +432,20 @@ class Controller extends \MapasCulturais\Controller
         }
     }
 
-    // Item da árvore do POST; sem o id e com `optional`, null (a raiz).
-    private function nodeFromPost(string $key, bool $optional = false): ?Node
+    // A árvore pedida em `tree`, da lista da curadoria; sem ela, a de atuação.
+    private function requestedTree(array $source): string
+    {
+        $tree = $source['tree'] ?? Node::TREE_ACTING;
+
+        if (!is_string($tree) || !isset(CurationTrees::all()[$tree])) {
+            $this->errorJson(i::__('Árvore não encontrada.'), 404);
+        }
+
+        return $tree;
+    }
+
+    // Item do POST: da atuação ou, com `anyTree`, de qualquer árvore; sem o id e com `optional`, null (a raiz).
+    private function nodeFromPost(string $key, bool $optional = false, bool $anyTree = false): ?Node
     {
         $id = $this->postData[$key] ?? null;
 
@@ -430,7 +453,7 @@ class Controller extends \MapasCulturais\Controller
             return null;
         }
 
-        $node = App::i()->repo(Node::class)->findOneBy(['id' => (int) $id, 'tree' => Node::TREE_ACTING]);
+        $node = App::i()->repo(Node::class)->findOneBy(['id' => (int) $id] + ($anyTree ? [] : ['tree' => Node::TREE_ACTING]));
 
         if (!$node || $node->status === Node::STATUS_TRASH) {
             $this->errorJson(i::__('Item da árvore não encontrado.'), 404);

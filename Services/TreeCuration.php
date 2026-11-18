@@ -8,32 +8,32 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 
 /**
- * Ações de curadoria da Árvore de Atuação, com as regras de conteúdo da árvore num só lugar. Quebrar uma regra lança
+ * Ações de curadoria das árvores (CurationTrees), com as regras de conteúdo num só lugar. Quebrar uma regra lança
  * CurationRefused com a mensagem para a tela. Renomear só corrige grafia; mudança de sentido é item novo.
  */
 class TreeCuration
 {
-    /** Segmento › Tipologia › Subtipologia › Atividade */
-    const MAX_LEVEL = 4;
-
     private const NAME_MAX_LENGTH = 255;
 
-    function add(?Node $parent, string $name): Node
+    // Com pai, o item entra na árvore do pai; sem pai, na árvore dada.
+    function add(?Node $parent, string $name, string $tree = Node::TREE_ACTING): Node
     {
         $name = $this->cleanName($name);
+        $tree = $parent?->getTree() ?? $tree;
+        $levels = CurationTrees::of($tree)['levels'];
 
         if ($parent) {
             $this->refuseDisabled($parent, i::__('"%s" está desativado: reative antes de adicionar itens abaixo dele.'));
         }
 
-        if ($parent && $parent->level >= self::MAX_LEVEL) {
-            throw new CurationRefused(i::__('Atividade é o último nível da árvore: não há itens abaixo dela.'));
+        if ($parent && $parent->level >= count($levels)) {
+            throw new CurationRefused(sprintf(i::__('%s é o último nível da árvore: não há itens abaixo dela.'), end($levels)));
         }
 
-        $tree = $parent?->getTree() ?? Node::TREE_ACTING;
         $this->refuseSiblingWithTheSameName($parent, $tree, $name);
 
         $node = new Node;
+        $node->tree = $tree;
         $node->parent = $parent;
         $node->name = $name;
         // Entra no fim da lista.
@@ -118,8 +118,10 @@ class TreeCuration
         // O ramo inteiro conta, inclusive o que está desativado e pode voltar.
         $height = $this->deepestLevel($descendant_ids, $node->level) - $node->level;
 
-        if (($parent ? $parent->level : 0) + 1 + $height > self::MAX_LEVEL) {
-            throw new CurationRefused(i::__('O ramo não cabe nesse lugar: a árvore tem no máximo 4 níveis.'));
+        $max = CurationTrees::maxLevel($node->getTree());
+
+        if (($parent ? $parent->level : 0) + 1 + $height > $max) {
+            throw new CurationRefused(sprintf(i::__('O ramo não cabe nesse lugar: a árvore tem no máximo %d níveis.'), $max));
         }
 
         $this->refuseSiblingWithTheSameName($parent, $node->getTree(), $node->name, $node);

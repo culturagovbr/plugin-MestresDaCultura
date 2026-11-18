@@ -8,8 +8,8 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 
 /**
- * Equivalências da Árvore de Atuação: "este item equivale àquele", para os relatórios contarem os dois como um só,
- * sem alterar as respostas. Sem cadeias: uma referência não aponta para outra.
+ * Equivalências de uma árvore da curadoria: "este item equivale àquele", na mesma árvore, para os relatórios contarem
+ * os dois como um só, sem alterar as respostas. Sem cadeias: uma referência não aponta para outra.
  */
 class TreeEquivalence
 {
@@ -28,6 +28,10 @@ class TreeEquivalence
 
         if ($node->id === $reference->id) {
             throw new CurationRefused(i::__('Um item não equivale a ele mesmo.'));
+        }
+
+        if ($node->getTree() !== $reference->getTree()) {
+            throw new CurationRefused(sprintf(i::__('"%s" é de outra árvore.'), $reference->name));
         }
 
         if (isset($map[$node->id])) {

@@ -8,8 +8,8 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 
 /**
- * Possíveis duplicatas da Árvore de Atuação: itens ativos com o mesmo nome, ou quase, em lugares
- * diferentes. Nome repetido de propósito (o mesmo material em vários ofícios) é marcado como repetição
+ * Possíveis duplicatas de uma árvore da curadoria: itens ativos com o mesmo nome, ou quase, em lugares
+ * diferentes da mesma árvore. Nome repetido de propósito (o mesmo material em vários ofícios) é marcado como repetição
  * legítima e deixa de ser apontado; duplicata de verdade se resolve com equivalência e desativação.
  */
 class TreeDuplicates
@@ -18,18 +18,18 @@ class TreeDuplicates
      * @return array{duplicates: array<int,int[]>, legitimate: int[]} os apontados (id => outros do grupo) e
      *     os que se repetem de propósito
      */
-    function forTree(): array
+    function forTree(string $tree = Node::TREE_ACTING): array
     {
-        $nodes = $this->activeNodes();
-        $duplicates = self::groups($nodes, $this->legitimateKeys());
+        $nodes = $this->activeNodes($tree);
+        $duplicates = self::groups($nodes, $this->legitimateKeys($tree));
 
         return ['duplicates' => $duplicates, 'legitimate' => array_keys(array_diff_key(self::groups($nodes, []), $duplicates))];
     }
 
-    /** @return string[] chaves marcadas como repetição legítima */
-    function legitimateKeys(): array
+    /** @return string[] chaves marcadas como repetição legítima na árvore */
+    function legitimateKeys(string $tree = Node::TREE_ACTING): array
     {
-        return App::i()->em->getConnection()->fetchFirstColumn('SELECT name_key FROM mdc_tree_legit_repeat');
+        return App::i()->em->getConnection()->fetchFirstColumn('SELECT name_key FROM mdc_tree_legit_repeat WHERE tree = ?', [$tree]);
     }
 
     // O item e os nomes do grupo dele deixam de ser apontados.
@@ -37,7 +37,7 @@ class TreeDuplicates
     {
         Curators::require($node);
 
-        $group = self::groups($this->activeNodes(), [])[$node->id] ?? null;
+        $group = self::groups($this->activeNodes($node->getTree()), [])[$node->id] ?? null;
 
         if ($group === null) {
             throw new CurationRefused(sprintf(i::__('"%s" não se repete em outro lugar.'), $node->name));
@@ -47,8 +47,8 @@ class TreeDuplicates
 
         foreach (array_unique(array_map(fn (Node $item) => self::key($item->name), $names)) as $key) {
             App::i()->em->getConnection()->executeStatement(
-                'INSERT INTO mdc_tree_legit_repeat (name_key, user_id) VALUES (?, ?) ON CONFLICT (name_key) DO NOTHING',
-                [$key, App::i()->user->id]
+                'INSERT INTO mdc_tree_legit_repeat (tree, name_key, user_id) VALUES (?, ?, ?) ON CONFLICT (tree, name_key) DO NOTHING',
+                [$node->getTree(), $key, App::i()->user->id]
             );
         }
     }
@@ -57,7 +57,7 @@ class TreeDuplicates
     {
         Curators::require($node);
 
-        if (!App::i()->em->getConnection()->delete('mdc_tree_legit_repeat', ['name_key' => self::key($node->name)])) {
+        if (!App::i()->em->getConnection()->delete('mdc_tree_legit_repeat', ['tree' => $node->getTree(), 'name_key' => self::key($node->name)])) {
             throw new CurationRefused(sprintf(i::__('"%s" não está marcado como repetição legítima.'), $node->name));
         }
     }
@@ -142,9 +142,9 @@ class TreeDuplicates
     }
 
     /** @return array<array{id: int, name: string, ancestors: int[]}> */
-    private function activeNodes(): array
+    private function activeNodes(string $tree): array
     {
-        $rows = App::i()->em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE status != ? AND tree = ?', [Node::STATUS_TRASH, Node::TREE_ACTING]);
+        $rows = App::i()->em->getConnection()->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE status != ? AND tree = ?', [Node::STATUS_TRASH, $tree]);
         $parentOf = array_column($rows, 'parent_id', 'id');
         $nodes = [];
 

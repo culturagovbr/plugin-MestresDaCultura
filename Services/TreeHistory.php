@@ -7,7 +7,7 @@ use MapasCulturais\i;
 use MDC\Entities\Node;
 
 /**
- * Histórico de um item da Árvore de Atuação, a partir das revisões do core: quem mudou o quê e quando, sem o nível.
+ * Histórico de um item de uma árvore da curadoria, pelas revisões do core: quem mudou o quê e quando, sem o nível.
  */
 class TreeHistory
 {
@@ -33,7 +33,7 @@ class TreeHistory
             $revisions[$row['id']]['data'][$row['key']] = json_decode($row['value'], true);
         }
 
-        return self::describe(array_values($revisions));
+        return self::describe(array_values($revisions), $node->getTree());
     }
 
     /**
@@ -42,14 +42,14 @@ class TreeHistory
      * @param array<array{action: string, at: string, who: ?string, data: array}> $revisions do mais antigo ao mais recente
      * @return array<array{at: string, who: string, changes: string[]}> do mais recente ao mais antigo
      */
-    static function describe(array $revisions): array
+    static function describe(array $revisions, string $tree = Node::TREE_ACTING): array
     {
         $entries = [];
         $before = null;
 
         foreach ($revisions as $revision) {
             $after = $revision['data'];
-            $changes = $before === null ? [i::__('criou o item')] : self::changes($before, $after);
+            $changes = $before === null ? [i::__('criou o item')] : self::changes($before, $after, CurationTrees::of($tree)['root']);
             $before = $after;
 
             if ($changes) {
@@ -65,10 +65,10 @@ class TreeHistory
     }
 
     /** @return string[] */
-    private static function changes(array $before, array $after): array
+    private static function changes(array $before, array $after, string $root): array
     {
         $changes = [];
-        $place = fn ($parent) => $parent['name'] ?? i::__('Atuação Cultural (segmento)');
+        $place = fn ($parent) => $parent['name'] ?? sprintf(i::__('%s (segmento)'), $root);
 
         if (($before['name'] ?? null) !== ($after['name'] ?? null)) {
             $changes[] = sprintf(i::__('renomeou de "%s" para "%s"'), $before['name'], $after['name']);

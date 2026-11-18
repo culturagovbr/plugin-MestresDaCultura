@@ -7,16 +7,38 @@ use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 
 /**
- * A árvore ativa, sem os desativados, no formato de data/atuacao.json, a fonte da carga inicial.
+ * A árvore ativa, sem os desativados, no formato do arquivo da carga dela em data/ (CurationTrees).
  */
 class TreeExport
 {
-    static function json(): string
+    static function json(string $tree = Node::TREE_ACTING): string
     {
-        $json = json_encode(self::entries(App::i()->repo(Node::class)->findTree()), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        $nodes = App::i()->repo(Node::class)->findTree($tree);
+        $festivity = isset(CurationTrees::of($tree)['children']);
+        $json = json_encode($festivity ? self::festivity($tree, $nodes) : self::entries($nodes), JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        // O arquivo da atuação usa 2 espaços por nível, o do festejo 1; o json_encode, 4.
+        $spaces = $festivity ? 1 : 2;
 
-        // O arquivo usa 2 espaços por nível; o json_encode, 4.
-        return preg_replace_callback('/^ +/m', fn ($indent) => str_repeat(' ', strlen($indent[0]) / 2), $json) . "\n";
+        $json = preg_replace_callback('/^ +/m', fn ($indent) => str_repeat(' ', strlen($indent[0]) / 4 * $spaces), $json);
+
+        // O arquivo da atuação termina com quebra de linha; o do festejo, não.
+        return $festivity ? $json : $json . "\n";
+    }
+
+    /**
+     * @param TreeNode[] $nodes
+     * @return array{fonte: string, itens: list<array<string, mixed>>} a fonte do arquivo e os segmentos com os filhos
+     */
+    private static function festivity(string $tree, array $nodes): array
+    {
+        $file = dirname(__DIR__) . '/data/' . CurationTrees::of($tree)['file'];
+        $source = is_file($file) ? (string) (json_decode((string) file_get_contents($file), true)['fonte'] ?? '') : '';
+        $children = CurationTrees::of($tree)['children'];
+
+        return [
+            'fonte' => $source,
+            'itens' => array_map(fn (TreeNode $node) => ['segmento' => $node->name, $children => array_map(fn (TreeNode $child) => $child->name, $node->children)], $nodes),
+        ];
     }
 
     /**

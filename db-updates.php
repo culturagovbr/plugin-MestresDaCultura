@@ -281,4 +281,16 @@ return [
             }
         }
     },
+
+    // A repetição legítima vale na árvore em que foi marcada.
+    'mdc: separa por árvore as repetições legítimas' => function () {
+        if (__column_exists('mdc_tree_legit_repeat', 'tree')) {
+            return;
+        }
+
+        __exec("ALTER TABLE mdc_tree_legit_repeat
+            ADD COLUMN tree VARCHAR(40) NOT NULL DEFAULT 'atuacao',
+            DROP CONSTRAINT mdc_tree_legit_repeat_pkey,
+            ADD PRIMARY KEY (tree, name_key)");
+    },
 ];
