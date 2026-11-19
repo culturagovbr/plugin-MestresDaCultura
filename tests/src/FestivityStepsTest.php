@@ -4,7 +4,6 @@ namespace Tests\MDC;
 
 use MapasCulturais\Entities\Event;
 use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use Tests\Abstract\TestCase;
 use Tests\Traits\UserDirector;
 
@@ -22,19 +21,6 @@ class FestivityStepsTest extends TestCase
         $event->{FestivityFields::OTHER_TYPOLOGY} = $other;
 
         return $event->getValidationErrors();
-    }
-
-    function testTheClassificationIsOneSegmentAndUpToTwoOfItsTypologies()
-    {
-        $event = $this->draft();
-
-        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, $this->classify($event, ['Carnaval', 'Festas do Ciclo Junino']));
-        $this->assertArrayHasKey(FestivityFields::TYPOLOGIES, $this->classify($event, ['Carnaval', 'Festas do Ciclo Junino', 'Festas de Santos/Devocional']), 'Três não');
-        $this->assertArrayHasKey(FestivityFields::TYPOLOGIES, $this->classify($event, ['Carnaval'], 'Festa do Divino', ) + $this->classify($event, ['Carnaval', 'Festas do Ciclo Junino'], 'Festa do Divino'), 'O "Outro" conta como uma');
-        $this->assertArrayHasKey(FestivityFields::TYPOLOGIES, $this->classify($event, ['Festas Étnico-Culturais']), 'Tipologia de outro segmento');
-
-        $this->classify($event, [], 'Festa do Divino');
-        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, FestivityForm::missing($event, 0), 'Só o "Outro" já classifica');
     }
 
     function testUfCityAndRegionComeFromTheFirstPlace()
@@ -70,19 +56,4 @@ class FestivityStepsTest extends TestCase
         $this->assertSame(0, $saves, 'Renomear o local não regrava o festejo');
     }
 
-    function testAPlaceWithoutStateOrCityAndALawWithoutFileAreMissing()
-    {
-        $event = $this->draft();
-        $this->period($event, $this->place($event, '', ''));
-        $event->{FestivityFields::LAW} = 'Sim';
-        $this->asSystem(fn () => $event->save(true));
-        $this->app->em->refresh($event);
-
-        $missing = FestivityForm::missing($event, 1);
-        $this->assertArrayHasKey('place', $missing);
-        $this->assertArrayHasKey(FestivityFields::LAW_FILE, $missing);
-
-        $event->{FestivityFields::LAW} = 'Não';
-        $this->assertArrayNotHasKey(FestivityFields::LAW_FILE, FestivityForm::missing($event, 1));
-    }
 }

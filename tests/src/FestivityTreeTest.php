@@ -7,7 +7,6 @@ use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 use MDC\Services\ActingField;
 use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use MDC\Services\FestivityPublication;
 use MDC\Services\TreeCuration;
 use MDC\Services\TreeDuplicates;
@@ -134,10 +133,6 @@ class FestivityTreeTest extends TestCase
         $definitions = FestivityFields::definitions();
         $this->assertArrayHasKey('Festas de Santos/Devocional', $definitions[FestivityFields::TYPOLOGIES]['options'], 'Nas opções do festejo');
         $this->assertArrayHasKey('Áreas Técnicas: Iluminador', $definitions[FestivityFields::ECONOMY]['options'], 'Nem a atividade');
-
-        $event = $this->draft();
-        $this->complete($event);
-        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, FestivityForm::invalid($event), 'O festejo que já tem o item segue válido');
     }
 
     function testARenamedItemReachesTheOptionsAndTheTrashedOneLeaves()
@@ -181,11 +176,7 @@ class FestivityTreeTest extends TestCase
         $this->app->em->clear();
         $event = $this->app->repo('Event')->find($event->id);
 
-        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, FestivityForm::invalid($event), 'A gravada fica');
-        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, $event->validationErrors, 'Nem a gravação do evento a recusa');
-
-        $event->{FestivityFields::TYPOLOGIES} = [...$typology, 'Carnaval de outro segmento'];
-        $this->assertArrayHasKey(FestivityFields::TYPOLOGIES, FestivityForm::invalid($event), 'A nova é conferida');
+        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, $event->validationErrors, 'A gravação do evento não recusa a tipologia renomeada');
     }
 
     /** @return array<string, mixed> a configuração da busca pública de festejos */

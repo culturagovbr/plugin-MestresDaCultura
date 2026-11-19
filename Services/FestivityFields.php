@@ -63,7 +63,7 @@ class FestivityFields
     const WITH_MASTERS = 'mdcFestejoComMestres';
 
     // As mestras e os mestres da Rede ligados ao festejo, como "|12|34|"; só quem tem o selo do programa
-    // (FestivityMastersField na inscrição, FestivityForm::invalid no evento).
+    // (FestivityMastersField na inscrição).
     const MASTERS = 'mdcFestejoMestres';
 
     const CULTURE_POINT = 'mdcFestejoPonto';
@@ -109,14 +109,6 @@ class FestivityFields
 
     // A data da primeira publicação, de onde o certificado conta (FestivitySeal).
     const FIRST_PUBLISHED = 'mdcFestejoPublicadoEm';
-
-    // As listas que têm "Outro": a lista => o campo do texto. Uma das duas basta.
-    const OTHERS = [
-        self::TYPOLOGIES => self::OTHER_TYPOLOGY,
-        self::ECONOMY => self::OTHER_ECONOMY,
-        self::ACCESSIBILITY => self::OTHER_ACCESSIBILITY,
-        self::SHELTER => self::OTHER_SHELTER,
-    ];
 
     // Itens da acessibilidade que o evento do core também tem como campo.
     const CORE_ACCESSIBILITY = [
@@ -283,54 +275,6 @@ class FestivityFields
         }
     }
 
-    /**
-     * O campo que só vale em certa resposta: no "Sim" do anterior, as mestras, o nome do Ponto, as listas de
-     * acessibilidade e de acolhimento com o "Outro" e os anos de cada fonte; pelo tipo de realizador, a instituição e o
-     * CNPJ. Usado por FestivityForm, clearUnanswered e o formulário (mdc-festivity-form).
-     *
-     * @return array<string, array{0: string, 1: list<string>}> campo => [a pergunta, as respostas em que ele vale]
-     */
-    static function dependencies(): array
-    {
-        $dependencies = [
-            self::MASTERS => [self::WITH_MASTERS, ['Sim']],
-            self::CULTURE_POINT_NAME => [self::CULTURE_POINT, ['Sim']],
-            self::ACCESSIBILITY => [self::HAS_ACCESSIBILITY, ['Sim']],
-            self::OTHER_ACCESSIBILITY => [self::HAS_ACCESSIBILITY, ['Sim']],
-            self::SHELTER => [self::HAS_SHELTER, ['Sim']],
-            self::OTHER_SHELTER => [self::HAS_SHELTER, ['Sim']],
-            self::INSTITUTION => [self::PRODUCER, self::WITH_INSTITUTION],
-            self::INSTITUTION_IS_POINT => [self::PRODUCER, self::WITH_INSTITUTION],
-            self::CNPJ => [self::PRODUCER, self::WITH_CNPJ],
-        ];
-
-        foreach (array_keys(self::fundingSources()) as $key) {
-            $dependencies["{$key}Anos"] = [$key, ['Sim']];
-        }
-
-        return $dependencies;
-    }
-
-    /** @return array<string, callable(Event): bool> campo => se ele vale no festejo */
-    static function conditions(): array
-    {
-        return array_map(
-            fn (array $dependency) => fn (Event $event) => in_array($event->{$dependency[0]}, $dependency[1], true),
-            self::dependencies()
-        );
-    }
-
-    // Apaga o campo cuja resposta deixou de valer. Roda antes de syncCore.
-    static function clearUnanswered(Event $event): void
-    {
-        foreach (self::conditions() as $key => $applies) {
-            $value = $event->$key;
-
-            if (!$applies($event) && $value !== null && $value !== '' && $value !== []) {
-                $event->$key = is_array($value) ? [] : '';
-            }
-        }
-    }
 
     /** @return list<int> os ids das mestras e dos mestres ligados ao festejo */
     static function masters(Event $event): array

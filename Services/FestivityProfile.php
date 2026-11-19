@@ -6,6 +6,7 @@ use MapasCulturais\ApiQuery;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
+use MDC\Plugin;
 
 /**
  * A página pública do festejo, sobre a página de evento do core: o que o cadastro do programa guarda no festejo, só o
@@ -13,6 +14,18 @@ use MapasCulturais\Entities\Event;
  */
 class FestivityProfile
 {
+    /** O nome completo do agente ficou vazio, e ele é dono de festejo publicado. */
+    static function losesResponsibleName(Agent $agent): bool
+    {
+        if (!$agent->id || trim((string) $agent->getMetadata('nomeCompleto')) !== '') {
+            return false;
+        }
+
+        $published = App::i()->repo('Event')->findBy(['owner' => $agent, 'status' => Event::STATUS_ENABLED]);
+
+        return (bool) array_filter($published, fn (Event $event) => Plugin::isFestivity($event));
+    }
+
     function __construct(private FestivitySeal $festivitySeal, private ProgramSeal $programSeal)
     {
     }

@@ -6,7 +6,6 @@ use MapasCulturais\ApiQuery;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPublication;
 use Tests\Abstract\TestCase;
@@ -112,13 +111,9 @@ class FestivityPublicationTest extends TestCase
         $this->assertSame('2025-12-01', $this->sealRelationOf($updated)->createTimestamp->format('Y-m-d'), 'A data do selo fica');
     }
 
-    function testOnlyTheLinkedEventSkipsTheSixSteps()
+    function testOnlyTheEventLinkedOnBothSidesGoesOnTheAir()
     {
         $this->approve();
-        $linked = $this->event();
-
-        $this->assertNotEmpty(FestivityForm::missing($linked), 'Faltam etapas ao evento montado');
-        $this->assertSame([], array_intersect_key($linked->validationErrors, FestivityForm::missing($linked)), 'Sem a cobrança das etapas');
 
         // Um festejo de fora, com o vínculo gravado só do lado do evento, não publica.
         $other = $this->draft();

@@ -31,7 +31,7 @@ final class Festivities
     {
         self::skipEventFieldsTheFestejoDoesNotAsk($plugin);
         self::completeTheFestivityPlace($plugin);
-        self::openTheFestivityForm($plugin);
+        self::leadToTheRegistration($plugin);
         self::openTheFestivitySearch($plugin);
         self::showFestivityProfile($plugin);
         self::callTheEventAFestejo();
@@ -158,12 +158,11 @@ final class Festivities
             }
         });
 
-        // Em qualquer domínio, a gravação do festejo copia UF, cidade e região do primeiro local, limpa as respostas que
-        // deixaram de valer, marca os campos do core, data o aceite e só publica pela inscrição aprovada.
+        // Em qualquer domínio, a gravação do festejo copia UF, cidade e região do primeiro local, marca os campos do
+        // core, data o aceite e só publica pela inscrição aprovada.
         $app->hook('entity(Event).save:before', function () {
             if (Plugin::isFestivity($this)) {
                 Services\FestivityPlace::copyFirstPlace($this);
-                Services\FestivityFields::clearUnanswered($this);
                 Services\FestivityFields::syncCore($this);
                 Services\FestivityFields::stampConsent($this);
                 Services\FestivityPublication::keepOffTheAirWithoutRegistration($this);
@@ -343,9 +342,8 @@ final class Festivities
         }
     }
 
-    // `/cadastrar-festejo/` e `/editar-festejo/` sobre a inscrição: criar e editar evento levam a ela, e o festejo
-    // publicado, por qualquer caminho, cobra as 6 etapas; o rascunho salva sem cobrar.
-    private static function openTheFestivityForm(Plugin $plugin): void
+    // `/cadastrar-festejo/` e `/editar-festejo/` sobre a inscrição: criar e editar evento levam a ela.
+    private static function leadToTheRegistration(Plugin $plugin): void
     {
         $app = App::i();
         $app->config['routes']['shortcuts']['cadastrar-festejo'] = ['mdc', 'festivity'];
@@ -383,39 +381,10 @@ final class Festivities
             }
         });
 
-        // Na publicação, a validação cobra as 6 etapas com o evento ainda em rascunho.
-        $publishing = false;
-        $app->hook('ALL(event.publish):before', function () use (&$publishing) {
-            $publishing = true;
-        });
-
         // O dono de festejo publicado não fica sem o nome completo.
         $app->hook('entity(Agent).validationErrors', function (array &$errors) {
-            if (Services\FestivityForm::losesResponsibleName($this)) {
+            if (Services\FestivityProfile::losesResponsibleName($this)) {
                 $errors['nomeCompleto'] = [i::__('O nome completo é obrigatório enquanto houver festejo publicado.')];
-            }
-        });
-
-        // No festejo publicado, as etapas que faltam vão também nos campos enviados no PATCH.
-        $sent = [];
-        $app->hook('PATCH(event.single):data', function (&$data) use (&$sent) {
-            $sent = array_keys($data);
-        });
-
-        $app->hook('entity(Event).validationErrors', function (array &$errors) use (&$publishing, &$sent, $isFestivity) {
-            if (!$isFestivity($this)) {
-                return;
-            }
-
-            $errors += Services\FestivityForm::invalid($this);
-
-            if (($publishing || $this->status > Event::STATUS_DRAFT) && !Services\FestivityPublication::isLinked($this)) {
-                $missing = Services\FestivityForm::missing($this);
-                $errors += $missing;
-
-                foreach ($missing ? $sent : [] as $key) {
-                    $errors[$key] ??= array_merge(...array_values($missing));
-                }
             }
         });
     }

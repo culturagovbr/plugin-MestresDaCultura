@@ -19,7 +19,7 @@ class FestivityPlaceTest extends TestCase
     use RequestFactory;
     use UserDirector;
 
-    // Só o que o formulário do festejo pede: sem descrição curta e sem tipo.
+    // O local do festejo, sem descrição curta e sem tipo.
     private const PLACE = [
         'name' => 'Praça da Aclamação',
         'En_CEP' => '44300-000',
@@ -226,21 +226,6 @@ class FestivityPlaceTest extends TestCase
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('mdc', 'places'), false);
         $this->assertSame(200, $this->app->response->getStatusCode());
-    }
-
-    // Com o local do período excluído, a etapa 2 cobra a troca, sem impedir o rascunho.
-    function testAPeriodWithARemovedPlaceIsAskedAgain()
-    {
-        $event = $this->draft();
-        $place = $this->place($event);
-        $this->period($event, $place);
-        $this->assertArrayNotHasKey('removedPlace', \MDC\Services\FestivityForm::missing($event, 1));
-
-        $place->delete(true);
-        $event = $this->app->repo('Event')->find($event->id);
-
-        $this->assertArrayHasKey('removedPlace', \MDC\Services\FestivityForm::missing($event, 1), 'A etapa 2 cobra o local');
-        $this->assertArrayNotHasKey('removedPlace', $event->getValidationErrors(), 'O rascunho ainda salva');
     }
 
     // O local de outra pessoa não entra na agenda, e o período pendente nele não publica nem prende o local.

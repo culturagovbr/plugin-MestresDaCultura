@@ -6,7 +6,6 @@ use MapasCulturais\ApiQuery;
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
 use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use Tests\Abstract\TestCase;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
@@ -18,24 +17,6 @@ class FestivityProducerTest extends TestCase
     use BuildsFestivities;
     use RequestFactory;
     use UserDirector;
-
-    function testTheInstitutionAndItsCnpjDependOnWhoRealizes()
-    {
-        $event = $this->draft();
-        $missing = function (string $producer) use ($event) {
-            $event->{FestivityFields::PRODUCER} = $producer;
-            return FestivityForm::missing($event, 3);
-        };
-
-        $this->assertArrayHasKey(FestivityFields::CNPJ, $missing('Pessoa Jurídica sem fins lucrativos'));
-        $this->assertArrayHasKey(FestivityFields::INSTITUTION, $missing('Órgão Público'));
-        $this->assertArrayNotHasKey(FestivityFields::CNPJ, $missing('Grupo/Coletivo Cultural'), 'O grupo não tem CNPJ');
-        $this->assertArrayHasKey(FestivityFields::INSTITUTION, $missing('Grupo/Coletivo Cultural'), 'Mas tem nome');
-        $this->assertArrayNotHasKey(FestivityFields::INSTITUTION, $missing('Pessoa Física'));
-
-        $event->{FestivityFields::CNPJ} = '11.111.111/1111-11';
-        $this->assertArrayHasKey(FestivityFields::CNPJ, $event->getValidationErrors(), 'CNPJ inválido');
-    }
 
     function testAVisitorSeesNoPersonalDataOfTheResponsible()
     {
@@ -87,70 +68,4 @@ class FestivityProducerTest extends TestCase
         $this->assertLessThan(60, abs(time() - strtotime($event->{FestivityFields::CONSENT})), 'Nem uma data forjada');
     }
 
-    // Com o nome preenchido, o responsável conta também para quem edita o festejo sem ver os dados privados do dono.
-    function testTheResponsibleCountsForWhoCannotSeeTheirName()
-    {
-        $event = $this->draft();
-        $event->owner->nomeCompleto = 'Celina Pereira dos Santos';
-        $this->asSystem(fn () => $event->owner->save(true));
-
-        $this->login($this->userDirector->createUser());
-        $this->app->em->clear();
-        $event = $this->app->repo('Event')->find($event->id);
-
-        $this->assertNull($event->owner->nomeCompleto, 'Para esta pessoa o nome é privado');
-        $this->assertArrayNotHasKey('responsible', FestivityForm::missing($event, 3));
-    }
-
-    // Mudar o tipo de realizador apaga o que não vale mais para ele.
-    function testChangingWhoRealizesClearsTheInstitution()
-    {
-        $event = $this->draft();
-        $event->{FestivityFields::PRODUCER} = 'Pessoa Jurídica sem fins lucrativos';
-        $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
-        $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
-        $event->{FestivityFields::INSTITUTION_IS_POINT} = 'Sim';
-        $this->asSystem(fn () => $event->save(true));
-
-        $event->{FestivityFields::PRODUCER} = 'Grupo/Coletivo Cultural';
-        $this->asSystem(fn () => $event->save(true));
-        $this->assertEmpty($event->{FestivityFields::CNPJ}, 'O grupo não tem CNPJ');
-        $this->assertSame('Associação Filhas do Recôncavo', $event->{FestivityFields::INSTITUTION});
-
-        $event->{FestivityFields::PRODUCER} = 'Pessoa Física';
-        $this->asSystem(fn () => $event->save(true));
-        $this->assertEmpty($event->{FestivityFields::INSTITUTION});
-        $this->assertEmpty($event->{FestivityFields::INSTITUTION_IS_POINT});
-    }
-
-    // O "Não" apaga o que dependia do "Sim": as mestras, a acessibilidade (com o Libras do core) e os anos de recurso.
-    function testANoClearsWhatDependedOnTheYes()
-    {
-        $event = $this->draft();
-        $funding = array_key_first(FestivityFields::fundingSources());
-        $event->{FestivityFields::WITH_MASTERS} = 'Sim';
-        $event->{FestivityFields::MASTERS} = '|1|';
-        $event->{FestivityFields::HAS_ACCESSIBILITY} = 'Sim';
-        $event->{FestivityFields::ACCESSIBILITY} = ['Intérprete de libras'];
-        $event->{FestivityFields::OTHER_ACCESSIBILITY} = 'Guia-intérprete';
-        $event->$funding = 'Sim';
-        $event->{"{$funding}Anos"} = '2023';
-        $this->asSystem(fn () => $event->save(true));
-        $this->assertSame('Sim', $event->traducaoLibras);
-
-        $event->{FestivityFields::WITH_MASTERS} = 'Não';
-        $event->{FestivityFields::HAS_ACCESSIBILITY} = 'Não';
-        $event->$funding = 'Não';
-        $this->asSystem(fn () => $event->save(true));
-        $this->app->em->refresh($event);
-
-        $this->assertEmpty($event->{FestivityFields::MASTERS});
-        $this->assertEmpty($event->{FestivityFields::ACCESSIBILITY});
-        $this->assertEmpty($event->{FestivityFields::OTHER_ACCESSIBILITY});
-        $this->assertEmpty($event->traducaoLibras, 'Nem o Libras do core');
-        $this->assertEmpty($event->{"{$funding}Anos"});
-
-        $event->{"{$funding}Anos"} = '2019 a 2021';
-        $this->assertArrayNotHasKey("{$funding}Anos", FestivityForm::invalid($event), 'Com a fonte em "Não", os anos não são conferidos');
-    }
 }

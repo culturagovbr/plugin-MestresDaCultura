@@ -15,7 +15,7 @@ use MDC\Services\FestivitySeal;
 use Tests\Builders\SealBuilder;
 
 /**
- * Monta o festejo dos testes, gravado como sistema: o selo, o rascunho, as 6 etapas, um local, um período e a
+ * Monta o festejo dos testes, gravado como sistema: o selo, o rascunho, os dados do festejo, um local, um período e a
  * publicação pela inscrição aprovada ligada a ele. Requer o UserDirector.
  */
 trait BuildsFestivities
@@ -130,7 +130,7 @@ trait BuildsFestivities
         return $occurrence;
     }
 
-    // Preenche o que as 6 etapas cobram; com `$withPeriod`, também um local e um período.
+    // Preenche os dados do festejo; com `$withPeriod`, também um local e um período.
     private function complete(Event $event, bool $withPeriod = true): void
     {
         $event->longDescription = 'Todo 4 de dezembro, as sambadeiras do Recôncavo saem em louvor a Santa Bárbara.';

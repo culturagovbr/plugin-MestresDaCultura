@@ -94,21 +94,4 @@ class FestivityFieldsTest extends TestCase
         $this->assertNull($found[0][FestivityFields::CONSENT] ?? null, 'O aceite não sai para o visitante');
     }
 
-    // O ano e as edições são conferidos também fora do formulário.
-    function testTheFirstYearAndTheEditionsAreChecked()
-    {
-        $event = $this->draft();
-        $event->{FestivityFields::FIRST_YEAR} = (int) date('Y') + 1000;
-        $event->{FestivityFields::EDITIONS} = 0;
-        $errors = $event->getValidationErrors();
-
-        $this->assertArrayHasKey(FestivityFields::FIRST_YEAR, $errors);
-        $this->assertArrayHasKey(FestivityFields::EDITIONS, $errors);
-
-        $event->{FestivityFields::FIRST_YEAR} = 1960;
-        $event->{FestivityFields::EDITIONS} = 60;
-        $errors = $event->getValidationErrors();
-        $this->assertArrayNotHasKey(FestivityFields::FIRST_YEAR, $errors);
-        $this->assertArrayNotHasKey(FestivityFields::EDITIONS, $errors);
-    }
 }
