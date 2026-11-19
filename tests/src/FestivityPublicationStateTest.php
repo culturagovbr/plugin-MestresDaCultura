@@ -2,8 +2,11 @@
 
 namespace Tests\MDC;
 
+use MailNotification\JobTypes\SendMailNotification;
 use MapasCulturais\Entities\Event;
 use MDC\Services\FestivityPublication;
+use MDC\Services\Moderation;
+use MDC\Services\ProgramMails;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -120,11 +123,8 @@ class FestivityPublicationStateTest extends TestCase
         $this->assertSame('Erro inesperado; veja o log do servidor.', FestivityPublication::stepText('inesperado'));
     }
 
-    function testOutOfApprovedTheStateIsUntouched()
+    private function toDraft(): void
     {
-        $this->approve();
-        $before = FestivityPublication::stateOf($this->registrationId);
-
         $registration = $this->registration();
         $this->app->disableAccessControl();
 
@@ -133,10 +133,158 @@ class FestivityPublicationStateTest extends TestCase
         } finally {
             $this->app->enableAccessControl();
         }
+    }
 
-        $this->assertSame('publicada', $before['situacao'] ?? null);
+    private function noticesOf(int $userId): int
+    {
+        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM notification WHERE user_id = ?', [$userId]);
+    }
+
+    function testOutOfApprovedTheStateLeavesWithTheFestivity()
+    {
+        $this->approve();
+        $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
+
+        $this->toDraft();
+
         $this->assertSame(Event::STATUS_DRAFT, $this->event()?->status, 'A saída do ar rodou');
-        $this->assertSame($before, FestivityPublication::stateOf($this->registrationId));
+        $this->assertNull(FestivityPublication::stateOf($this->registrationId), 'Fora do ar, sem situação');
+    }
+
+    function testAFailureToLeaveTheAirIsAFailureOfItsStep()
+    {
+        $this->approve();
+
+        $this->failingOn('entity(Event).save:before', fn () => $this->toDraft());
+
+        $state = FestivityPublication::stateOf($this->registrationId);
+        $this->assertSame(['falhou', 'saida'], [$state['situacao'] ?? null, $state['passo'] ?? null]);
+        $this->assertSame('O festejo não saiu do ar.', FestivityPublication::stepText('saida'));
+    }
+
+    private function approvalMails(): int
+    {
+        return count($this->jobs(SendMailNotification::SLUG, '%' . ProgramMails::FESTIVITY_TEMPLATES[Moderation::MAIL_APPROVED] . '%'));
+    }
+
+    function testTheApprovalNoticeGoesOnceEvenAfterItFailed()
+    {
+        $owner = $this->registration()->owner->user->id;
+        $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
+        $before = $this->noticesOf($owner);
+        $this->assertSame(0, $this->approvalMails(), 'Sem o sino, sem o e-mail');
+
+        $this->approveWithoutEvaluation();
+        $this->assertSame($before + 1, $this->noticesOf($owner), 'A repetição manda o aviso que faltou');
+        $this->assertSame(1, $this->approvalMails(), 'Um e-mail só');
+        $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
+
+        $this->approveWithoutEvaluation();
+        $this->assertSame([$before + 1, 1], [$this->noticesOf($owner), $this->approvalMails()], 'E não manda de novo');
+    }
+
+    function testAPendingNoticeSurvivesLeavingTheAir()
+    {
+        $owner = $this->registration()->owner->user->id;
+        $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
+
+        $this->failingOn('entity(Event).save:before', fn () => $this->toDraft());
+        $state = FestivityPublication::stateOf($this->registrationId);
+        $this->assertSame(['saida', false], [$state['passo'] ?? null, $state['avisado'] ?? null], 'A saída falha e o aviso segue pendente');
+
+        $this->toDraft();
+        $this->assertSame(['avisado' => false], array_diff_key((array) FestivityPublication::stateOf($this->registrationId), ['em' => true]), 'Fora do ar, só a pendência do aviso');
+
+        $before = $this->noticesOf($owner);
+        $this->approveWithoutEvaluation();
+        $this->assertSame($before + 1, $this->noticesOf($owner), 'O aviso que faltava sai na volta');
+    }
+
+    function testAFailureOnlyInTheFieldsOrTheNoticeDoesNotRewriteTheEvent()
+    {
+        $this->approve();
+        $writes = 0;
+        $this->app->hook('entity(Event).save:before', function () use (&$writes) {
+            $writes++;
+        });
+
+        foreach (['campos', 'aviso'] as $step) {
+            $this->app->conn->executeStatement(
+                'UPDATE registration_meta SET value = ? WHERE object_id = ? AND key = ?',
+                [json_encode(['situacao' => 'falhou', 'passo' => $step, 'avisado' => true, 'gestao' => true]), $this->registrationId, FestivityPublication::STATE]
+            );
+            $this->approveWithoutEvaluation();
+        }
+
+        $this->assertSame(0, $writes);
+    }
+
+    function testAFailureToLeaveTheAirDoesNotSendTheApprovalNoticeAgain()
+    {
+        $owner = $this->registration()->owner->user->id;
+        $this->approve();
+        $this->failingOn('entity(Event).save:before', fn () => $this->toDraft());
+        $before = $this->noticesOf($owner);
+
+        $this->approveWithoutEvaluation();
+
+        $this->assertSame($before, $this->noticesOf($owner), 'Já avisado, não avisa de novo');
+        $this->assertSame(Event::STATUS_ENABLED, $this->event()?->status);
+    }
+
+    function testLeavingTheAirAndComingBackDoesNotSendTheApprovalNoticeAgain()
+    {
+        $owner = $this->registration()->owner->user->id;
+        $this->approve();
+        $this->toDraft();
+        $before = $this->noticesOf($owner);
+
+        $this->approveWithoutEvaluation();
+
+        $this->assertSame($before, $this->noticesOf($owner));
+    }
+
+    function testAPublishedFestivityIsNotWrittenAgainWithoutANewEvaluation()
+    {
+        $this->approve();
+        $writes = 0;
+        $this->app->hook('entity(Event).save:before', function () use (&$writes) {
+            $writes++;
+        });
+
+        $this->approveWithoutEvaluation();
+
+        $this->assertSame(0, $writes, 'Publicada e no ar, nada a refazer');
+    }
+
+    function testAFailedStepIsRedoneEvenWithTheFestivityOnTheAir()
+    {
+        $this->approve();
+        $this->app->conn->executeStatement(
+            'UPDATE registration_meta SET value = ? WHERE object_id = ? AND key = ?',
+            [json_encode(['situacao' => 'falhou', 'passo' => 'arquivos', 'avisado' => true]), $this->registrationId, FestivityPublication::STATE]
+        );
+        $writes = 0;
+        $this->app->hook('entity(Event).save:before', function () use (&$writes) {
+            $writes++;
+        });
+
+        $this->approveWithoutEvaluation();
+
+        $this->assertGreaterThan(0, $writes, 'Com falha, a publicação é refeita');
+        $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
+    }
+
+    function testTheManagementIsWarnedOnceOfAFailure()
+    {
+        $manager = $this->userDirector->createUser('admin');
+        $before = $this->noticesOf($manager->id);
+
+        $this->failingOn('entity(Event).save:before', fn () => $this->approve());
+        $this->assertSame($before + 1, $this->noticesOf($manager->id), 'A gestão é avisada no sino');
+
+        $this->failingOn('entity(Event).save:before', fn () => $this->approveWithoutEvaluation());
+        $this->assertSame($before + 1, $this->noticesOf($manager->id), 'A mesma falha não avisa de novo');
     }
 
     function testTheStateIsNotAFieldOfTheRegistration()
