@@ -35,7 +35,8 @@ class RegistrationsSpreadsheet
     }
 
     /**
-     * Tira do cabeçalho, e assim da planilha, o nome do projeto e as seções do formulário de todas as fases.
+     * Tira do cabeçalho, e assim da planilha, o nome do projeto, a situação da publicação e as seções do formulário de
+     * todas as fases.
      *
      * @param array<string,string> $header coluna => título
      */
@@ -45,8 +46,8 @@ class RegistrationsSpreadsheet
             return;
         }
 
-        // O programa não usa projeto.
-        unset($header['projectName']);
+        // Tira o projeto e a situação da publicação.
+        unset($header['projectName'], $header[RegistrationsTable::PUBLICATION]);
 
         for ($phase = $opportunity; $phase; $phase = $phase->previousPhase) {
             foreach ($phase->registrationFieldConfigurations as $field) {

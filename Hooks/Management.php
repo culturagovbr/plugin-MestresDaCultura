@@ -51,43 +51,66 @@ final class Management
         });
     }
 
-    // Coluna da moderação e colunas do programa só na lista de inscrições das oportunidades do programa
-    // (Services\RegistrationsTable).
+    // Colunas do programa e da moderação na lista de inscrições das oportunidades do programa e, para a gestão dos
+    // festejos, a da publicação (Services\RegistrationsTable).
     private static function adjustTheRegistrationsList(Plugin $plugin): void
     {
         $app = App::i();
         $program = $plugin->programOpportunities();
         $isProgram = fn (?Opportunity $opportunity): bool => Plugin::isTheme() && $program->matches($opportunity);
 
+        // A publicação do festejo só para a gestão e só na fase de cadastro dos festejos.
+        $showsPublication = fn (?Opportunity $opportunity): bool => Plugin::isTheme()
+            && $program->registrationPhaseOf($opportunity) instanceof Services\FestivityOpportunity && Services\Curators::includes();
+
         $app->hook('entity(Registration).propertiesMetadata', function (&$result) {
             if (Plugin::isTheme()) {
                 $result[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::property();
+                $result[Services\RegistrationsTable::PUBLICATION] = Services\RegistrationsTable::publicationProperty();
             }
         });
 
-        $app->hook('component(opportunity-registrations-table).additionalHeaders', function (&$headers, &$select) use ($app, $isProgram) {
-            if ($isProgram($app->view->controller->requestedEntity ?? null)) {
+        $app->hook('component(opportunity-registrations-table).additionalHeaders', function (&$headers, &$select) use ($app, $isProgram, $showsPublication) {
+            $opportunity = $app->view->controller->requestedEntity ?? null;
+
+            if ($isProgram($opportunity)) {
                 Services\RegistrationsTable::adjust($headers, $select);
-                $app->view->jsObject['config']['mdcRegistrationsTable'] = ['after' => Services\RegistrationsTable::PLACED_AFTER, 'hidden' => Services\RegistrationsTable::UNUSED];
+                $after = Services\RegistrationsTable::PLACED_AFTER;
+                $added = [];
+
+                if ($showsPublication($opportunity)) {
+                    Services\RegistrationsTable::addPublication($headers);
+                    $after[Services\RegistrationsTable::PUBLICATION] = Services\RegistrationsTable::MODERATION;
+                    $added[] = Services\RegistrationsTable::PUBLICATION;
+                }
+
+                $app->view->jsObject['config']['mdcRegistrationsTable'] = ['after' => $after, 'hidden' => Services\RegistrationsTable::UNUSED, 'added' => $added];
             }
         });
 
-        // Cada linha da lista ganha a situação da moderação.
-        $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $program) {
+        // Cada linha da lista ganha a situação da moderação e, para a gestão, a da publicação.
+        $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $program, $showsPublication) {
             $request = $app->request;
 
             if (!$request || $request->controllerId !== 'opportunity' || $request->action !== 'findRegistrations') {
                 return;
             }
 
-            $candidate = Plugin::isTheme() ? $program->of($app->repo('Opportunity')->find((int) $request->get('@opportunity'))) : null;
+            $opportunity = $app->repo('Opportunity')->find((int) $request->get('@opportunity'));
+            $candidate = Plugin::isTheme() ? $program->of($opportunity) : null;
 
             if ($candidate) {
                 $festivity = $candidate instanceof Services\FestivityOpportunity;
+                $publication = $festivity && $showsPublication($opportunity);
+                $states = $publication ? Services\FestivityPublication::statesOf(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result))) : [];
 
                 foreach ($result as &$row) {
                     if (is_array($row) && array_key_exists('status', $row)) {
                         $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
+                    }
+
+                    if ($publication && is_array($row) && isset($row['id']) && array_key_exists('status', $row)) {
+                        $row[Services\RegistrationsTable::PUBLICATION] = Services\RegistrationsTable::publicationLabel($states[(int) $row['id']] ?? null);
                     }
                 }
                 unset($row);

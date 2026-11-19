@@ -6,12 +6,15 @@ use MapasCulturais\i;
 
 /**
  * Lista de cadastros das oportunidades do programa na gestão: a situação da moderação no lugar do resultado da
- * avaliação, a última atualização e sem as colunas que o programa não usa.
+ * avaliação, a da publicação do festejo para a gestão, a última atualização e sem as colunas que o programa não usa.
  */
 class RegistrationsTable
 {
     /** O valor calculado em cada linha da API da lista (ver `label`). */
     const MODERATION = 'mdcModeration';
+
+    /** A situação da publicação do festejo, só para a gestão (ver `publicationLabel`). */
+    const PUBLICATION = 'mdcPublication';
 
     /** Colunas à vista no padrão do programa, cada uma depois da outra indicada. */
     const PLACED_AFTER = [self::MODERATION => 'agent', 'updateTimestamp' => 'status'];
@@ -53,6 +56,36 @@ class RegistrationsTable
     static function property(): array
     {
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Situação da moderação')];
+    }
+
+    /** Propriedade só de leitura da inscrição, que leva a situação da publicação do festejo da API à tela. */
+    static function publicationProperty(): array
+    {
+        return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Publicação')];
+    }
+
+    // Põe a coluna da publicação depois da situação da moderação.
+    static function addPublication(array &$headers): void
+    {
+        $headers = array_values(array_filter($headers, fn ($header) => ($header['slug'] ?? $header['value'] ?? null) !== self::PUBLICATION));
+        $moderation = array_search(self::MODERATION, array_column($headers, 'slug'), true);
+        $publication = ['text' => i::__('Publicação'), 'value' => self::PUBLICATION, 'slug' => self::PUBLICATION];
+        array_splice($headers, $moderation === false ? count($headers) : $moderation + 1, 0, [$publication]);
+    }
+
+    /**
+     * @param ?array{situacao?: string, passo?: string} $state
+     * @return string o texto da publicação, escapado; vazio sem situação
+     */
+    static function publicationLabel(?array $state): string
+    {
+        $label = match ($state['situacao'] ?? null) {
+            'publicada' => i::__('Publicada'),
+            'falhou' => sprintf(i::__('Falhou: %s'), FestivityPublication::stepText((string) ($state['passo'] ?? ''))),
+            default => '',
+        };
+
+        return htmlspecialchars($label, ENT_QUOTES);
     }
 
     /** O nome da situação de uma linha da API da lista, com o rótulo da oportunidade. */

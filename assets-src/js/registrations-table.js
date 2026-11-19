@@ -1,12 +1,32 @@
 // Padrão de colunas da lista de cadastros do programa (ver Services\RegistrationsTable): o do core sem as colunas que o
-// programa não usa e com as novas no lugar; um padrão salvo para a oportunidade vale no lugar deste.
+// programa não usa e com as novas no lugar; o padrão salvo da oportunidade vale, com as colunas novas que não conhece.
 (function () {
     const config = $MAPAS.config.mdcRegistrationsTable;
     const tables = $MAPAS.config.entityTable?.columnsConfig?.tables;
     const core = tables?.['opportunity-findRegistrations-registrationsList'];
     const key = `opportunity-findRegistrations-${$MAPAS.requestedEntity?.id}-registrationsList`;
 
-    if (!config || !core || tables[key]) {
+    if (!config || !core) {
+        return;
+    }
+
+    // No padrão salvo da oportunidade, a coluna nova que ele não conhece entra no lugar dela.
+    if (tables[key]) {
+        const saved = tables[key];
+
+        for (const slug of config.added || []) {
+            if ((saved.known || []).includes(slug) || (saved.order || []).includes(slug)) {
+                continue;
+            }
+
+            for (const list of [saved.visible, saved.order]) {
+                if (Array.isArray(list) && !list.includes(slug)) {
+                    const index = list.indexOf(config.after[slug]);
+                    list.splice(index < 0 ? list.length : index + 1, 0, slug);
+                }
+            }
+        }
+
         return;
     }
 
