@@ -84,23 +84,34 @@ final class FestivityFiles
             }
 
             try {
-                $copy = $source ? $this->copyFrom($registration, $event, $attachment, $group, $this->nameOf($marked, $attachment), $source) : null;
+                // A cópia da mesma origem fica; a nova tem a origem gravada logo depois de criada.
+                $keep = $source ? array_key_first(array_filter($current, fn ($copy) => $copy['file'] === $source && ($copy['group'] ?? null) === $group)) : null;
+
+                if ($source && $keep === null) {
+                    $keep = $this->copyFrom($registration, $event, $attachment, $group, $this->nameOf($marked, $attachment), $source)->id;
+                    $copies[$keep] = ['rfc' => $attachment, 'file' => $source, 'group' => $group];
+                    $this->store($event, $copies);
+                }
+
+                $stale = array_diff_key($current, $keep === null ? [] : [$keep => true]);
+                $this->remove($event, array_keys($stale));
+                $copies = array_diff_key($copies, $stale);
+
+                if (self::isUnique($group)) {
+                    $this->clearGroup($event, $group, except: $keep);
+                }
             } catch (\Throwable $error) {
                 $failure ??= $error;
-                continue;
             }
-
-            $this->remove($event, array_keys($current));
-
-            if (self::isUnique($group)) {
-                $this->clearGroup($event, $group, except: $copy?->id);
-            }
-
-            $copies = array_diff_key($copies, $current) + ($copy ? [$copy->id => ['rfc' => $attachment, 'file' => $source, 'group' => $group]] : []);
         }
 
         $this->store($event, $copies);
-        $this->setPrivacy($event, array_keys($copies), private: false);
+
+        try {
+            $this->setPrivacy($event, array_keys($copies), private: false);
+        } catch (\Throwable $error) {
+            $failure ??= $error;
+        }
 
         if ($failure) {
             throw $failure;
