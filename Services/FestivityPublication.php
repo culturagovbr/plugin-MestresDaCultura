@@ -238,7 +238,7 @@ class FestivityPublication
     }
 
     /**
-     * Aprovada, publica o evento, fecha os campos reabertos e, na primeira vez, avisa; fora de aprovada, rascunho; com
+     * Aprovada, fecha os campos reabertos, publica o evento e, na primeira vez, avisa; fora de aprovada, rascunho; com
      * `$removing`, lixeira. Erro vai ao log; aprovada, a situação guarda "publicada" ou o passo que falhou.
      */
     function sync(Registration $registration, bool $removing = false): void
@@ -254,11 +254,11 @@ class FestivityPublication
                 $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id);
             } elseif ($registration->status === Registration::STATUS_APPROVED) {
                 $first = null;
-                $failed = $this->attempt(function () use ($registration, &$first) {
+                $failed = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
+                $writing = $this->attempt(function () use ($registration, &$first) {
                     $first = $this->write($registration);
                 }, 'o festejo da inscrição %d não foi publicado', $id, 'inesperado');
-                $closing = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
-                $failed ??= $closing;
+                $failed ??= $writing;
 
                 if ($first) {
                     $notice = $this->attempt(
