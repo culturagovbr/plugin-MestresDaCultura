@@ -25,7 +25,7 @@ final class Moderation
         self::reopenEvaluationOnResend($plugin);
         self::validateOnlyTheReopenedFields($plugin);
         self::validateTheResend($plugin);
-        self::showModerationToOwner($plugin);
+        self::showModerationAndPublication($plugin);
     }
 
     // No programa, cada parecer é enviado uma vez só (Services\EvaluationSendGuard); na tela, uma ação por vez.
@@ -207,9 +207,8 @@ final class Moderation
         });
     }
 
-    // Resultado da moderação para o dono no `tabs-alert`, acima das abas da inscrição: em análise, devolvido com o
-    // resultado de cada campo, ou aprovado com o certificado; no festejo, com o texto do festejo.
-    private static function showModerationToOwner(Plugin $plugin): void
+    // No `tabs-alert`, acima das abas: para o dono, o resultado da moderação; para a gestão do festejo, a publicação.
+    private static function showModerationAndPublication(Plugin $plugin): void
     {
         $app = App::i();
 
@@ -221,51 +220,66 @@ final class Moderation
                 return;
             }
 
-            if ($app->user->is('guest') || $registration->owner?->user?->id !== $app->user->id) {
-                return;
-            }
+            $isOwner = !$app->user->is('guest') && $registration->owner?->user?->id === $app->user->id;
+            $moderation = null;
 
-            $moderation = (new Services\Moderation)->pendingView($registration);
+            if ($isOwner) {
+                $moderation = (new Services\Moderation)->pendingView($registration);
 
-            // Em cada situação, o selo do topo da ficha diz o mesmo que o aviso, no lugar de "Enviada".
-            if ($moderation) {
-                Services\ProgramVocabulary::apply(['Enviada' => i::__('Pendente de moderação')]);
-            }
+                // Em cada situação, o selo do topo da ficha diz o mesmo que o aviso, no lugar de "Enviada".
+                if ($moderation) {
+                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Pendente de moderação')]);
+                }
 
-            // Em análise: o aviso do que acontece depois.
-            if (!$moderation && Services\Moderation::underReview($registration->status, $registration->editableFields, $registration->editSentTimestamp)) {
-                Services\ProgramVocabulary::apply(['Enviada' => i::__('Em análise')]);
-                $moderation = ['status' => 'review'];
-            }
+                // Em análise: o aviso do que acontece depois.
+                if (!$moderation && Services\Moderation::underReview($registration->status, $registration->editableFields, $registration->editSentTimestamp)) {
+                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Em análise')]);
+                    $moderation = ['status' => 'review'];
+                }
 
-            // Aprovado com o certificado: nas mestras, o selo da mestra; no festejo, o do festejo publicado.
-            if (!$moderation && $registration->status === Registration::STATUS_APPROVED) {
-                $festivity = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity)
-                    ? Services\FestivityPublication::publishedEventOf($registration)
-                    : null;
-                $seal = $festivity
-                    ? $plugin->festivitySeal()->relationOf($festivity)
-                    : ($plugin->fixedOpportunity()->includes($registration) ? $plugin->programSeal()->relationOf($registration) : null);
+                // Aprovado com o certificado: nas mestras, o selo da mestra; no festejo, o do festejo publicado.
+                if (!$moderation && $registration->status === Registration::STATUS_APPROVED) {
+                    $festivity = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity)
+                        ? Services\FestivityPublication::publishedEventOf($registration)
+                        : null;
+                    $seal = $festivity
+                        ? $plugin->festivitySeal()->relationOf($festivity)
+                        : ($plugin->fixedOpportunity()->includes($registration) ? $plugin->programSeal()->relationOf($registration) : null);
 
-                if ($seal) {
-                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
-                    $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
+                    if ($seal) {
+                        Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
+                        $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
+                    }
                 }
             }
 
-            if (!$moderation) {
+            // Para a gestão, a situação da publicação do festejo e o "Publicar de novo".
+            $publication = $plugin->programOpportunities()->registrationPhaseOf($registration->opportunity) instanceof Services\FestivityOpportunity
+                && Services\Curators::includes()
+                ? Services\FestivityPublication::view(Services\FestivityPublication::stateOf($registration->id))
+                : null;
+
+            if (!$moderation && !$publication) {
                 return;
             }
 
-            $moderation['festivity'] = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity);
-            $this->import('mdc-moderation-notice');
-            $json = htmlspecialchars(json_encode($moderation), ENT_QUOTES);
+            $blocks = '';
 
-            echo <<<HTML
-                <template #tabs-alert>
-                    <mdc-moderation-notice :moderation="{$json}"></mdc-moderation-notice>
-                </template>
-            HTML;
+            if ($moderation) {
+                $moderation['festivity'] = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity);
+                $this->import('mdc-moderation-notice');
+                $json = htmlspecialchars(json_encode($moderation), ENT_QUOTES);
+                $blocks .= "<mdc-moderation-notice :moderation=\"{$json}\"></mdc-moderation-notice>";
+            }
+
+            if ($publication) {
+                $this->import('mdc-festivity-publication');
+                $json = htmlspecialchars(json_encode($publication + ['id' => $registration->id]), ENT_QUOTES);
+                $blocks .= "<mdc-festivity-publication :publication=\"{$json}\"></mdc-festivity-publication>";
+            }
+
+            // Um só espaço de aviso acima das abas, com o aviso do dono e o bloco da gestão.
+            echo "<template #tabs-alert>{$blocks}</template>";
         });
     }
 }
