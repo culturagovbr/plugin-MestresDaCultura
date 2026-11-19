@@ -54,7 +54,7 @@ class FestivityApprovalNoticeTest extends TestCase
         $this->assertStringContainsString('O cadastro do seu festejo no Calendário de Festejos Populares foi aprovado.', implode(' ', $notices), 'E o aviso no sino');
     }
 
-    function testANewApprovalDoesNotRepeatTheFirstApprovalMail()
+    function testEachApprovalSendsTheMailLikeTheMasters()
     {
         $this->approve();
         $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, FestivityPublication::APPROVED]);
@@ -62,10 +62,10 @@ class FestivityApprovalNoticeTest extends TestCase
         $this->approve();
 
         $this->assertNotSame('2025-12-01 10:00:00', $this->approvedVersion()['evaluatedAt'], 'A segunda aprovação trocou a versão');
-        $this->assertCount(1, $this->approvalMails(), 'Só a primeira aprovação avisa');
+        $this->assertCount(2, $this->approvalMails(), 'Cada aprovação avisa, como nas mestras');
     }
 
-    function testOffTheAirAndBackDoesNotRepeatTheMail()
+    function testOffTheAirAndBackSendsTheMailAgain()
     {
         $this->approve();
         $registration = $this->registration();
@@ -75,7 +75,7 @@ class FestivityApprovalNoticeTest extends TestCase
         $this->app->enableAccessControl();
 
         $this->assertSame(\MapasCulturais\Entities\Event::STATUS_ENABLED, $this->event()->status, 'De volta ao ar');
-        $this->assertCount(1, $this->approvalMails(), 'Sem novo aviso');
+        $this->assertCount(2, $this->approvalMails(), 'A nova aprovação avisa');
     }
 
     function testAFailureOfTheNoticeKeepsTheFestivityPublished()

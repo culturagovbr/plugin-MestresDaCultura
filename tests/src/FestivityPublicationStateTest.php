@@ -167,37 +167,33 @@ class FestivityPublicationStateTest extends TestCase
         return count($this->jobs(SendMailNotification::SLUG, '%' . ProgramMails::FESTIVITY_TEMPLATES[Moderation::MAIL_APPROVED] . '%'));
     }
 
-    function testTheApprovalNoticeGoesOnceEvenAfterItFailed()
+    function testPublishingAgainSendsOnlyThePendingNotice()
     {
         $owner = $this->registration()->owner->user->id;
         $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
         $before = $this->noticesOf($owner);
         $this->assertSame(0, $this->approvalMails(), 'Sem o sino, sem o e-mail');
 
-        $this->approveWithoutEvaluation();
-        $this->assertSame($before + 1, $this->noticesOf($owner), 'A repetição manda o aviso que faltou');
-        $this->assertSame(1, $this->approvalMails(), 'Um e-mail só');
+        (new FestivityPublication)->republish($this->registration());
+        $this->assertSame([$before + 1, 1], [$this->noticesOf($owner), $this->approvalMails()], 'Publicar de novo manda o aviso que faltou');
         $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
 
-        $this->approveWithoutEvaluation();
+        (new FestivityPublication)->republish($this->registration());
         $this->assertSame([$before + 1, 1], [$this->noticesOf($owner), $this->approvalMails()], 'E não manda de novo');
     }
 
-    function testAPendingNoticeSurvivesLeavingTheAir()
+    function testPublishingAgainDoesNotRepeatANoticeAlreadySent()
     {
-        $owner = $this->registration()->owner->user->id;
-        $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
+        $this->approve();
+        $this->app->conn->executeStatement(
+            'UPDATE registration_meta SET value = ? WHERE object_id = ? AND key = ?',
+            [json_encode(['situacao' => 'falhou', 'passo' => 'campos', 'avisado' => true, 'gestao' => true]), $this->registrationId, FestivityPublication::STATE]
+        );
 
-        $this->failingOn('entity(Event).save:before', fn () => $this->toDraft());
-        $state = FestivityPublication::stateOf($this->registrationId);
-        $this->assertSame(['saida', false], [$state['passo'] ?? null, $state['avisado'] ?? null], 'A saída falha e o aviso segue pendente');
+        (new FestivityPublication)->republish($this->registration());
 
-        $this->toDraft();
-        $this->assertSame(['avisado' => false], array_diff_key((array) FestivityPublication::stateOf($this->registrationId), ['em' => true]), 'Fora do ar, só a pendência do aviso');
-
-        $before = $this->noticesOf($owner);
-        $this->approveWithoutEvaluation();
-        $this->assertSame($before + 1, $this->noticesOf($owner), 'O aviso que faltava sai na volta');
+        $this->assertSame(1, $this->approvalMails(), 'Só o aviso da aprovação');
+        $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
     }
 
     function testAFailureOnlyInTheFieldsOrTheNoticeDoesNotRewriteTheEvent()
@@ -219,7 +215,7 @@ class FestivityPublicationStateTest extends TestCase
         $this->assertSame(0, $writes);
     }
 
-    function testAFailureToLeaveTheAirDoesNotSendTheApprovalNoticeAgain()
+    function testANewApprovalAfterAFailedExitNotifiesLikeTheMasters()
     {
         $owner = $this->registration()->owner->user->id;
         $this->approve();
@@ -228,11 +224,11 @@ class FestivityPublicationStateTest extends TestCase
 
         $this->approveWithoutEvaluation();
 
-        $this->assertSame($before, $this->noticesOf($owner), 'Já avisado, não avisa de novo');
+        $this->assertSame($before + 1, $this->noticesOf($owner), 'Cada aprovação avisa');
         $this->assertSame(Event::STATUS_ENABLED, $this->event()?->status);
     }
 
-    function testLeavingTheAirAndComingBackDoesNotSendTheApprovalNoticeAgain()
+    function testLeavingTheAirAndComingBackNotifiesAgain()
     {
         $owner = $this->registration()->owner->user->id;
         $this->approve();
@@ -241,7 +237,7 @@ class FestivityPublicationStateTest extends TestCase
 
         $this->approveWithoutEvaluation();
 
-        $this->assertSame($before, $this->noticesOf($owner));
+        $this->assertSame($before + 1, $this->noticesOf($owner));
     }
 
     function testAPublishedFestivityIsNotWrittenAgainWithoutANewEvaluation()
