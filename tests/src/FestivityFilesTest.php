@@ -481,6 +481,40 @@ class FestivityFilesTest extends TestCase
         $this->assertSame([false, false], array_map(fn ($file) => $file->private, $files));
     }
 
+    function testARetryAfterAFailedRemovalNeitherDuplicatesNorOrphansTheCopy()
+    {
+        $portfolio = $this->addPortfolio();
+        foreach ($portfolio as $n => $attachment) {
+            $this->upload($attachment, "%PDF-1.4 portfólio {$n}");
+        }
+        $this->approve();
+        $this->upload($portfolio[1], '%PDF-1.4 portfólio novo');
+
+        $armed = true;
+        $this->app->hook('entity(EventFile).remove:before', function () use (&$armed) {
+            if ($armed) {
+                throw new \RuntimeException('falha simulada');
+            }
+        });
+
+        try {
+            $this->approveAgain();
+        } finally {
+            $armed = false;
+        }
+
+        $this->assertSame('arquivos', FestivityPublication::stateOf($this->registrationId)['passo'] ?? null);
+        $origins = (array) json_decode((string) $this->meta('event_meta', $this->event()->id, FestivityFiles::COPIES), true);
+        $this->assertContains($this->app->repo('RegistrationFile')->findOneBy(['owner' => $this->registration(), 'group' => $portfolio[1]], ['id' => 'DESC'])->id, array_column($origins, 'file'), 'A origem da cópia nova já está gravada');
+
+        $this->approveWithoutEvaluation();
+        $contents = array_map(fn ($file) => file_get_contents($file->path), $this->filesOfTheEvent('downloads'));
+        sort($contents);
+
+        $this->assertSame(['%PDF-1.4 portfólio 0', '%PDF-1.4 portfólio 2', '%PDF-1.4 portfólio novo'], $contents, 'Três arquivos, sem duplicar a cópia nova');
+        $this->assertSame('publicada', FestivityPublication::stateOf($this->registrationId)['situacao'] ?? null);
+    }
+
     function testAFileUploadedToThePortfolioOfTheEventStays()
     {
         $portfolio = $this->addPortfolio();
