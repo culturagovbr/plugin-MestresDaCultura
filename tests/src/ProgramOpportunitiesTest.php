@@ -68,6 +68,20 @@ class ProgramOpportunitiesTest extends TestCase
         $this->assertFalse($festivities->matches($this->phaseOf($this->masters)));
     }
 
+    function testOnlyTheRootIsTheRegistrationPhase()
+    {
+        $masters = new FixedOpportunity();
+        $festivities = new FestivityOpportunity();
+        $program = new ProgramOpportunities($masters, $festivities);
+
+        $this->assertSame($festivities, $program->registrationPhaseOf($this->festivities));
+        $this->assertSame($masters, $program->registrationPhaseOf($this->masters));
+        $this->assertNull($program->registrationPhaseOf($this->phaseOf($this->festivities)), 'A fase final não é a de cadastro');
+        $this->assertNull($program->registrationPhaseOf($this->phaseOf($this->masters)), 'Nem a fase das mestras');
+        $this->assertNull($program->registrationPhaseOf($this->other));
+        $this->assertNull($program->registrationPhaseOf(null));
+    }
+
     function testTheIdsAreThoseOfBothOpportunities()
     {
         $ids = (new ProgramOpportunities)->ids();

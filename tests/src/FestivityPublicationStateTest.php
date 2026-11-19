@@ -318,6 +318,19 @@ class FestivityPublicationStateTest extends TestCase
         $this->assertNull(FestivityPublication::stateOf($this->registrationId));
     }
 
+    function testTheStatesComeOnlyForRegistrationsWithAValidOne()
+    {
+        $this->approve();
+
+        $states = FestivityPublication::statesOf([$this->registrationId, 999999]);
+        $this->assertSame([$this->registrationId], array_keys($states), 'Só as que têm situação');
+        $this->assertSame('publicada', $states[$this->registrationId]['situacao'] ?? null);
+        $this->assertSame([], FestivityPublication::statesOf([]));
+
+        $this->app->conn->executeStatement('UPDATE registration_meta SET value = ? WHERE object_id = ? AND key = ?', ['não é JSON', $this->registrationId, FestivityPublication::STATE]);
+        $this->assertSame([], FestivityPublication::statesOf([$this->registrationId]), 'Situação ilegível fica de fora');
+    }
+
     function testTheStateIsNotAFieldOfTheRegistration()
     {
         $this->approve();
