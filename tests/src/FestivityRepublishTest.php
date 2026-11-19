@@ -130,6 +130,42 @@ class FestivityRepublishTest extends TestCase
         $this->assertSame(Event::STATUS_DRAFT, $this->event()?->status);
     }
 
+    /** @return ?array a situação que a ficha passa ao bloco da publicação; sem o bloco, null */
+    private function publicationBlockFor(\MapasCulturais\Entities\User $user, ?string &$page = null): ?array
+    {
+        $page = $this->singlePageFor($user);
+
+        if (!preg_match('/<mdc-festivity-publication [^>]*:publication="([^"]*)"/', $page, $match)) {
+            return null;
+        }
+
+        return json_decode(html_entity_decode($match[1], ENT_QUOTES), true);
+    }
+
+    function testTheFichaShowsThePublicationOnlyToTheManagement()
+    {
+        $this->failingOn('entity(Event).save:before', fn () => $this->approve());
+
+        $block = $this->publicationBlockFor($this->userDirector->createUser('admin'), $page);
+        $this->assertSame(['situacao' => 'falhou', 'texto' => FestivityPublication::stepText('evento'), 'id' => $this->registrationId], $block);
+        $this->assertStringNotContainsString('<mdc-moderation-notice', $page, 'A gestão que não é dona não recebe o aviso da dona');
+
+        $this->assertNull($this->publicationBlockFor($this->registration()->owner->user), 'A dona não vê');
+    }
+
+    function testAnOwnerWhoIsAlsoTheManagementGetsOneAlertSlot()
+    {
+        $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
+        $owner = $this->registration()->owner->user;
+        $this->app->disableAccessControl();
+        $owner->addRole('admin');
+        $this->app->enableAccessControl();
+
+        $this->assertNotNull($this->publicationBlockFor($owner, $page));
+        $this->assertSame(1, substr_count($page, '#tabs-alert'), 'Um só espaço de aviso');
+        $this->assertStringContainsString('<mdc-moderation-notice', $page, 'Com o aviso da dona');
+    }
+
     function testTheRegistrationIsReloadedBeforeRedoing()
     {
         $this->failingOn('entity(Event).save:before', fn () => $this->approve());
