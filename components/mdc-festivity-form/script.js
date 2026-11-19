@@ -150,25 +150,6 @@ app.component('mdc-festivity-form', {
             }
         },
 
-        // Um período preenchido na agenda e não adicionado barra a troca de etapa e a saída, e leva a pessoa até ele.
-        agendaPending() {
-            if (!this.$refs.agenda?.pending()) {
-                return false;
-            }
-
-            this.errors = { pendingPeriod: [this.text('periodo pendente')] };
-            this.$refs.agenda.focusPending();
-            return true;
-        },
-
-        // O que a agenda cobrava sai quando ela muda; a próxima conferência diz se ainda falta.
-        agendaChanged() {
-            for (const key of ['occurrences', 'place', 'removedPlace', 'pendingPeriod']) {
-                delete this.errors[key];
-                delete this.entity.__validationErrors?.[key];
-            }
-        },
-
         // Confere e marca o que falta; true quando nada falta.
         async confirm(step) {
             try {
@@ -187,10 +168,6 @@ app.component('mdc-festivity-form', {
         },
 
         async next() {
-            if (this.agendaPending()) {
-                return;
-            }
-
             this.saving = true;
 
             try {
@@ -209,7 +186,7 @@ app.component('mdc-festivity-form', {
         },
 
         async goTo(step) {
-            if (step === this.step || this.saving || this.agendaPending()) {
+            if (step === this.step || this.saving) {
                 return;
             }
 
@@ -230,10 +207,6 @@ app.component('mdc-festivity-form', {
 
         // Grava a etapa sem trocar de etapa.
         async saveStep() {
-            if (this.agendaPending()) {
-                return;
-            }
-
             this.saving = true;
 
             try {
@@ -247,10 +220,6 @@ app.component('mdc-festivity-form', {
         },
 
         async saveAndExit(modal) {
-            if (this.agendaPending()) {
-                return;
-            }
-
             this.saving = true;
 
             try {
@@ -273,10 +242,6 @@ app.component('mdc-festivity-form', {
 
         // Publicar cobra as 6 etapas (FestivityForm no servidor); o que faltar aparece aqui.
         async publish() {
-            if (this.agendaPending()) {
-                return;
-            }
-
             this.saving = true;
 
             try {

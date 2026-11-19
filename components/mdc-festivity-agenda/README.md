@@ -1,17 +1,20 @@
 # Componente `<mdc-festivity-agenda>`
 
-Agenda do festejo na etapa 2 do cadastro (itens 7 e 11 a 13 da planilha V2): os períodos do ano, cada um com o seu local.
+A agenda do festejo, dentro do `entity-field` do campo `mdc-festejo-agenda` da inscrição.
 
-- Cada período é uma ocorrência do core (`eventoccurrence`): um dia, ou todos os dias do início ao fim, gravada como o "Criar ocorrência" do core.
-- O local é um espaço de quem cadastra: um dos que já tem ou um novo, com o endereço pelo `entity-location` do core (CEP, estado, município e mapa). O espaço não tem página própria (`MDC\Services\FestivityPlace`).
-- A UF, a cidade e a região do festejo saem do primeiro local da agenda, no servidor.
-- O que falta (sem período, local sem estado ou município) vem dos erros da etapa (`occurrences`, `place`).
+- Cada período tem data, hora e local. O local é um dos publicados do dono da inscrição no subsite dos locais de
+  festejo (`$MAPAS.config.mdcFestivityAgenda.subsiteId`) ou um local novo, com o endereço pelo `entity-location` do
+  core sobre um espaço que não é gravado.
+- Emite `{locais, periodos}`; não grava espaço nem ocorrência. O servidor confere tudo e monta a regra e o texto de
+  cada período (`MDC\Services\FestivityAgendaField`).
 
 ## Propriedades
 
-- *Entity **entity*** - o festejo, já salvo.
-- *Boolean **required*** - marca "obrigatório".
+- *Entity **entity*** - a inscrição.
+- *String **prop*** - o campo da agenda.
+- *Boolean **disabled*** - só leitura.
+- *String **fieldLabel*** - o rótulo do grupo.
 
 ## Eventos
 
-- **change** - a agenda mudou.
+- **change** - `{locais, periodos}`, ou `null` sem período.

@@ -1,6 +1,5 @@
 app.component('mdc-festivity-agenda', {
     template: $TEMPLATES['mdc-festivity-agenda'],
-
     emits: ['change'],
 
     props: {
@@ -8,9 +7,18 @@ app.component('mdc-festivity-agenda', {
             type: Entity,
             required: true,
         },
-        required: {
+        prop: {
+            type: String,
+            required: true,
+        },
+        disabled: {
             type: Boolean,
             default: false,
+        },
+        // O rótulo do `entity-field`, que nomeia o grupo.
+        fieldLabel: {
+            type: String,
+            default: '',
         },
     },
 
@@ -18,45 +26,65 @@ app.component('mdc-festivity-agenda', {
         const text = Utils.getTexts('mdc-festivity-agenda');
         // Troca cada `%s` do texto pelo próximo valor.
         const format = (key, ...values) => values.reduce((s, v) => s.replace('%s', v), text(key));
-        return { text, format };
+        return { text, format, config: $MAPAS.config.mdcFestivityAgenda, statesAndCities: $MAPAS.config.statesAndCities || {} };
     },
 
     data() {
+        const stored = this.storedValue();
+
         return {
-            occurrences: [],
-            // os locais de quem cadastra, para reaproveitar
-            places: [],
+            places: stored.locais,
+            periods: stored.periodos,
+            // Os locais publicados do dono da inscrição, para escolher.
+            ownPlaces: [],
             adding: false,
-            placeId: '',
+            placeKey: '',
             newPlace: null,
             startsOn: '',
             until: '',
             startsAt: '',
             endsAt: '',
             error: '',
-            saving: false,
+            // O campo do formulário com problema, que o erro descreve.
+            invalid: '',
             loading: true,
             failed: false,
+            announcement: '',
         };
     },
 
     computed: {
-        // O que o servidor cobra da agenda (FestivityForm): sem período, ou o local sem estado e município.
-        errors() {
-            const errors = this.entity.__validationErrors || {};
-            return [...(errors.occurrences || []), ...(errors.place || []), ...(errors.removedPlace || [])];
+        ids() {
+            return `${this.prop}-agenda`;
         },
 
-        // No festejo publicado, o último período só sai depois de entrar um novo.
-        keepsTheLast() {
-            return this.entity.status > 0 && this.occurrences.filter((occurrence) => !this.isRemoved(occurrence)).length === 1;
+        // Os locais para escolher: os da agenda que seguem disponíveis e os publicados do dono, sem repetir.
+        choices() {
+            const listed = this.places.filter((place) => place.id).map((place) => place.id);
+            const available = this.places.filter((place) => place.nome);
+            const own = this.ownPlaces
+                .filter((space) => !listed.includes(space.id))
+                .map((space) => ({ chave: `l${space.id}`, id: space.id, nome: space.name, cidade: space.En_Municipio, uf: space.En_Estado }));
+
+            return [...available, ...own];
         },
     },
 
-    // Lê a agenda e os locais; se a leitura falhar, mostra o aviso.
     async created() {
+        if (this.disabled) {
+            this.loading = false;
+            return;
+        }
+
         try {
-            await this.refresh();
+            const owner = Number(this.entity.owner?.id ?? this.entity.owner);
+            this.ownPlaces = owner ? await new API('space').find({
+                '@select': 'id,name,En_Municipio,En_Estado',
+                owner: `EQ(${owner})`,
+                status: 'EQ(1)',
+                subsite: `EQ(${Number(this.config?.subsiteId)})`,
+                '@order': 'name ASC',
+            }) : [];
         } catch {
             this.failed = true;
         } finally {
@@ -65,90 +93,42 @@ app.component('mdc-festivity-agenda', {
     },
 
     methods: {
-        async load() {
-            const api = new API('eventoccurrence');
-            this.occurrences = await api.find({
-                event: `EQ(${this.entity.id})`,
-                '@select': 'id,rule,space.{name,status,En_Municipio,En_Estado,currentUserPermissions}',
-                '@order': 'startsOn ASC',
-            });
-        },
+        // A resposta gravada: o objeto, ou o texto JSON dele.
+        storedValue() {
+            let value = this.entity[this.prop];
 
-        // Local na lixeira, ou que não vem para quem vê.
-        isRemoved(occurrence) {
-            return !occurrence.space || occurrence.space.status < 0;
-        },
-
-        // Só quem pode editar o local.
-        canEditPlace(occurrence) {
-            return !this.isRemoved(occurrence) && !!occurrence.space.currentUserPermissions?.modify;
-        },
-
-        // O local editado (mdc-place-editor) muda o nome na agenda e na lista de escolha.
-        async refresh() {
-            await Promise.all([this.load(), this.loadPlaces()]);
-        },
-
-        async loadPlaces() {
-            const api = new API('space');
-            // Só os locais de quem cadastrou o festejo, também quando quem edita é o suporte.
-            const owner = this.entity.owner?.id ?? this.entity.owner;
-            this.places = await api.find({
-                '@select': 'id,name,En_Municipio,En_Estado',
-                '@permissions': '@control',
-                ...(Number(owner) ? { owner: `EQ(${Number(owner)})` } : {}),
-                // o local é rascunho até um festejo publicado usá-lo (MDC\Services\FestivityPlace::syncStatus)
-                'status': 'GTE(0)',
-                '@order': 'name ASC',
-            });
-        },
-
-        placeOf(space) {
-            return [space?.En_Municipio, space?.En_Estado].filter(Boolean).join('/') || this.text('sem endereco');
-        },
-
-        start() {
-            this.adding = true;
-            this.placeId = this.places.length === 1 ? this.places[0].id : '';
-            this.choosePlace();
-        },
-
-        // O local novo é de quem cadastra, com a permissão que o entity-location lê.
-        choosePlace() {
-            this.newPlace = null;
-
-            if (this.placeId === 'new') {
-                const place = new Entity('space');
-                place.currentUserPermissions = { '@control': true };
-                this.newPlace = place;
+            if (typeof value === 'string') {
+                try {
+                    value = JSON.parse(value);
+                } catch {
+                    value = null;
+                }
             }
+
+            return {
+                locais: Array.isArray(value?.locais) ? value.locais : [],
+                periodos: Array.isArray(value?.periodos) ? value.periodos : [],
+            };
         },
 
-        cancel() {
-            this.adding = false;
-            this.error = '';
-            this.placeId = '';
-            this.newPlace = null;
-            this.startsOn = this.until = this.startsAt = this.endsAt = '';
-            this.$nextTick(() => this.$refs.start?.focus());
+        placeOf(key) {
+            return this.choices.find((place) => place.chave === key) ?? this.places.find((place) => place.chave === key);
         },
 
-        // Há um período preenchido e não adicionado.
-        pending() {
-            return this.adding && !!(this.startsOn || this.until || this.startsAt || this.endsAt || this.placeId);
-        },
+        labelOf(place) {
+            if (!place?.nome) {
+                return this.text(this.disabled ? 'local indisponivel' : 'local removido');
+            }
 
-        // Leva a pessoa ao período pendente.
-        focusPending() {
-            const start = document.getElementById('mdc-festivity-starts-on');
-            start?.scrollIntoView({ block: 'center' });
-            start?.focus();
+            const region = [place.cidade, place.uf].filter(Boolean).join('/');
+
+            return region ? `${place.nome} · ${region}` : place.nome;
         },
 
         // O texto do período, sem repetir o mês e o ano iguais: "3 a 5 de dezembro de 2026".
-        describe() {
-            const start = new Date(`${this.startsOn}T12:00:00`);
-            const end = this.until && this.until !== this.startsOn ? new Date(`${this.until}T12:00:00`) : null;
+        describe(period) {
+            const start = new Date(`${period.inicio}T12:00:00`);
+            const end = period.fim && period.fim !== period.inicio ? new Date(`${period.fim}T12:00:00`) : null;
             const full = (date) => date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
             let first = full(start);
 
@@ -159,126 +139,139 @@ app.component('mdc-festivity-agenda', {
             }
 
             const days = end ? this.format('de a', first, full(end)) : first;
-            const hours = this.endsAt ? this.format('das as', this.startsAt, this.endsAt) : this.format('a partir das', this.startsAt);
+            const hours = period.horaFim ? this.format('das as', period.horaInicio, period.horaFim) : this.format('a partir das', period.horaInicio);
 
             return `${days}, ${hours}`;
         },
 
-        // A duração em minutos; o término antes do início vai até a madrugada.
-        minutes() {
-            const [startHour, startMinute] = this.startsAt.split(':').map(Number);
-            const [endHour, endMinute] = this.endsAt.split(':').map(Number);
-            const minutes = (endHour * 60 + endMinute) - (startHour * 60 + startMinute);
-
-            return minutes > 0 ? minutes : minutes + 24 * 60;
+        start() {
+            this.adding = true;
+            this.placeKey = this.choices.length === 1 ? this.choices[0].chave : '';
+            this.choosePlace();
+            this.$nextTick(() => document.getElementById(`${this.ids}-inicio`)?.focus());
         },
 
+        // O local novo fica numa entidade sem gravar, só para o endereço e o CEP.
+        choosePlace() {
+            this.newPlace = null;
+
+            if (this.placeKey === 'novo') {
+                const place = new Entity('space');
+                place.currentUserPermissions = { '@control': true };
+                this.newPlace = place;
+            }
+        },
+
+        cancel() {
+            this.adding = false;
+            this.error = '';
+            this.invalid = '';
+            this.placeKey = '';
+            this.newPlace = null;
+            this.startsOn = this.until = this.startsAt = this.endsAt = '';
+            this.$nextTick(() => this.$refs.start?.focus());
+        },
+
+        // O primeiro problema do período: [mensagem, sufixo do campo]; sem problema, vazio.
         problem() {
-            if (!this.startsOn || !this.startsAt) {
-                return this.text('falta data');
+            const place = this.newPlace;
+            const cities = this.statesAndCities[place?.En_Estado]?.cities;
+
+            if (!this.startsOn) {
+                return [this.text('falta data'), 'inicio'];
+            }
+            if (!this.startsAt) {
+                return [this.text('falta data'), 'hora-inicio'];
             }
             if (this.until && this.until < this.startsOn) {
-                return this.text('fim antes');
+                return [this.text('fim antes'), 'fim'];
             }
-            if (!this.placeId) {
-                return this.text('falta local');
+            if (this.endsAt && this.endsAt === this.startsAt) {
+                return [this.text('termino igual'), 'hora-fim'];
             }
-            if (this.placeId === 'new' && (!this.newPlace.name || !this.newPlace.En_Estado || !this.newPlace.En_Municipio)) {
-                return this.text('falta endereco');
+            if (!this.placeKey) {
+                return [this.text('falta local'), 'local'];
             }
-            // O local escolhido precisa de estado e município.
-            const chosen = this.places.find((place) => place.id === this.placeId);
-            if (chosen && (!chosen.En_Estado || !chosen.En_Municipio)) {
-                return this.text('local sem endereco');
+            if (this.placeKey === 'novo' && (!place.name?.trim() || !place.En_Estado || !place.En_Municipio)) {
+                return [this.text('falta endereco'), 'local'];
+            }
+            if (this.placeKey === 'novo' && cities && !cities.includes(place.En_Municipio)) {
+                return [this.text('cidade fora da lista'), 'local'];
             }
 
-            return '';
+            const chosen = this.placeOf(this.placeKey);
+            if (chosen?.id && (!chosen.uf || !chosen.cidade)) {
+                return [this.text('local sem endereco'), 'local'];
+            }
+
+            return [];
         },
 
-        async add() {
-            this.error = this.problem();
+        // O local novo com o endereço e o ponto que o CEP trouxe.
+        newPlaceValue() {
+            const place = this.newPlace;
+            const point = place.location;
+            const hasPoint = point && Number(point.lat) && Number(point.lng);
 
-            if (this.error) {
-                return;
-            }
-
-            this.saving = true;
-
-            try {
-                if (this.placeId === 'new') {
-                    await this.newPlace.save();
-                }
-
-                // Um dia, ou todos os dias do início ao fim; a regra vai inteira, com a duração.
-                const range = this.until && this.until !== this.startsOn;
-                const rule = {
-                    eventId: this.entity.id,
-                    spaceId: this.placeId === 'new' ? this.newPlace.id : this.placeId,
-                    frequency: range ? 'daily' : 'once',
-                    startsOn: this.startsOn,
-                    startsAt: this.startsAt,
-                    description: this.describe(),
-                    price: '',
-                };
-                if (range) {
-                    rule.until = this.until;
-                }
-                if (this.endsAt) {
-                    rule.endsAt = this.endsAt;
-                    rule.duration = this.minutes();
-                }
-
-                const response = await new API('eventoccurrence').POST(Utils.createUrl('eventoccurrence', 'index'), rule);
-                if (!response.ok) {
-                    throw await response.json().catch(() => ({}));
-                }
-
-                this.cancel();
-                this.$emit('change');
-            } catch (error) {
-                this.error = error?.data && typeof error.data === 'object' ? Object.values(error.data).flat().join(' ') : this.text('falha');
-
-                // O local novo, já gravado, fica escolhido.
-                if (this.newPlace?.id) {
-                    const id = this.newPlace.id;
-                    await this.loadPlaces().catch(() => {});
-                    this.newPlace = null;
-                    this.placeId = id;
-                }
-                this.saving = false;
-                return;
-            }
-
-            // Período gravado: relê a agenda e os locais; se a releitura falhar, mostra o aviso.
-            try {
-                await Promise.all([this.load(), this.loadPlaces()]);
-            } catch {
-                this.failed = true;
-            } finally {
-                this.saving = false;
-            }
+            return {
+                chave: `n${Date.now()}`,
+                nome: place.name.trim(),
+                cep: place.En_CEP || null,
+                logradouro: place.En_Nome_Logradouro || null,
+                numero: place.En_Num || null,
+                complemento: place.En_Complemento || null,
+                bairro: place.En_Bairro || null,
+                cidade: place.En_Municipio,
+                uf: place.En_Estado,
+                lat: hasPoint ? Number(point.lat) : null,
+                lng: hasPoint ? Number(point.lng) : null,
+            };
         },
 
-        // O foco vai para o "Remover" seguinte, ou para o "Adicionar período" quando não há mais.
-        async remove(occurrence) {
-            const index = this.occurrences.indexOf(occurrence);
+        // Com problema, o foco vai ao campo, descrito pelo erro.
+        add() {
+            const [error = '', field = ''] = this.problem();
+            this.error = error;
+            this.invalid = field;
 
-            try {
-                await occurrence.delete(true);
-            } catch (error) {
-                // O core já avisou.
+            if (error) {
+                this.$nextTick(() => document.getElementById(`${this.ids}-${field}`)?.focus());
                 return;
             }
 
-            try {
-                await this.load();
-            } catch {
-                this.failed = true;
-            }
-            this.$emit('change');
+            let key = this.placeKey;
 
-            const next = this.occurrences[Math.min(index, this.occurrences.length - 1)];
-            this.$nextTick(() => (next ? this.$refs['remove-' + next.id]?.[0] ?? this.$refs['remove-' + next.id] : this.$refs.start)?.focus());
+            if (key === 'novo') {
+                const place = this.newPlaceValue();
+                this.places.push(place);
+                key = place.chave;
+            } else if (!this.places.some((place) => place.chave === key)) {
+                this.places.push({ ...this.placeOf(key) });
+            }
+
+            const period = { inicio: this.startsOn, fim: this.until || null, horaInicio: this.startsAt, horaFim: this.endsAt || null, local: key };
+            this.periods.push(period);
+            this.periods.sort((a, b) => a.inicio.localeCompare(b.inicio));
+            this.emit();
+            this.announcement = this.format('adicionado', this.describe(period));
+            this.cancel();
+        },
+
+        // O foco vai para o remover vizinho, ou para o botão de adicionar no último.
+        remove(index) {
+            const [removed] = this.periods.splice(index, 1);
+            const used = this.periods.map((period) => period.local);
+            this.places = this.places.filter((place) => used.includes(place.chave));
+            this.emit();
+            this.announcement = this.format('removido', this.describe(removed));
+
+            const next = Math.min(index, this.periods.length - 1);
+            this.$nextTick(() => (next >= 0 ? this.$refs['remove-' + next]?.[0] : this.$refs.start)?.focus());
+        },
+
+        // Os locais e os períodos; sem período, nulo.
+        emit() {
+            this.$emit('change', this.periods.length ? { locais: this.places, periodos: this.periods } : null);
         },
     },
 });
