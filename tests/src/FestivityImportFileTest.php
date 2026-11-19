@@ -6,6 +6,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MDC\Services\FestivityAccessibilityField;
+use MDC\Services\FestivityAgendaField;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
@@ -202,6 +203,19 @@ class FestivityImportFileTest extends TestCase
         $this->assertCount(1, $period);
         $this->assertSame(['Localização e agenda', 1, false], [$period[0]->step->name, $period[0]->displayOrder, (bool) $period[0]->required]);
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$period[0]->fieldName] ?? null, 'A comissão lê a resposta');
+    }
+
+    function testTheAgendaComesAfterTheUsualPeriodRequiredAndSeenByTheCommission()
+    {
+        $opportunity = $this->importFestivity();
+        $fields = $opportunity->registrationFieldConfigurations;
+        $agenda = array_values(array_filter($fields, fn ($field) => $field->fieldType === FestivityAgendaField::SLUG));
+        $territory = array_values(array_filter($fields, fn ($field) => FestivityPublication::markOf($field) === FestivityFields::TERRITORY))[0];
+
+        $this->assertCount(1, $agenda);
+        $this->assertSame(['Localização e agenda', 2, true, false], [$agenda[0]->step->name, $agenda[0]->displayOrder, (bool) $agenda[0]->required, (bool) $agenda[0]->conditional]);
+        $this->assertSame(3, $territory->displayOrder, 'O território vem depois');
+        $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$agenda[0]->fieldName] ?? null, 'A comissão lê a agenda');
     }
 
     function testTheMastersComeAfterTheLawSeenByTheCommission()
