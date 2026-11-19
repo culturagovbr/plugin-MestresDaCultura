@@ -15,12 +15,14 @@ use MDC\Services\FestivityForm;
 use MDC\Services\FestivityList;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPlace;
+use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
 use MDC\Services\OtherQueue;
+use MDC\Services\ProgramOpportunities;
 use MDC\Services\ProgramSeal;
 use MDC\Services\TreeCuration;
 use MDC\Services\TreeDuplicates;
@@ -296,6 +298,34 @@ class Controller extends \MapasCulturais\Controller
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
             ->withHeader('Content-Disposition', sprintf('attachment; filename="%s"', CurationTrees::of($tree)['file']));
         $app->halt(200, TreeExport::json($tree));
+    }
+
+    // A gestão refaz a publicação do festejo que falhou e recebe a situação depois.
+    function POST_republish()
+    {
+        if (!Plugin::isTheme()) {
+            App::i()->pass();
+        }
+
+        $this->requireAuthentication();
+
+        if (!Curators::includes()) {
+            $this->errorJson(i::__('Só a gestão do programa publica o festejo de novo.'), 403);
+        }
+
+        $registration = App::i()->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
+
+        if (!$registration || !((new ProgramOpportunities)->registrationPhaseOf($registration->opportunity) instanceof FestivityOpportunity)) {
+            $this->errorJson(i::__('Inscrição de festejo não encontrada.'), 404);
+        }
+
+        $state = (new FestivityPublication)->republish($registration);
+
+        if ($state === null) {
+            $this->errorJson(i::__('Esta inscrição não tem publicação para refazer.'), 409);
+        }
+
+        $this->json($state);
     }
 
     function POST_curationAdd()

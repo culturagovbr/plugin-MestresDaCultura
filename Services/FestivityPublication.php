@@ -154,6 +154,47 @@ class FestivityPublication
         return array_filter(array_map(fn ($value) => json_decode((string) $value, true), $rows), 'is_array');
     }
 
+    /**
+     * Refaz a publicação que falhou, com a inscrição relida do banco dentro da trava; já publicada, só devolve a
+     * situação. A saída do ar refeita devolve "fora".
+     *
+     * @return ?array{situacao: string, texto: string} a situação depois; sem falha nem publicação, null
+     */
+    function republish(Registration $registration): ?array
+    {
+        $app = App::i();
+        $lock = "hashtext('mdc.festivityPublication'), :id";
+        $app->conn->executeQuery("SELECT pg_advisory_lock({$lock})", ['id' => $registration->id]);
+
+        try {
+            $app->em->refresh($registration);
+            $state = self::stateOf($registration->id);
+
+            if (($state['situacao'] ?? null) !== 'falhou') {
+                return self::view($state);
+            }
+
+            $this->sync($registration);
+
+            return self::view(self::stateOf($registration->id)) ?? ['situacao' => 'fora', 'texto' => i::__('Fora do ar')];
+        } finally {
+            $app->conn->executeQuery("SELECT pg_advisory_unlock({$lock})", ['id' => $registration->id]);
+        }
+    }
+
+    /**
+     * @param ?array{situacao?: string, passo?: string} $state
+     * @return ?array{situacao: string, texto: string} a situação para a tela, com o texto fixo; sem situação, null
+     */
+    static function view(?array $state): ?array
+    {
+        return match ($state['situacao'] ?? null) {
+            'publicada' => ['situacao' => 'publicada', 'texto' => i::__('Publicada')],
+            'falhou' => ['situacao' => 'falhou', 'texto' => self::stepText((string) ($state['passo'] ?? ''))],
+            default => null,
+        };
+    }
+
     // O texto fixo de cada passo da publicação, para quem acompanha a falha.
     static function stepText(string $step): string
     {
