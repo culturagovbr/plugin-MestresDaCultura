@@ -3,16 +3,13 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Event;
-use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use Psr\Http\Message\ServerRequestInterface;
 use Tests\Abstract\TestCase;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
-// O cadastro do festejo em 6 etapas: o rascunho salva sem cobrar nada, "Salvar e avançar" confere a etapa e a
-// publicação confere todas, também pelo Publicar do painel.
-class FestivityFormTest extends TestCase
+// As telas do evento no festejo: a situação não muda pela edição e as telas do core levam à inscrição.
+class FestivityEventScreensTest extends TestCase
 {
     use BuildsFestivities;
     use RequestFactory;
@@ -28,44 +25,6 @@ class FestivityFormTest extends TestCase
         return [$this->app->response->getStatusCode(), json_decode($body, true) ?? $body, $this->app->response->getHeaderLine('Location')];
     }
 
-    function testTheFormHasTheSixStepsOfThePrototype()
-    {
-        $this->assertSame(
-            ['Apresentação do Festejo', 'Localização', 'Impacto Cultural, Social e Econômico', 'Sobre o Realizador', 'Marcadores Sociais', 'Apresentação e LGPD'],
-            array_column(FestivityForm::steps(), 'label')
-        );
-    }
-
-    function testOnlyTheSaasSuperAdminChecksTheSteps()
-    {
-        $event = $this->draft();
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'A dona não confere pelo evento');
-
-        $this->login($this->userDirector->createUser());
-        $this->assertStatus403($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'Nem outra pessoa');
-
-        $this->login($this->userDirector->createUser('saasSuperAdmin'));
-        $this->assertStatus200($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => 0], ajax: true), 'O saasSuperAdmin confere');
-    }
-
-    function testEachStepAsksOnlyForItsOwnFields()
-    {
-        $event = $this->draft();
-        $this->login($this->userDirector->createUser('saasSuperAdmin'));
-        $check = fn (int $step) => $this->call($this->requestFactory->GET('mdc', 'festivityCheck', [$event->id], ['step' => $step], ajax: true))[1];
-
-        $first = $check(0);
-        $this->assertArrayHasKey(FestivityFields::SIZE, $first);
-        $this->assertArrayHasKey('longDescription', $first);
-        $this->assertArrayNotHasKey('name', $first, 'O nome já está');
-        $this->assertArrayNotHasKey(FestivityFields::CONSENT, $first, 'O aceite é da etapa 6');
-        $this->assertSame([], (array) $check(2), 'A etapa 3 não tem obrigatórios');
-
-        $this->complete($event);
-        $this->assertSame([], (array) $check(0));
-    }
-
-    // A situação do festejo não muda pela edição, em qualquer caixa de letra, nem nas mãos do saasSuperAdmin.
     function testTheStatusDoesNotChangeThroughTheEdit()
     {
         $event = $this->draft();

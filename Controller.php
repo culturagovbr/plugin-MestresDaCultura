@@ -3,7 +3,6 @@
 namespace MDC;
 
 use MapasCulturais\App;
-use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Exceptions\PermissionDenied;
@@ -11,7 +10,6 @@ use MapasCulturais\i;
 use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
 use MDC\Services\FestivityFields;
-use MDC\Services\FestivityForm;
 use MDC\Services\FestivityList;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPlace;
@@ -218,36 +216,6 @@ class Controller extends \MapasCulturais\Controller
         $registration->checkPermission('view');
 
         $app->redirect($registration->singleUrl);
-    }
-
-    // Confere uma etapa do festejo, depois de salvar: os campos que faltam, campo => mensagens.
-    function GET_festivityCheck()
-    {
-        $this->requireAuthentication();
-
-        $event = $this->requestedFestivity() ?? App::i()->pass();
-        $step = isset($this->data['step']) ? (int) $this->data['step'] : null;
-
-        $this->json((object) FestivityForm::missing($event, $step));
-    }
-
-    private function requestedFestivity(): ?Event
-    {
-        $app = App::i();
-
-        if (!($id = $this->data['id'] ?? null)) {
-            return null;
-        }
-
-        $event = $app->repo('Event')->find($id) ?? $app->pass();
-
-        if (!Plugin::isFestivity($event)) {
-            $app->pass();
-        }
-
-        $event->checkPermission('modify');
-
-        return $event;
     }
 
     // Árvore pública, com os itens ativos: a de atuação, ou a do festejo pedida em `tree`.
