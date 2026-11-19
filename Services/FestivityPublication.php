@@ -4,6 +4,7 @@ namespace MDC\Services;
 
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\Notification;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
@@ -113,6 +114,7 @@ class FestivityPublication
             'arquivos' => i::__('Os arquivos do festejo não foram copiados para o evento.'),
             'campos' => i::__('Os campos reabertos da inscrição não foram fechados.'),
             'aviso' => i::__('O aviso de aprovação não saiu.'),
+            'saida' => i::__('O festejo não saiu do ar.'),
             default => i::__('Erro inesperado; veja o log do servidor.'),
         };
     }
@@ -238,8 +240,8 @@ class FestivityPublication
     }
 
     /**
-     * Aprovada, fecha os campos reabertos, publica o evento e, na primeira vez, avisa; fora de aprovada, rascunho; com
-     * `$removing`, lixeira. Erro vai ao log; aprovada, a situação guarda "publicada" ou o passo que falhou.
+     * Aprovada, fecha os campos reabertos, publica o evento e avisa o dono uma vez; fora de aprovada, rascunho; com
+     * `$removing`, lixeira. A situação guarda "publicada" ou o passo que falhou; fora do ar, sai.
      */
     function sync(Registration $registration, bool $removing = false): void
     {
@@ -250,28 +252,35 @@ class FestivityPublication
         $app->disableAccessControl();
 
         try {
-            if ($removing) {
-                $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id);
-            } elseif ($registration->status === Registration::STATUS_APPROVED) {
-                $first = null;
-                $failed = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
-                $writing = $this->attempt(function () use ($registration, &$first) {
-                    $first = $this->write($registration);
-                }, 'o festejo da inscrição %d não foi publicado', $id, 'inesperado');
-                $failed ??= $writing;
+            $before = self::stateOf($id);
 
-                if ($first) {
+            if ($removing || $registration->status !== Registration::STATUS_APPROVED) {
+                $leaving = $removing
+                    ? $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id, 'saida')
+                    : $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id, 'saida');
+                $pending = array_intersect_key((array) $before, ['avisado' => true]);
+                $state = $leaving === null ? (($before['avisado'] ?? null) === false ? $pending : null) : ['situacao' => 'falhou', 'passo' => $leaving] + $pending;
+                $this->settle($registration, $before, $state, link: !$removing);
+            } else {
+                $notified = (bool) ($before['avisado'] ?? $this->stored($id)['version'] !== null);
+                $event = null;
+                $failed = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
+                $writing = $this->attempt(function () use ($registration, $before, &$event) {
+                    $event = $this->write($registration, $before);
+                }, 'o festejo da inscrição %d não foi publicado', $id, 'inesperado');
+                $failed = $writing ?? $failed;
+
+                if ($event && !$notified) {
                     $notice = $this->attempt(
-                        fn () => (new Moderation)->notifyApproved($registration, (new FestivitySeal)->relationOf($first)?->singleUrl),
+                        fn () => (new Moderation)->notifyApproved($registration, (new FestivitySeal)->relationOf($event)?->singleUrl),
                         'o aviso de aprovação do festejo da inscrição %d não saiu', $id, 'aviso'
                     );
+                    $notified = $notice === null;
                     $failed ??= $notice;
                 }
 
                 $state = $failed === null ? ['situacao' => 'publicada'] : ['situacao' => 'falhou', 'passo' => $failed];
-                $this->attempt(fn () => $this->storeState($id, $state), 'a situação da publicação da inscrição %d não foi gravada', $id);
-            } else {
-                $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id);
+                $this->settle($registration, $before, $state + ['avisado' => $notified]);
             }
         } finally {
             $app->enableAccessControl();
@@ -311,14 +320,59 @@ class FestivityPublication
         }
     }
 
-    /** @param array{situacao: string, passo?: string} $state */
-    private function storeState(int $registrationId, array $state): void
+    /**
+     * Grava a situação nova, ou tira a situação com `null`; a falha nova, de outro passo ou sem aviso, avisa a gestão.
+     *
+     * @param ?array{situacao?: string, passo?: string, avisado?: bool, gestao?: bool} $before
+     * @param ?array{situacao?: string, passo?: string, avisado?: bool} $state
+     */
+    private function settle(Registration $registration, ?array $before, ?array $state, bool $link = true): void
     {
-        $this->storeMeta($registrationId, self::STATE, json_encode($state + ['em' => date('Y-m-d H:i:s')], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        $id = $registration->id;
+        $failed = ($state['situacao'] ?? null) === 'falhou';
+        $known = ($before['situacao'] ?? null) === 'falhou' && ($before['passo'] ?? null) === ($state['passo'] ?? null) && ($before['gestao'] ?? false);
+
+        if ($failed) {
+            $state['gestao'] = $known || $this->attempt(fn () => $this->warnManagement($registration, (string) $state['passo'], $link), 'a gestão não foi avisada da falha da inscrição %d', $id) === null;
+        }
+
+        $this->attempt(function () use ($id, $state) {
+            if ($state === null) {
+                App::i()->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $id, 'key' => self::STATE]);
+            } else {
+                $this->storeMeta($id, self::STATE, json_encode($state + ['em' => date('Y-m-d H:i:s')], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            }
+        }, 'a situação da publicação da inscrição %d não foi gravada', $id);
     }
 
-    // Escreve o evento pela versão aprovada; devolve o evento quando é a primeira publicação da inscrição.
-    private function write(Registration $registration): ?Event
+    // Avisa no sino os administradores do subsite do programa que a publicação do festejo falhou no passo dado.
+    private function warnManagement(Registration $registration, string $step, bool $link): void
+    {
+        $users = App::i()->conn->fetchFirstColumn(
+            "SELECT DISTINCT usr_id FROM role WHERE name IN ('admin', 'superAdmin') AND subsite_id IS NOT DISTINCT FROM :subsite",
+            ['subsite' => (new FestivityOpportunity)->subsiteId()]
+        );
+        $number = htmlspecialchars((string) $registration->number, ENT_QUOTES);
+        $message = sprintf(
+            i::__('A publicação do festejo da inscrição %s falhou: %s'),
+            $link ? sprintf('<a href="%s">%s</a>', htmlspecialchars((string) $registration->singleUrl, ENT_QUOTES), $number) : $number,
+            htmlspecialchars(self::stepText($step), ENT_QUOTES)
+        );
+
+        foreach ($users as $user) {
+            $notification = new Notification;
+            $notification->user = App::i()->repo('User')->find((int) $user);
+            $notification->message = $message;
+            $notification->save(true);
+        }
+    }
+
+    /**
+     * Escreve o evento pela versão aprovada; devolve o evento no ar.
+     *
+     * @param ?array{situacao?: string, passo?: string} $state a situação lida no início da publicação
+     */
+    private function write(Registration $registration, ?array $state): ?Event
     {
         $stored = $this->stored($registration->id);
         $previous = $stored['version'];
@@ -326,8 +380,10 @@ class FestivityPublication
         $isNew = $previous === null || ($evaluatedAt !== null && $evaluatedAt > (string) ($previous['evaluatedAt'] ?? ''));
         $event = $stored['event'] ? $this->linkedEvent($stored['event'], $registration) : null;
 
-        if (!$isNew && $event?->status === Event::STATUS_ENABLED) {
-            return null;
+        $written = ($state['situacao'] ?? 'publicada') === 'publicada' || in_array($state['passo'] ?? null, ['campos', 'aviso'], true);
+
+        if (!$isNew && $event?->status === Event::STATUS_ENABLED && $written) {
+            return $event;
         }
 
         $version = $isNew ? $this->version($registration, $evaluatedAt) : $previous;
@@ -355,7 +411,7 @@ class FestivityPublication
             $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
 
-        return $previous === null ? $event : null;
+        return $event;
     }
 
     /**

@@ -389,17 +389,11 @@ class Moderation
         $app = App::i();
 
         $mails = new ProgramMails();
-        $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => $mails->template($registration, self::MAIL_APPROVED),
-            'registrationId' => $registration->id,
-            'params' => ['registrationLink' => $registration->singleUrl, 'certificateLink' => $certificateUrl],
-        ]);
-
         $notification = new Notification;
         $notification->user = $registration->owner->user;
         $notification->message = sprintf($mails->notice($registration, self::MAIL_APPROVED), $registration->singleUrl);
 
-        // Grava o aviso mesmo sem usuário logado (o job da autoaplicação, a linha de comando).
+        // Grava o aviso no sino sem controle de acesso; o e-mail sai depois.
         $app->disableAccessControl();
 
         try {
@@ -407,6 +401,12 @@ class Moderation
         } finally {
             $app->enableAccessControl();
         }
+
+        $app->enqueueJob(SendMailNotification::SLUG, [
+            'template' => $mails->template($registration, self::MAIL_APPROVED),
+            'registrationId' => $registration->id,
+            'params' => ['registrationLink' => $registration->singleUrl, 'certificateLink' => $certificateUrl],
+        ]);
     }
 
     /** @param array<array{name: string, label: string, obs: string}> $refused */
