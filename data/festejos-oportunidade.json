@@ -248,7 +248,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 2,
+            "displayOrder": 3,
             "fieldOptions": [
               "Urbano",
               "Rural",
@@ -1419,6 +1419,21 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(td)": {
+            "step": "STEP(9n)",
+            "title": "Agenda do festejo",
+            "description": "Os períodos em que o festejo acontece, cada um com a data, o horário e o local.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-agenda",
+            "displayOrder": 2,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
           "FIELD(tb)": {
             "step": "STEP(9o)",
             "title": "O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?",
@@ -1580,7 +1595,8 @@
           "%FILE(sj)": "true",
           ":FIELD(ta)": "true",
           ":FIELD(tb)": "true",
-          ":FIELD(tc)": "true"
+          ":FIELD(tc)": "true",
+          ":FIELD(td)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
