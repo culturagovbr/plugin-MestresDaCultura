@@ -22,7 +22,7 @@ class RegistrationsTableTest extends TestCase
     use OpportunityBuilder;
     use UserDirector;
 
-    private function createOpportunity(User $owner): Opportunity
+    protected function createOpportunity(User $owner): Opportunity
     {
         return $this->opportunityBuilder
             ->reset(owner: $owner->profile, owner_entity: $owner->profile)
@@ -35,7 +35,7 @@ class RegistrationsTableTest extends TestCase
     }
 
     /** Cadastro enviado, com os campos reabertos e a correção enviada como pedido. */
-    private function sentRegistration(Opportunity $opportunity, array $editable = [], ?string $resent = null): Registration
+    protected function sentRegistration(Opportunity $opportunity, array $editable = [], ?string $resent = null): Registration
     {
         $this->app->disableAccessControl();
         $registration = new Registration;
@@ -54,7 +54,7 @@ class RegistrationsTableTest extends TestCase
     }
 
     /** @return array<int, array> as linhas da lista, como a tela pede, pelo id */
-    private function listRows(User $user, Opportunity $opportunity): array
+    protected function listRows(User $user, Opportunity $opportunity): array
     {
         $this->login($user);
         $this->app->reset();
@@ -129,7 +129,14 @@ class RegistrationsTableTest extends TestCase
         $this->assertArrayNotHasKey('mdcRegistrationsTable', $this->app->view->jsObject['config'] ?? []);
 
         $this->assertContains('Situação da moderação', $headersOf($fixed));
+        $this->assertSame($this->hasPublicationColumn(), in_array('Publicação', $headersOf($fixed), true), 'A publicação só nos festejos');
         $this->assertArrayHasKey('mdcRegistrationsTable', $this->app->view->jsObject['config'] ?? []);
+    }
+
+    // A oportunidade em teste tem a coluna da publicação.
+    protected function hasPublicationColumn(): bool
+    {
+        return false;
     }
 
     // O rótulo da situação devolvida na oportunidade em teste.
