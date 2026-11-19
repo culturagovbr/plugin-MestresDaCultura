@@ -139,6 +139,21 @@ class FestivityPublication
         ) : 0;
     }
 
+    /**
+     * @param int[] $registrationIds
+     * @return array<int, array> inscrição => situação da publicação, só das que têm situação
+     */
+    static function statesOf(array $registrationIds): array
+    {
+        $rows = $registrationIds ? App::i()->conn->fetchAllKeyValue(
+            'SELECT object_id, value FROM registration_meta WHERE key = :key AND object_id IN (:ids)',
+            ['key' => self::STATE, 'ids' => array_map('intval', $registrationIds)],
+            ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+        ) : [];
+
+        return array_filter(array_map(fn ($value) => json_decode((string) $value, true), $rows), 'is_array');
+    }
+
     // O texto fixo de cada passo da publicação, para quem acompanha a falha.
     static function stepText(string $step): string
     {

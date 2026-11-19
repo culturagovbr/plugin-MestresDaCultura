@@ -42,6 +42,14 @@ class ProgramOpportunities
         return null;
     }
 
+    // A oportunidade do programa cuja fase de cadastro (a raiz) é a dada; fase seguinte ou outra, null.
+    function registrationPhaseOf(?Opportunity $opportunity): ?FixedOpportunity
+    {
+        $program = $this->of($opportunity);
+
+        return $opportunity && $program?->get()?->id === $opportunity->id ? $program : null;
+    }
+
     // A oportunidade é a dos festejos ou uma fase dela.
     function isFestivityOpportunity(?Opportunity $opportunity): bool
     {

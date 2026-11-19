@@ -20,7 +20,7 @@ class ProgramApproval
     // Nas mestras, nesta ordem: o selo, os dados públicos e o aviso com o link do certificado.
     function approve(Registration $registration): void
     {
-        $program = $this->registrationPhaseOf($registration);
+        $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
             $this->publication->sync($registration);
@@ -34,7 +34,7 @@ class ProgramApproval
     // O cadastro deixou de estar aprovado.
     function revoke(Registration $registration): void
     {
-        $program = $this->registrationPhaseOf($registration);
+        $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
             $this->publication->sync($registration);
@@ -47,20 +47,12 @@ class ProgramApproval
     // O cadastro vai ser excluído: o festejo vai para a lixeira; a mestra aprovada perde o selo e os dados públicos.
     function removing(Registration $registration): void
     {
-        $program = $this->registrationPhaseOf($registration);
+        $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
             $this->publication->sync($registration, removing: true);
         } elseif ($program && $registration->status === Registration::STATUS_APPROVED) {
             $this->revoke($registration);
         }
-    }
-
-    // A oportunidade do programa cuja fase de cadastro (a raiz) recebeu a inscrição.
-    private function registrationPhaseOf(Registration $registration): ?FixedOpportunity
-    {
-        $program = $this->program->of($registration->opportunity);
-
-        return $program?->get()?->id === $registration->opportunity->id ? $program : null;
     }
 }
