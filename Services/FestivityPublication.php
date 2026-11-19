@@ -105,6 +105,40 @@ class FestivityPublication
         return is_array($state) ? $state : null;
     }
 
+    /**
+     * Marca "publicada" e avisada a inscrição aprovada com o festejo no ar, a versão guardada e sem situação; devolve
+     * quantas marcou ou, sem a oportunidade dos festejos, null.
+     */
+    static function markExistingPublications(): ?int
+    {
+        $opportunity = (new FestivityOpportunity)->get();
+
+        if (!$opportunity) {
+            return null;
+        }
+
+        $conn = App::i()->conn;
+        $ids = array_map('intval', $conn->fetchFirstColumn(
+            'SELECT r.id FROM registration r
+               JOIN registration_meta v ON v.object_id = r.id AND v.key = :approved
+              WHERE r.opportunity_id = :opportunity AND r.status = :status
+                AND NOT EXISTS (SELECT 1 FROM registration_meta s WHERE s.object_id = r.id AND s.key = :state)',
+            ['approved' => self::APPROVED, 'opportunity' => $opportunity->id, 'status' => Registration::STATUS_APPROVED, 'state' => self::STATE]
+        ));
+        $published = array_keys(self::publishedEventsOf($ids));
+
+        return $published ? $conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value)
+             SELECT nextval('registration_meta_id_seq'), id, :key, :value FROM unnest(CAST(:ids AS int[])) AS id
+             ON CONFLICT (object_id, key) DO NOTHING",
+            [
+                'key' => self::STATE,
+                'value' => json_encode(['situacao' => 'publicada', 'avisado' => true, 'em' => date('Y-m-d H:i:s')], JSON_THROW_ON_ERROR),
+                'ids' => '{' . implode(',', array_map('intval', $published)) . '}',
+            ]
+        ) : 0;
+    }
+
     // O texto fixo de cada passo da publicação, para quem acompanha a falha.
     static function stepText(string $step): string
     {

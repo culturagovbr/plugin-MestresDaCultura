@@ -304,4 +304,9 @@ return [
             __exec('DROP INDEX IF EXISTS UNQ_mdc_tree_other_review');
         }
     },
+
+    // Os festejos aprovados e no ar ganham a situação "publicada"; sem a oportunidade dos festejos, fica pendente.
+    'mdc: marca a publicação dos festejos já aprovados' => function () {
+        return \MDC\Services\FestivityPublication::markExistingPublications() !== null;
+    },
 ];
