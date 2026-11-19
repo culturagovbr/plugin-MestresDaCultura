@@ -80,6 +80,9 @@ class FestivityPublication
     const EVENT = 'mdcFestejoEvento';
     const REGISTRATION = 'mdcFestejoInscricao';
 
+    // A situação da publicação na inscrição; fora dos metadados, lida e gravada só por SQL.
+    const STATE = 'mdcFestejoPublicacao';
+
     /** @return array<string, array> os metadados privados da inscrição */
     static function registrationMetadata(): array
     {
@@ -87,6 +90,31 @@ class FestivityPublication
             self::APPROVED => ['label' => i::__('Versão aprovada do festejo'), 'type' => 'json', 'private' => true],
             self::EVENT => ['label' => i::__('Evento do festejo'), 'type' => 'integer', 'private' => true],
         ];
+    }
+
+    /** @return ?array{situacao: string, passo?: string, em: string} a situação da publicação; sem publicação, null */
+    static function stateOf(int $registrationId): ?array
+    {
+        $stored = App::i()->conn->fetchOne(
+            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :key',
+            ['id' => $registrationId, 'key' => self::STATE]
+        );
+        $state = json_decode((string) $stored, true);
+
+        return is_array($state) ? $state : null;
+    }
+
+    // O texto fixo de cada passo da publicação, para quem acompanha a falha.
+    static function stepText(string $step): string
+    {
+        return match ($step) {
+            'nome' => i::__('O nome do festejo está vazio ou longo demais.'),
+            'evento' => i::__('O evento do festejo não foi gravado ou não ficou no ar.'),
+            'arquivos' => i::__('Os arquivos do festejo não foram copiados para o evento.'),
+            'campos' => i::__('Os campos reabertos da inscrição não foram fechados.'),
+            'aviso' => i::__('O aviso de aprovação não saiu.'),
+            default => i::__('Erro inesperado; veja o log do servidor.'),
+        };
     }
 
     /** @return array<string, array> o metadado privado do evento */
@@ -210,8 +238,8 @@ class FestivityPublication
     }
 
     /**
-     * Põe o evento na situação da inscrição: aprovada, publicado, com os campos reabertos fechados e, na primeira vez,
-     * o aviso com o certificado; fora de aprovada, em rascunho; com `$removing`, na lixeira. Erro vai ao log.
+     * Aprovada, publica o evento, fecha os campos reabertos e, na primeira vez, avisa; fora de aprovada, rascunho; com
+     * `$removing`, lixeira. Erro vai ao log; aprovada, a situação guarda "publicada" ou o passo que falhou.
      */
     function sync(Registration $registration, bool $removing = false): void
     {
@@ -226,15 +254,22 @@ class FestivityPublication
                 $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id);
             } elseif ($registration->status === Registration::STATUS_APPROVED) {
                 $first = null;
-                $this->attempt(function () use ($registration, &$first) {
+                $failed = $this->attempt(function () use ($registration, &$first) {
                     $first = $this->write($registration);
-                }, 'o festejo da inscrição %d não foi publicado', $id);
-                $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id);
+                }, 'o festejo da inscrição %d não foi publicado', $id, 'inesperado');
+                $closing = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
+                $failed ??= $closing;
 
                 if ($first) {
-                    $certificate = (new FestivitySeal)->relationOf($first)?->singleUrl;
-                    $this->attempt(fn () => (new Moderation)->notifyApproved($registration, $certificate), 'o aviso de aprovação do festejo da inscrição %d não saiu', $id);
+                    $notice = $this->attempt(
+                        fn () => (new Moderation)->notifyApproved($registration, (new FestivitySeal)->relationOf($first)?->singleUrl),
+                        'o aviso de aprovação do festejo da inscrição %d não saiu', $id, 'aviso'
+                    );
+                    $failed ??= $notice;
                 }
+
+                $state = $failed === null ? ['situacao' => 'publicada'] : ['situacao' => 'falhou', 'passo' => $failed];
+                $this->attempt(fn () => $this->storeState($id, $state), 'a situação da publicação da inscrição %d não foi gravada', $id);
             } else {
                 $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id);
             }
@@ -244,14 +279,42 @@ class FestivityPublication
         }
     }
 
-    // Roda `$step`; o erro vai ao log com a mensagem e o id da inscrição.
-    private function attempt(callable $step, string $message, int $id): void
+    // Roda `$step`; o erro vai ao log com a mensagem e o id da inscrição. Devolve o passo que falhou; sem falha, null.
+    private function attempt(callable $step, string $message, int $id, ?string $name = null): ?string
     {
         try {
             $step();
+
+            return null;
         } catch (\Throwable $error) {
             App::i()->log->error(sprintf("MDC: {$message}: %s", $id, $error->getMessage()));
+
+            return $error instanceof FestivityPublicationFailure ? $error->step : $name;
         }
+    }
+
+    /**
+     * Roda um passo da escrita; o erro sai com o nome do passo.
+     *
+     * @template T
+     * @param callable(): T $write
+     * @return T
+     */
+    private function within(string $step, callable $write): mixed
+    {
+        try {
+            return $write();
+        } catch (FestivityPublicationFailure $failure) {
+            throw $failure;
+        } catch (\Throwable $error) {
+            throw new FestivityPublicationFailure($step, $error->getMessage(), $error);
+        }
+    }
+
+    /** @param array{situacao: string, passo?: string} $state */
+    private function storeState(int $registrationId, array $state): void
+    {
+        $this->storeMeta($registrationId, self::STATE, json_encode($state + ['em' => date('Y-m-d H:i:s')], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
     }
 
     // Escreve o evento pela versão aprovada; devolve o evento quando é a primeira publicação da inscrição.
@@ -272,21 +335,21 @@ class FestivityPublication
         $name = (string) ($fields['name'] ?? '');
 
         if ($name === '' || mb_strlen($name) > self::NAME_LIMIT) {
-            App::i()->log->error(sprintf('MDC: o festejo da inscrição %d não foi publicado: o nome está vazio ou passa de %d caracteres.', $registration->id, self::NAME_LIMIT));
-
-            return null;
+            throw new FestivityPublicationFailure('nome', sprintf('o nome está vazio ou passa de %d caracteres', self::NAME_LIMIT));
         }
 
-        $event ??= $this->createEvent($registration, $name);
-        $this->writeEvent($event, $fields);
+        $event = $this->within('evento', function () use ($event, $registration, $name, $fields) {
+            $event ??= $this->createEvent($registration, $name);
+            $this->writeEvent($event, $fields);
+
+            return $event;
+        });
 
         if ($event->status !== Event::STATUS_ENABLED) {
-            App::i()->log->error(sprintf('MDC: o festejo da inscrição %d ficou fora do ar na aprovação.', $registration->id));
-
-            return null;
+            throw new FestivityPublicationFailure('evento', 'o evento ficou fora do ar na aprovação');
         }
 
-        (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? []));
+        $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? [])));
 
         if ($isNew) {
             $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
