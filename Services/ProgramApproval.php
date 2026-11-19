@@ -6,7 +6,7 @@ use MapasCulturais\Entities\Registration;
 
 /**
  * A aprovação na fase de cadastro do programa: nas mestras, o selo, os dados públicos e o aviso com o certificado; nos
- * festejos, o evento publicado e o aviso, uma vez (FestivityPublication). Nas outras fases, sem efeito aqui.
+ * festejos, o evento publicado e o aviso, a cada aprovação (FestivityPublication). Nas outras fases, sem efeito aqui.
  */
 class ProgramApproval
 {
@@ -23,7 +23,7 @@ class ProgramApproval
         $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
-            $this->publication->sync($registration);
+            $this->publication->sync($registration, approving: true);
         } elseif ($program) {
             $this->seal->apply($registration);
             (new MasterPublicData)->publish($registration);

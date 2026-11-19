@@ -330,10 +330,10 @@ class FestivityPublication
     }
 
     /**
-     * Aprovada, fecha os campos reabertos, publica o evento e avisa o dono uma vez; fora de aprovada, rascunho; com
-     * `$removing`, lixeira. A situação guarda "publicada" ou o passo que falhou; fora do ar, sai.
+     * Aprovada, fecha os campos reabertos, publica o evento e avisa o dono a cada aprovação (`$approving`); sem ela,
+     * só o aviso pendente. Fora de aprovada, rascunho; com `$removing`, lixeira. A situação guarda o resultado.
      */
-    function sync(Registration $registration, bool $removing = false): void
+    function sync(Registration $registration, bool $removing = false, bool $approving = false): void
     {
         $app = App::i();
         $id = $registration->id;
@@ -348,11 +348,10 @@ class FestivityPublication
                 $leaving = $removing
                     ? $this->attempt(fn () => $this->trash($registration), 'o festejo da inscrição %d não foi para a lixeira', $id, 'saida')
                     : $this->attempt(fn () => $this->unpublish($registration), 'o festejo da inscrição %d não saiu do ar', $id, 'saida');
-                $pending = array_intersect_key((array) $before, ['avisado' => true]);
-                $state = $leaving === null ? (($before['avisado'] ?? null) === false ? $pending : null) : ['situacao' => 'falhou', 'passo' => $leaving] + $pending;
+                $state = $leaving === null ? null : ['situacao' => 'falhou', 'passo' => $leaving];
                 $this->settle($registration, $before, $state, link: !$removing);
             } else {
-                $notified = (bool) ($before['avisado'] ?? $this->stored($id)['version'] !== null);
+                $notified = !$approving && (bool) ($before['avisado'] ?? $this->stored($id)['version'] !== null);
                 $event = null;
                 $failed = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
                 $writing = $this->attempt(function () use ($registration, $before, &$event) {
