@@ -287,6 +287,37 @@ class FestivityPublicationStateTest extends TestCase
         $this->assertSame($before + 1, $this->noticesOf($manager->id), 'A mesma falha não avisa de novo');
     }
 
+    function testFestivitiesAlreadyOnTheAirAreMarkedPublishedOnce()
+    {
+        $this->approve();
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, FestivityPublication::STATE]);
+
+        $this->assertSame(1, FestivityPublication::markExistingPublications());
+        $state = FestivityPublication::stateOf($this->registrationId);
+        $this->assertSame(['publicada', true], [$state['situacao'] ?? null, $state['avisado'] ?? null], 'No ar e já avisada');
+
+        $this->assertSame(0, FestivityPublication::markExistingPublications(), 'A que já tem situação fica');
+    }
+
+    function testAFailedStateIsKept()
+    {
+        $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
+        $before = FestivityPublication::stateOf($this->registrationId);
+
+        $this->assertSame(0, FestivityPublication::markExistingPublications());
+        $this->assertSame($before, FestivityPublication::stateOf($this->registrationId));
+    }
+
+    function testAnApprovedFestivityOffTheAirIsNotMarked()
+    {
+        $this->approve();
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, FestivityPublication::STATE]);
+        $this->app->conn->executeStatement('UPDATE event SET status = ? WHERE id = ?', [Event::STATUS_DRAFT, $this->event()->id]);
+
+        $this->assertSame(0, FestivityPublication::markExistingPublications());
+        $this->assertNull(FestivityPublication::stateOf($this->registrationId));
+    }
+
     function testTheStateIsNotAFieldOfTheRegistration()
     {
         $this->approve();
