@@ -167,6 +167,17 @@ class FestivityPublication
         return array_map('intval', $rows);
     }
 
+    // A resposta do campo na versão aprovada da inscrição; sem versão, null.
+    static function approvedAnswer(Registration $registration, string $fieldName): mixed
+    {
+        $stored = $registration->id ? App::i()->conn->fetchOne(
+            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :key',
+            ['id' => $registration->id, 'key' => self::APPROVED]
+        ) : false;
+
+        return json_decode((string) $stored, true)['answers'][$fieldName] ?? null;
+    }
+
     static function registrationOf(Event $event): ?int
     {
         return $event->id ? self::registrationsOf([$event->id])[$event->id] ?? null : null;

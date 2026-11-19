@@ -149,11 +149,7 @@ class FestivityMastersField
     /** @return list<int> os agentes do campo na versão aprovada da inscrição */
     private static function approved(Registration $registration, string $fieldName): array
     {
-        $stored = $registration->id ? App::i()->conn->fetchOne(
-            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :key',
-            ['id' => $registration->id, 'key' => FestivityPublication::APPROVED]
-        ) : false;
-        $answer = json_decode((string) $stored, true)['answers'][$fieldName] ?? [];
+        $answer = FestivityPublication::approvedAnswer($registration, $fieldName) ?? [];
 
         return array_map('intval', is_array($answer) ? $answer : (array) self::unserialize($answer));
     }

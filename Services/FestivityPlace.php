@@ -4,6 +4,7 @@ namespace MDC\Services;
 
 use MDC\Plugin;
 use MapasCulturais\App;
+use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\EventOccurrence;
 use MapasCulturais\Entities\Space;
@@ -47,7 +48,13 @@ class FestivityPlace
      */
     static function isOwnPlace(Event $event, Space $space): bool
     {
-        return Plugin::isFestivityPlace($space) && $space->owner?->id === $event->owner?->id;
+        return self::isOwnPlaceOf($event->owner, $space);
+    }
+
+    // Diz se o local é do subsite dos Mestres e do agente dado.
+    static function isOwnPlaceOf(?Agent $owner, Space $space): bool
+    {
+        return Plugin::isFestivityPlace($space) && $owner !== null && $space->owner?->id === $owner->id;
     }
 
     /**
