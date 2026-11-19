@@ -90,6 +90,22 @@ class FestivityPublicationStateTest extends TestCase
         $this->assertSame(['falhou', 'nome'], [$state['situacao'] ?? null, $state['passo'] ?? null]);
     }
 
+    function testTheApprovalAndTheClosedFieldsAreStoredBeforeTheEventIsWritten()
+    {
+        $this->app->conn->executeStatement('UPDATE registration SET editable_fields = ? WHERE id = ?', [json_encode([$this->about]), $this->registrationId]);
+        $seen = null;
+        $conn = $this->app->conn;
+        $id = $this->registrationId;
+        $this->app->hook('entity(Event).save:before', function () use (&$seen, $conn, $id) {
+            $seen ??= $conn->fetchAssociative('SELECT status, editable_fields FROM registration WHERE id = ?', [$id]);
+        });
+
+        $this->approve();
+
+        $this->assertSame(\MapasCulturais\Entities\Registration::STATUS_APPROVED, (int) ($seen['status'] ?? 0), 'A aprovação já está gravada');
+        $this->assertSame([], json_decode((string) ($seen['editable_fields'] ?? 'null'), true), 'Os campos reabertos já estão fechados');
+    }
+
     function testAFailedNoticeIsAFailureOfItsStep()
     {
         $this->failingOn('entity(Notification).save:before', fn () => $this->approve());
