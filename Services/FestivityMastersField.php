@@ -116,7 +116,7 @@ class FestivityMastersField
         return implode('; ', array_map(function (int $id) use ($agents, $sealed) {
             $agent = $agents[$id] ?? null;
 
-            if (!$agent || (int) $agent['status'] < Agent::STATUS_DRAFT) {
+            if (!$agent || (int) $agent['status'] < Agent::STATUS_ENABLED) {
                 return i::__('agente removido');
             }
 
