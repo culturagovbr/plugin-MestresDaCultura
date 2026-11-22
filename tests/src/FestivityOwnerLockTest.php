@@ -51,7 +51,7 @@ class FestivityOwnerLockTest extends TestCase
 
     static function actions(): array
     {
-        return array_combine(Festivities::LOCKED_EVENT_ACTIONS, array_map(fn ($action) => [$action], Festivities::LOCKED_EVENT_ACTIONS));
+        return array_combine(Festivities::LOCKED_ACTIONS, array_map(fn ($action) => [$action], Festivities::LOCKED_ACTIONS));
     }
 
     /** @dataProvider actions */

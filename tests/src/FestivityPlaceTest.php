@@ -11,8 +11,7 @@ use Tests\Abstract\TestCase;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
-// Quem tem conta cria e edita o próprio local do festejo por POST space/index e PATCH space/single; os espaços
-// seguem sem busca, painel nem página no subsite dos Mestres.
+// O local do festejo é só leitura para o dono; os espaços seguem sem busca, painel nem página no subsite dos Mestres.
 class FestivityPlaceTest extends TestCase
 {
     use BuildsFestivities;
@@ -41,43 +40,81 @@ class FestivityPlaceTest extends TestCase
         return [$this->app->response->getStatusCode(), json_decode($body, true) ?? $body];
     }
 
+    // O local de quem está na sessão.
     private function createPlace(): Space
     {
-        [$status, $body] = $this->call($this->requestFactory->POST('space', 'index', payload: self::PLACE));
-        $this->assertSame(200, $status, json_encode($body, JSON_UNESCAPED_UNICODE));
+        $space = new Space;
+        $space->owner = $this->app->user->profile;
+        FestivityPlace::fillType($space);
 
-        return $this->app->repo('Space')->find($body['id']);
+        foreach (self::PLACE as $key => $value) {
+            $space->$key = $value;
+        }
+
+        $this->asSystem(fn () => $space->save(true));
+
+        return $space;
     }
 
-    function testTheRealizerCreatesThePlaceWithTheAddress()
-    {
-        $user = $this->userDirector->createUser();
-        $this->login($user);
-
-        $place = $this->createPlace();
-
-        $this->assertSame($user->profile->id, $place->owner->id);
-        $this->assertSame(FestivityPlace::type(), $place->type->id, 'O tipo vem sozinho');
-        $this->assertSame('44300-000', $place->En_CEP);
-        $this->assertSame('Cachoeira', $place->En_Municipio);
-        $this->assertSame('BA', $place->En_Estado);
-        $this->assertEqualsWithDelta(-12.6181, (float) $place->location->latitude, 0.0001);
-    }
-
-    function testOnlyTheOwnerEditsThePlace()
+    function testTheOwnerDoesNotWriteThePlaceByTheRoutes()
     {
         $this->login($this->userDirector->createUser());
         $place = $this->createPlace();
+        $count = fn (): int => (int) $this->app->conn->fetchOne('SELECT count(*) FROM space');
+        $before = $count();
 
-        [$status] = $this->call($this->requestFactory->PATCH_entity($place, ['name' => 'Praça Teixeira de Freitas']));
-        $this->assertSame(200, $status, 'A dona edita');
-
-        $this->login($this->userDirector->createUser());
-        [$status] = $this->call($this->requestFactory->PATCH_entity($place, ['name' => 'Outro nome']));
-        $this->assertSame(403, $status, 'Outra pessoa não edita: a regra do core segue');
+        $this->assertStatus404($this->requestFactory->POST('space', 'index', payload: self::PLACE), 'Não cria');
+        $this->assertStatus404($this->requestFactory->PATCH_entity($place, ['name' => 'Outro nome']), 'Não edita');
+        $this->assertStatus404($this->requestFactory->PATCH_entity($place, ['name' => 'Outro nome'])->withMethod('PUT'), 'Nem pelo PUT');
+        $this->assertStatus404($this->requestFactory->createServerRequest('DELETE', 'space', 'single', [$place->id]), 'Não exclui');
 
         $this->app->em->clear();
-        $this->assertSame('Praça Teixeira de Freitas', $this->app->repo('Space')->find($place->id)->name);
+        $stored = $this->app->repo('Space')->find($place->id);
+        $this->assertSame([self::PLACE['name'], Space::STATUS_DRAFT, $before], [$stored->name, $stored->status, $count()]);
+    }
+
+    // A regra é da entidade: vale também fora do subsite dos Mestres.
+    function testOnlyTheSaasSuperAdminWritesThePlace()
+    {
+        $owner = $this->userDirector->createUser();
+        $this->login($owner);
+        $place = $this->createPlace();
+        $admin = $this->userDirector->createUser('admin');
+        $super = $this->userDirector->createUser('saasSuperAdmin');
+
+        foreach (['modify', 'remove', 'destroy', 'publish', 'unpublish', 'archive', 'changeOwner', 'createAgentRelation'] as $action) {
+            $this->assertFalse($place->canUser($action, $owner), "O dono: {$action}");
+            $this->assertFalse($place->canUser($action, $admin), "A gestão do subsite: {$action}");
+        }
+
+        $this->assertTrue($place->canUser('modify', $super));
+        $this->assertTrue($place->canUser('view', $owner), 'O dono lê');
+    }
+
+    function testTheOwnerDoesNotAskAnAgentRelationForThePlace()
+    {
+        $owner = $this->userDirector->createUser();
+        $this->login($owner);
+        $place = $this->createPlace();
+        $agent = $this->userDirector->createUser()->profile->id;
+        $this->login($this->app->repo('User')->find($owner->id));
+
+        [$status] = $this->call($this->requestFactory->POST('space', 'createAgentRelation', [$place->id], ['group' => 'equipe', 'agentId' => $agent]));
+
+        $this->assertContains($status, [403, 404]);
+        $this->assertSame(0, (int) $this->app->conn->fetchOne("SELECT count(*) FROM agent_relation WHERE object_id = ? AND object_type = 'MapasCulturais\\Entities\\Space'", [$place->id]));
+    }
+
+    function testASpaceOutsideTheProgramSubsiteIsNotLocked()
+    {
+        $owner = $this->userDirector->createUser();
+        $this->login($owner);
+        $place = $this->createPlace();
+        $this->app->conn->executeStatement("INSERT INTO subsite (id, name, create_timestamp, status, agent_id, url, namespace) VALUES (902, 'Outro', now(), 1, ?, 'outro2.test', 'BaseV2')", [$owner->profile->id]);
+        $this->app->conn->executeStatement('UPDATE space SET subsite_id = 902 WHERE id = ?', [$place->id]);
+        $this->app->em->clear();
+
+        $this->assertTrue($this->app->repo('Space')->find($place->id)->canUser('modify', $this->app->repo('User')->find($owner->id)));
     }
 
     function testThePlaceHasNoScreenOfItsOwn()
@@ -175,11 +212,7 @@ class FestivityPlaceTest extends TestCase
         $occurrence = $this->period($event, $this->app->repo('Space')->find($place->id));
         $delete = fn () => $this->call($this->requestFactory->createServerRequest('DELETE', 'space', 'single', [$place->id]));
 
-        $this->login($this->userDirector->createUser());
-        [$status] = $delete();
-        $this->assertSame(403, $status, 'Outra pessoa não exclui');
-
-        $this->login($user);
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         [$status, $body] = $delete();
         $this->assertSame(400, $status, 'Em uso por um festejo, não sai');
         $this->assertStringContainsString($event->name, json_encode($body, JSON_UNESCAPED_UNICODE), 'O erro diz qual festejo usa o local');
@@ -189,7 +222,7 @@ class FestivityPlaceTest extends TestCase
         // O festejo na lixeira não prende o local.
         $this->asSystem(fn () => $this->app->repo('Event')->find($event->id)->delete(true));
         [$status] = $delete();
-        $this->assertContains($status, [200, 302], 'Com o festejo na lixeira, a dona exclui (fora do AJAX o core redireciona)');
+        $this->assertContains($status, [200, 302], 'Com o festejo na lixeira, o saasSuperAdmin exclui (fora do AJAX o core redireciona)');
         $this->app->em->clear();
         $this->assertSame(Space::STATUS_TRASH, $this->app->repo('Space')->find($place->id)->status);
     }
@@ -203,7 +236,7 @@ class FestivityPlaceTest extends TestCase
         $this->period($event, $used);
         $free = $this->place($event, 'Recife', 'PE');
         $trashed = $this->place($event, 'Natal', 'RN');
-        $trashed->delete(true);
+        $this->asSystem(fn () => $trashed->delete(true));
 
         $other = $this->draft();
         $this->place($other, 'Belém', 'PA');
@@ -260,6 +293,7 @@ class FestivityPlaceTest extends TestCase
         $this->login($user);
         $place = $this->createPlace();
         $this->period($this->draft($user), $this->app->repo('Space')->find($place->id));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $status = fn (): int => (int) $this->app->conn->fetchOne('SELECT status FROM space WHERE id = ?', [$place->id]);
 
         $this->call($this->requestFactory->PATCH_entity($place, ['status' => Space::STATUS_TRASH]));
