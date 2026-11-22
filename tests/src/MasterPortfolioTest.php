@@ -1,0 +1,289 @@
+<?php
+
+namespace Tests\MDC;
+
+use MapasCulturais\Entities\MetaList;
+use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\Registration;
+use MDC\Services\ActingField;
+use MDC\Services\FixedOpportunity;
+use MDC\Services\MasterPortfolio;
+use MDC\Services\MasterPublicData;
+use MDC\Services\ProgramSeal;
+use Tests\Abstract\TestCase;
+use Tests\Builders\PhasePeriods\Open;
+use Tests\Builders\SealBuilder;
+use Tests\Traits\OpportunityBuilder;
+use Tests\Traits\RegistrationDirector;
+use Tests\Traits\RequestFactory;
+use Tests\Traits\UserDirector;
+
+/**
+ * O portfólio da mestra: só a conta dona do cadastro aprovado gera, com as perguntas listadas e sem os dados privados.
+ */
+class MasterPortfolioTest extends TestCase
+{
+    use OpportunityBuilder;
+    use RegistrationDirector;
+    use RequestFactory;
+    use UserDirector;
+
+    private const STATE = 'Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?';
+    private const CITY = 'Você já foi premiado(a) em algum edital promovido pelo seu Município?';
+
+    private const PRIVATE_VALUES = ['1960-05-04', 'Segredo da raça', 'privado@example.com', '(88) 98888-7777', 'Benefício sigiloso', 'Pergunta nova respondida', 'ID-DO-PAINEL', 'Pergunta sem seção', 'Segunda descrição'];
+
+    // Os dados privados do agente.
+    private const PRIVATE_AGENT = ['nomeCompleto' => 'Joaquina Nome Civil', 'dataDeNascimento' => '1961-06-05', 'genero' => 'Gênero sigiloso', 'orientacaoSexual' => 'Orientação sigilosa', 'raca' => 'Raça sigilosa', 'emailPrivado' => 'agente-privado@example.com', 'telefone1' => '(88) 97777-6666'];
+
+    private Opportunity $opportunity;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $admin = $this->userDirector->createUser('saasSuperAdmin');
+        $this->login($admin);
+
+        $this->opportunity = $this->opportunityBuilder
+            ->reset(owner: $admin->profile, owner_entity: $admin->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('Etapa 1', 1)
+                    ->createField('secao1', 'section', title: 'Dados Pessoais')
+                    ->createField('nascimento', 'text', title: 'Data de Nascimento')
+                    ->createField('aceiteEmail', 'checkbox', title: 'Aceito que meu e-mail fique disponível ao público')
+                    ->createField('email', 'agent-owner-field', title: 'E-mail (público)', field_condition: 'aceiteEmail:1', config: ['entityField' => 'emailPublico'])
+                    ->createField('emailPrivado', 'text', title: 'E-mail (privado)')
+                    ->createField('aceiteTelefone', 'checkbox', title: 'Aceito que meu telefone fique disponível ao público')
+                    ->createField('telefone', 'agent-owner-field', title: 'Telefone (público)', field_condition: 'aceiteTelefone:1', config: ['entityField' => 'telefonePublico'])
+                    ->createField('cidade', 'municipio', title: 'Qual Cidade você vive?')
+                    ->createField('raca', 'text', title: 'Raça/Cor')
+                ->createStep('Etapa 2', 2)
+                    ->createField('secao2', 'section', title: 'Reconhecimento pela comunidade')
+                    ->createField('reconhecida', 'select', title: 'Você tem reconhecimento formal pela sua comunidade como mestre/mestra?', options: ['Sim', 'Não'])
+                    ->createField('anos', 'number', title: 'Há quantos anos é reconhecido(a)?', field_condition: 'reconhecida:Sim')
+                    ->createField('nova', 'text', title: 'Pergunta nova')
+                    ->createField('secao3', 'section', title: 'Notório saber')
+                    ->createField('notorio', 'select', title: 'Já foi titulado(a) ou certificado(a) com notório saber?', options: ['Sim', 'Não'])
+                    ->createField('notorioTexto', 'textarea', title: 'Descrição curta do reconhecimento', field_condition: 'notorio:Sim')
+                    ->createField('notorioOutro', 'text', title: 'Descrição curta do reconhecimento')
+                ->createStep('Etapa 3', 3)
+                    ->createField('secao4', 'section', title: 'Premiações')
+                    ->createField('id', 'text', title: 'Informe o seu ID')
+                    ->createField('estado', 'select', title: self::STATE, options: ['Sim', 'Não'])
+                    ->createField('estadoEdital', 'text', title: 'Qual o nome e ano do edital?', field_condition: 'estado:Sim')
+                    ->createField('municipio', 'select', title: self::CITY, options: ['Sim', 'Não'])
+                    ->createField('municipioEdital', 'text', title: 'Qual o nome e ano do edital?', field_condition: 'municipio:Sim')
+                    ->createField('secao5', 'section', title: 'Benefícios')
+                    ->createField('beneficio', 'text', title: 'Qual tipo?')
+                ->createStep('Etapa 4', 4)
+                    ->createField('semSecao', 'text', title: 'Qual o nome do grupo/coletivo cultural?')
+                    ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural')
+                    ->createField('secao6', 'section', title: 'Festejo popular')
+                    ->createField('festejo', 'select', title: 'Você organiza algum festejo popular?', options: ['Sim', 'Não'])
+                    ->createField('festejoNome', 'text', title: 'Qual o nome do festejo popular?', field_condition: 'festejo:Sim')
+                    ->createField('festejoAnos', 'number', title: 'Há quantos anos você realiza o festejo?', field_condition: 'festejo:Sim')
+                    ->createField('festejoEstado', 'text', title: 'Onde acontece? Estado', field_condition: 'festejo:Sim')
+                    ->createField('festejoCidade', 'text', title: 'Onde acontece? Cidade', field_condition: 'festejo:Sim')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->opportunity->id;
+
+        $seal = (new SealBuilder)->reset($admin->profile)->fillRequiredProperties()->save()->getInstance();
+        $this->app->config[ProgramSeal::CONFIG_KEY] = $seal->id;
+    }
+
+    // Cadastro aprovado, com o selo, e a conta dona logada.
+    private function approved(array $answers = []): Registration
+    {
+        $registration = $this->registrationDirector->createDraftRegistrations($this->opportunity, 1)[0];
+        $registration->opportunity->registerRegistrationMetadata();
+        $registration->registerFieldsMetadata();
+        $agent = $registration->owner;
+
+        $this->app->disableAccessControl();
+        $agent->{MasterPublicData::KNOWN_AS} = 'Mestra Joaquina do Barro';
+        $agent->longDescription = "Modela o barro {{ 7 * 7 }} <script>alert(1)</script>.";
+        $agent->instagram = 'joaquinadobarro';
+
+        foreach (self::PRIVATE_AGENT as $key => $value) {
+            $agent->$key = $value;
+        }
+
+        $agent->save(true);
+
+        foreach ([['videos', 'Minha história', 'https://example.com/video'], ['links', 'Ruim', 'javascript:alert(1)']] as [$group, $title, $value]) {
+            $link = new MetaList;
+            $link->owner = $agent;
+            $link->group = $group;
+            $link->title = $title;
+            $link->value = $value;
+            $link->save(true);
+        }
+
+        $answers += [
+            'nascimento' => self::PRIVATE_VALUES[0], 'raca' => self::PRIVATE_VALUES[1], 'emailPrivado' => self::PRIVATE_VALUES[2],
+            'semSecao' => self::PRIVATE_VALUES[7], 'notorioOutro' => '', 'beneficio' => self::PRIVATE_VALUES[4], 'nova' => self::PRIVATE_VALUES[5], 'id' => self::PRIVATE_VALUES[6],
+            'cidade' => 'Cunha, SP', 'reconhecida' => 'Sim', 'anos' => 30, 'notorio' => 'Não', 'notorioTexto' => 'Texto que não vale',
+            'estado' => 'Sim', 'estadoEdital' => 'Mestres do Ceará 2019', 'municipio' => 'Sim', 'municipioEdital' => 'Saberes de Cunha 2021',
+            'aceiteEmail' => true, 'email' => 'publico@example.com', 'aceiteTelefone' => false, 'telefone' => self::PRIVATE_VALUES[3],
+            'festejo' => 'Sim', 'festejoNome' => 'Festa do 13 de Maio', 'festejoAnos' => 35, 'festejoEstado' => 'São Paulo', 'festejoCidade' => 'Cunha',
+            'atuacao' => ['nodes' => [['id' => 1, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => 4, 'parent' => 1, 'name' => 'Artesanato']], 'others' => [['parent' => 1, 'text' => 'Outro livre']]],
+        ];
+
+        foreach ($answers as $identifier => $value) {
+            $registration->{$this->opportunityBuilder->getFieldName($identifier)} = $value;
+        }
+
+        $registration->save(true);
+        $agent->createSealRelation($this->app->repo('Seal')->find($this->app->config[ProgramSeal::CONFIG_KEY]), true, true);
+        $this->app->enableAccessControl();
+
+        // Aprovada sem passar pelos ganchos da aprovação.
+        $this->app->conn->executeStatement('UPDATE registration SET status = 10 WHERE id = :id', ['id' => $registration->id]);
+        $id = $registration->id;
+        $this->app->em->clear();
+        $registration = $this->app->repo('Registration')->find($id);
+        $this->login($registration->owner->user);
+
+        return $registration;
+    }
+
+    private function open(int $id): array
+    {
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('mdc', 'portfolio', [$id]), false);
+
+        return [$this->app->response->getStatusCode(), (string) $this->app->response->getBody()];
+    }
+
+    function testTheOwnerOfTheApprovedRegistrationGetsTheWholePortfolio()
+    {
+        $registration = $this->approved();
+        $portfolio = (new MasterPortfolio)->of($this->app->user, $registration);
+
+        $this->assertSame(['Mestra Joaquina do Barro', 'Cunha, SP'], [$portfolio['name'], $portfolio['city']]);
+        $this->assertSame(['Saberes e Ofícios' => ['Artesanato']], $portfolio['acting']);
+        $this->assertSame([
+            ['title' => 'Reconhecimento pela comunidade', 'lines' => ['Reconhecimento formal da comunidade há 30 anos.']],
+            ['title' => 'Prêmios', 'lines' => ['Mestres do Ceará 2019', 'Saberes de Cunha 2021 (município)']],
+            ['title' => 'Festejos', 'lines' => ['Festa do 13 de Maio (Cunha, São Paulo), realiza há 35 anos']],
+        ], $portfolio['milestones'], 'Cada edital no prêmio dele, e só os blocos com resposta');
+        $this->assertSame(['publico@example.com'], $portfolio['contacts'], 'Só o contato aceito');
+        $this->assertSame([['title' => 'Minha história', 'url' => 'https://example.com/video']], $portfolio['links'], 'Só endereços http');
+        $this->assertSame(['Instagram' => 'joaquinadobarro'], $portfolio['networks']);
+    }
+
+    function testNoPrivateDataNorUnlistedQuestionGoesOut()
+    {
+        $registration = $this->approved();
+        [$status, $body] = $this->open($registration->id);
+        $sheets = substr($body, (int) strpos($body, 'mdc-portfolio__sheets'));
+
+        $this->assertSame(200, $status);
+        $this->assertStringContainsString('<main-footer', $body);
+
+        // A folha termina antes do rodapé da página.
+        $sheets = substr($sheets, 0, (int) strpos($sheets, '<main-footer'));
+
+        $this->assertSame('Outro livre', $registration->{$this->opportunityBuilder->getFieldName('atuacao')}['others'][0]['text'] ?? null, 'O "Outro" está gravado');
+
+        foreach ([...self::PRIVATE_VALUES, ...self::PRIVATE_AGENT, 'Texto que não vale', 'Outro livre', 'javascript:'] as $private) {
+            $this->assertStringNotContainsString($private, $sheets);
+        }
+
+        $this->assertStringContainsString('<div v-pre class="mdc-portfolio__sheets">', $body, 'O texto da pessoa não passa pelo Vue');
+        $this->assertStringContainsString('&lt;script&gt;alert(1)&lt;/script&gt;', $sheets);
+        $this->assertStringNotContainsString('<script>alert(1)</script>', $sheets);
+    }
+
+    function testOnlyTheOwnerOfTheRegistrationOpensIt()
+    {
+        $registration = $this->approved();
+        $id = $registration->id;
+
+        foreach (['saasSuperAdmin', 'admin', null] as $role) {
+            $other = $role ? $this->userDirector->createUser($role) : $this->userDirector->createUser();
+            $this->login($other);
+            $this->assertNull((new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($id)), "Outra conta ({$role}) não gera");
+            $this->assertSame(404, $this->open($id)[0], "Outra conta ({$role}) não abre");
+        }
+
+        $this->logout();
+        [$status, $body] = $this->open($id);
+        $this->assertSame(401, $status, 'Visitante precisa entrar');
+        $this->assertStringNotContainsString('Joaquina do Barro', $body);
+    }
+
+    function testWithoutTheApprovalOrTheSealItCloses()
+    {
+        $registration = $this->approved();
+        $id = $registration->id;
+        $owner = $registration->owner->user->id;
+        $this->assertSame(200, $this->open($id)[0]);
+        $this->assertSame(404, $this->open(9999999999)[0], 'Número fora do banco');
+
+        foreach ([Registration::STATUS_DRAFT, Registration::STATUS_SENT, Registration::STATUS_NOTAPPROVED] as $status) {
+            $this->app->conn->executeStatement('UPDATE registration SET status = :status WHERE id = :id', ['status' => $status, 'id' => $id]);
+            $this->app->em->clear();
+            $this->login($this->app->repo('User')->find($owner));
+            $this->assertSame(404, $this->open($id)[0], "Situação {$status}");
+        }
+
+        $this->app->conn->executeStatement('UPDATE registration SET status = 10 WHERE id = :id', ['id' => $id]);
+        $this->app->conn->executeStatement('DELETE FROM seal_relation');
+        $this->app->em->clear();
+        $this->login($this->app->repo('User')->find($owner));
+        $this->assertSame(404, $this->open($id)[0], 'Sem o selo');
+    }
+
+    function testARegistrationOfAnotherOpportunityHasNoPortfolio()
+    {
+        $registration = $this->approved();
+        $owner = $registration->owner->user->id;
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->opportunityBuilder->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)->fillRequiredProperties()->save()->getInstance()->id;
+        $this->login($this->app->repo('User')->find($owner));
+
+        $this->assertNull((new MasterPortfolio)->of($this->app->user, $registration));
+    }
+
+    function testTheContactFollowsTheAcceptance()
+    {
+        $registration = $this->approved(['aceiteEmail' => false, 'aceiteTelefone' => true]);
+        $this->assertSame([self::PRIVATE_VALUES[3]], (new MasterPortfolio)->of($this->app->user, $registration)['contacts'], 'Só o telefone, o aceito');
+
+        // Com a condição trocada, a caixa desmarcada mostra o campo, mas não o contato.
+        $field = $this->opportunityBuilder->getFieldName('email');
+        $this->app->conn->executeStatement('UPDATE registration_field_configuration SET conditional_value = :value WHERE id = :id', ['value' => '0', 'id' => (int) substr($field, 6)]);
+        $this->app->em->clear();
+        $this->login($this->app->repo('User')->find($registration->owner->user->id));
+
+        $this->assertSame([self::PRIVATE_VALUES[3]], (new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($registration->id))['contacts']);
+    }
+
+    function testTheListedAnswersOfTheTrajectory()
+    {
+        $registration = $this->approved(['reconhecida' => 'Não', 'estado' => 'Não', 'municipio' => 'Não', 'festejo' => 'Não', 'notorio' => 'Sim', 'notorioTexto' => 'Doutora da tradição', 'notorioOutro' => 'Segunda descrição']);
+
+        $this->assertSame(
+            [['title' => 'Notório saber', 'lines' => ['Título ou certificado de notório saber.', 'Doutora da tradição']]],
+            (new MasterPortfolio)->of($this->app->user, $registration)['milestones'],
+            'Só o que foi respondido com "Sim", e a primeira pergunta de título repetido'
+        );
+    }
+
+    function testTheNoticeOfTheApprovedRegistrationLeadsToThePortfolio()
+    {
+        $registration = $this->approved();
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('registration', 'view', [$registration->id]), false);
+
+        $this->assertStringContainsString('portfolioUrl', (string) $this->app->response->getBody());
+    }
+}
