@@ -171,12 +171,12 @@ final class FestivityAgenda
         return hash('sha256', json_encode($fields, JSON_THROW_ON_ERROR));
     }
 
-    /** @return array<string, list<int>> os ids das ocorrências do evento, pelo local e pela regra */
+    /** @return array<string, list<int>> os ids das ocorrências valendo no evento, pelo local e pela regra */
     private function currentPeriods(Event $event): array
     {
         $periods = [];
 
-        foreach (App::i()->conn->fetchAllAssociative('SELECT id, space_id, rule FROM event_occurrence WHERE event_id = :id ORDER BY id DESC', ['id' => $event->id]) as $row) {
+        foreach (App::i()->conn->fetchAllAssociative('SELECT id, space_id, rule FROM event_occurrence WHERE event_id = :id AND status > 0 ORDER BY id DESC', ['id' => $event->id]) as $row) {
             $periods[self::periodKey((int) $row['space_id'], (array) json_decode((string) $row['rule'], true))][] = (int) $row['id'];
         }
 

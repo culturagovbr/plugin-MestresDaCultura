@@ -78,13 +78,14 @@ final class Festivities
                 return;
             }
 
-            $event = match (true) {
-                $entity instanceof Event => $entity,
-                $this->id === 'eventoccurrence' => $entity?->event ?? $app->repo('Event')->find((int) ($this->postData['eventId'] ?? 0)),
-                default => isset($this->data['id']) ? null : new Event,
+            // No período, o evento dele e o que vem na requisição.
+            $events = match (true) {
+                $entity instanceof Event => [$entity],
+                $this->id === 'eventoccurrence' => [$entity?->event, $app->repo('Event')->find((int) ($this->postData['eventId'] ?? 0))],
+                default => isset($this->data['id']) ? [] : [new Event],
             };
 
-            if ($event && Plugin::isFestivity($event)) {
+            if (array_filter($events, fn (?Event $event) => $event && Plugin::isFestivity($event))) {
                 $this->errorJson(i::__('O festejo muda pela inscrição.'), 403);
             }
         });
