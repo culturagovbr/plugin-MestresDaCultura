@@ -735,7 +735,8 @@ class FestivityPublication
 
         if ($registration->editableFields && ($isNew || ($state['passo'] ?? null) === 'campos')) {
             $registration->editableFields = [];
-            App::i()->conn->executeStatement('UPDATE registration SET editable_fields = :none WHERE id = :id', ['none' => '[]', 'id' => $registration->id]);
+            App::i()->conn->executeStatement('UPDATE registration SET editable_fields = :none, editable_until = :now WHERE id = :id', ['none' => '[]', 'now' => date('Y-m-d H:i:s'), 'id' => $registration->id]);
+            $registration->clearPermissionCache();
         }
     }
 }
