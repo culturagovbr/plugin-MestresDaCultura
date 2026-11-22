@@ -280,6 +280,18 @@ class ModerationQueueTest extends TestCase
         $this->assertSame([$this->other($holder)->agent->user->id], $this->valuers());
     }
 
+    function testAResentUpdateApprovedWithoutAnEvaluationGoesToAModerator()
+    {
+        $this->createProgram(['Moderadora A', 'Moderadora B']);
+        $this->approveInTheDatabase();
+        $this->app->conn->executeStatement("UPDATE registration SET valuers = '{}' WHERE id = ?", [$this->registrationId]);
+
+        (new Moderation)->sendBackToValuers($this->registration());
+        $this->runJobs();
+
+        $this->assertCount(1, $this->valuers());
+    }
+
     function testAResentUpdateStaysWithTheModeratorAndMovesWhenDisabledLater()
     {
         $this->createProgram(['Moderadora A', 'Moderadora B']);

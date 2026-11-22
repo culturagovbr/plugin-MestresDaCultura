@@ -160,6 +160,7 @@ class FestivityDoorsTest extends TestCase
         $event = $this->draft();
         $this->complete($event);
         $place = $this->occurrencesOf($event)[0]->space->id;
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
 
         $this->outsideTheSubsite(function () use ($place) {
             $found = $this->app->repo('Space')->find($place);

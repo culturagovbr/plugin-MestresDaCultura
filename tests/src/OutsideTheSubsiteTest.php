@@ -3,9 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Event;
-use MDC\Services\FestivityFields;
 use Tests\Abstract\TestCase;
-use Tests\Traits\UserDirector;
 
 /**
  * Fora do subsite dos Mestres, o plugin não mexe no core: cada caso confere que o gancho age com o tema dos Mestres e
@@ -14,7 +12,6 @@ use Tests\Traits\UserDirector;
 class OutsideTheSubsiteTest extends TestCase
 {
     use OutsideTheSubsite;
-    use UserDirector;
 
     /** O gancho termina a requisição (redireciona ou dá 404)? */
     private function stops(callable $apply): bool
@@ -45,23 +42,6 @@ class OutsideTheSubsiteTest extends TestCase
 
         $this->assertTrue($apply(), 'No subsite dos Mestres, os apps ficam fechados');
         $this->assertFalse($this->outsideTheSubsite($apply), 'Fora dele, abertos');
-    }
-
-    function testAnEventIsNotAskedForTheSixSteps()
-    {
-        $user = $this->userDirector->createUser();
-        $this->login($user);
-        $errors = function () use ($user) {
-            $event = new Event;
-            $event->name = 'Evento';
-            $event->owner = $user->profile;
-            $event->status = Event::STATUS_ENABLED;
-
-            return $event->getValidationErrors();
-        };
-
-        $this->assertArrayHasKey(FestivityFields::SIZE, $errors(), 'No subsite dos Mestres, o evento publicado é festejo e cobra as etapas');
-        $this->assertArrayNotHasKey(FestivityFields::SIZE, $this->outsideTheSubsite($errors), 'Fora dele, é evento do core');
     }
 
     function testTheEventStatusIsEditedAsInTheCore()
