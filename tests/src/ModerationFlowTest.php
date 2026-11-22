@@ -212,4 +212,55 @@ class ModerationFlowTest extends TestCase
         $this->assertStringNotContainsString($this->document, (string) $this->app->response->getBody());
         $this->assertNull($this->registration()->editSentTimestamp);
     }
+
+    // Na devolução, o dono só grava o campo reaberto, também pelo PUT e pelo POST.
+    function testOnlyTheReopenedFieldIsWrittenByAnyRoute()
+    {
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $owner = $this->registration()->owner->user;
+        $opportunity = $this->registration()->opportunity->id;
+
+        foreach (['PUT', 'POST', 'POST index'] as $door) {
+            $this->login($this->app->repo('User')->find($owner->id));
+            $data = [$this->document => "Trocado {$door}", $this->name => "Nome {$door}"];
+            $this->app->reset();
+            $this->app->run(match ($door) {
+                'PUT' => $this->requestFactory->PATCH('registration', 'single', [$this->registrationId], $data)->withMethod('PUT'),
+                'POST' => $this->requestFactory->POST('registration', 'single', [$this->registrationId], $data),
+                default => $this->requestFactory->POST('registration', 'index', [$this->registrationId], ['opportunityId' => $opportunity] + $data),
+            }, false);
+
+            $registration = $this->registration();
+            $this->assertSame(['123', "Nome {$door}"], [$registration->getMetadata($this->document), $registration->getMetadata($this->name)], $door);
+        }
+    }
+
+    // Validar a inscrição enviada não altera os campos fechados, com a correção aberta ou não.
+    function testValidatingDoesNotChangeWhatIsClosed()
+    {
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $owner = $this->registration()->owner->user;
+
+        foreach (['em análise', 'devolvida'] as $situation) {
+            if ($situation === 'devolvida') {
+                $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+            }
+
+            foreach (['validateEntity', 'validateProperties'] as $action) {
+                $this->login($this->app->repo('User')->find($owner->id));
+                $this->app->reset();
+                $this->app->run($this->requestFactory->POST('registration', $action, [$this->registrationId], [$this->document => 'Trocado', 'category' => 'x']), false);
+                $this->app->disableAccessControl();
+                $this->app->em->flush();
+                $this->app->enableAccessControl();
+
+                $registration = $this->registration();
+                $this->assertSame('123', $registration->getMetadata($this->document), "{$action}, {$situation}");
+                $this->assertEmpty($registration->category, "{$action}, {$situation}");
+            }
+        }
+    }
 }

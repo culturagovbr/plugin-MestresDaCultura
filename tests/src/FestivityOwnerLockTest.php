@@ -167,6 +167,22 @@ class FestivityOwnerLockTest extends TestCase
         $this->assertFalse($new->canUser('create'), 'A gestão também não cria pelo atalho do core');
     }
 
+    // O id de outra ocorrência na URL não abre a criação no festejo.
+    function testAnotherOccurrenceInTheUrlDoesNotOpenTheFestivity()
+    {
+        $own = $this->app->repo('EventOccurrence')->findOneBy(['event' => $this->fresh()]);
+        $space = $own->space->id;
+        $foreign = $this->foreignOccurrence();
+        $rule = ['eventId' => $this->event->id, 'spaceId' => $space, 'startsOn' => '2026-12-21', 'startsAt' => '18:00', 'duration' => 60, 'frequency' => 'once', 'description' => 'Por fora', 'price' => ''];
+        $count = fn () => $this->rowsOf('SELECT count(*) FROM event_occurrence WHERE event_id = ?', [$this->event->id]);
+        $before = $count();
+        $requests = $this->rowsOf('SELECT count(*) FROM request');
+
+        $this->as('dono');
+        $this->assertSame(403, $this->request($this->requestFactory->POST('eventoccurrence', 'create', [$foreign], $rule)));
+        $this->assertSame([$before, $requests], [$count(), $this->rowsOf('SELECT count(*) FROM request')]);
+    }
+
     function testTheRelationRoutesRefuseWhoIsNotSaasSuperAdmin()
     {
         $relations = fn () => $this->rowsOf('SELECT count(*) FROM agent_relation WHERE object_id = ? AND object_type = ?', [$this->event->id, Event::class])
@@ -255,5 +271,22 @@ class FestivityOwnerLockTest extends TestCase
         $this->assertSame(404, $status('dono'), 'O dono não abre');
         $this->assertSame(404, $status('gestor'), 'Nem a gestão');
         $this->assertSame(200, $status('saasSuperAdmin'), 'O saasSuperAdmin abre');
+    }
+
+    // Uma ocorrência de um evento de outro subsite.
+    private function foreignOccurrence(): int
+    {
+        $owner = $this->userDirector->createUser()->profile;
+        $this->app->conn->executeStatement("INSERT INTO subsite (id, name, create_timestamp, status, agent_id, url, namespace) VALUES (903, 'Outro', now(), 1, ?, 'outro3.test', 'BaseV2')", [$owner->id]);
+        $event = new Event;
+        $event->name = 'Evento de fora';
+        $event->owner = $owner;
+        $this->asSystem(fn () => $event->save(true));
+        $space = $this->place($event, 'Recife', 'PE');
+        $occurrence = $this->period($event, $space);
+        $this->app->conn->executeStatement('UPDATE event SET subsite_id = 903 WHERE id = ?', [$event->id]);
+        $this->app->em->clear();
+
+        return $occurrence->id;
     }
 }

@@ -245,4 +245,23 @@ class FestivityAgendaTest extends TestCase
         $this->assertStringContainsString('Terreiro &lt;Bembé&gt;', FestivityAgendaField::toHtml($value));
         $this->assertNull(FestivityAgendaField::unserializeAsText(null));
     }
+
+    function testTheAgendaHasALimitOfPlacesPeriodsAndYears()
+    {
+        $this->createWithAgenda();
+        $places = fn (int $count) => array_map(fn ($n) => $this->newPlace(['chave' => "n{$n}"]), range(1, $count));
+        $tooMany = 'A agenda aceita até %d locais e %d períodos.';
+        $message = sprintf($tooMany, FestivityAgendaField::MAX_PLACES, FestivityAgendaField::MAX_PERIODS);
+
+        $this->answer($places(FestivityAgendaField::MAX_PLACES + 1), [$this->period(['local' => 'n1'])]);
+        $this->assertSame([$message], $this->errors());
+
+        $this->answer([$this->newPlace()], array_fill(0, FestivityAgendaField::MAX_PERIODS + 1, $this->period()));
+        $this->assertSame([$message], $this->errors());
+
+        foreach ([['inicio' => '9999-01-01', 'fim' => null], ['inicio' => '2026-01-01', 'fim' => '2029-01-01']] as $changes) {
+            $this->answer([$this->newPlace()], [$this->period($changes)]);
+            $this->assertSame(['Informe um período de até um ano, nos próximos dez anos.'], $this->errors());
+        }
+    }
 }

@@ -638,7 +638,7 @@ class FestivityFilesTest extends TestCase
         $this->approve();
 
         $this->assertSame([], $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP));
-        $this->assertTrue($this->log->hasErrorThatContains('a foto tem 13000x10 pixels'));
+        $this->assertTrue($this->log->hasErrorThatContains('a imagem tem 13000x10 pixels'));
     }
 
     // Na atualização aberta, o dono troca o anexo; o evento só recebe o novo com o "ok".
@@ -669,5 +669,78 @@ class FestivityFilesTest extends TestCase
         $this->assertNotSame($first, $second);
         $this->assertStringContainsString('lei nova', file_get_contents($this->lawsOfTheEvent()[0]->path));
         $this->assertCount(1, $this->lawsOfTheEvent());
+    }
+
+    function testTheTrashHidesTheCopiedFiles()
+    {
+        $this->addLaw();
+        $this->fill($this->question, 'Sim');
+        $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->approve();
+        $event = $this->event()->id;
+        $registration = $this->registration();
+        $this->asSystem(fn () => $registration->delete(true));
+
+        $this->assertSame([true], array_map('boolval', $this->app->conn->fetchFirstColumn("SELECT private FROM file WHERE object_type = ? AND object_id = ? AND grp = ?", [\MapasCulturais\Entities\Event::class, $event, FestivityFields::LAW_FILE])));
+    }
+
+    function testOnlyTheReopenedAttachmentIsReplaced()
+    {
+        $this->addLaw();
+        $this->fill($this->document, '123');
+        $this->fill($this->question, 'Sim');
+        $law = $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $owner = $this->registration()->owner->user->id;
+        $this->login($this->app->repo('User')->find($owner));
+        $file = $this->app->repo('RegistrationFile')->find($law);
+        $new = new RegistrationFile(['error' => UPLOAD_ERR_OK, 'name' => 'lei.pdf', 'tmp_name' => __FILE__, 'size' => 1]);
+        $new->owner = $file->owner;
+        $new->group = $this->law;
+
+        $this->assertTrue($file->owner->canUser('modify'), 'A correção está aberta');
+        $this->assertFalse($file->canUser('remove'), 'O anexo ok não sai');
+        $this->assertThrows403(fn () => $new->save(true), 'Nem é trocado');
+        $file->owner->editableFields = ['rfc_x'];
+        $file->group = 'rfc_x';
+        $this->assertFalse($file->canUser('modify'), 'Nem vai para o grupo reaberto');
+
+        $this->app->conn->executeStatement('UPDATE registration SET editable_fields = ? WHERE id = ?', [json_encode([$this->law]), $this->registrationId]);
+        $this->app->em->clear();
+        $this->login($this->app->repo('User')->find($owner));
+        $file = $this->app->repo('RegistrationFile')->find($law);
+        $file->owner->canUser('modify');
+        $this->assertTrue($file->canUser('remove'), 'O reaberto sai');
+    }
+
+    private function assertThrows403(callable $write, string $message): void
+    {
+        try {
+            $write();
+        } catch (\MapasCulturais\Exceptions\PermissionDenied) {
+            $this->addToAssertionCount(1);
+
+            return;
+        }
+
+        $this->fail($message);
+    }
+
+    function testAnImageInAnyGroupLosesTheCameraData()
+    {
+        $this->addLaw();
+        $this->fill($this->question, 'Sim');
+        $image = new \Imagick;
+        $image->newImage(20, 20, 'white');
+        $image->setImageFormat('jpeg');
+        $image->commentImage('GPS -12.6181 -38.9558');
+        $this->upload($this->law, $image->getImageBlob(), 'lei.jpg');
+
+        $this->approve();
+
+        $copied = $this->lawsOfTheEvent();
+        $this->assertCount(1, $copied);
+        $this->assertStringContainsString('GPS', $image->getImageBlob(), 'A original tem o dado');
+        $this->assertStringNotContainsString('GPS', file_get_contents($copied[0]->path));
     }
 }

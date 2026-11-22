@@ -162,4 +162,15 @@ class FestivityMastersTest extends TestCase
         $this->assertNull(FestivityMastersField::serialize('não é JSON'));
         $this->assertSame('[7]', FestivityMastersField::serialize([['id' => 7], true]), 'Em {id}; booleano não vira agente');
     }
+
+    function testADraftAgentHasNoName()
+    {
+        $this->createWithProgramSeal();
+        $draft = $this->userDirector->createUser()->profile;
+        $draft->name = 'Nome em rascunho';
+        $this->asSystem(fn () => $draft->save(true));
+        $this->app->conn->executeStatement('UPDATE agent SET status = 0 WHERE id = ?', [$draft->id]);
+
+        $this->assertSame('agente removido', FestivityMastersField::toCell([$draft->id]));
+    }
 }

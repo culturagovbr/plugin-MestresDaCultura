@@ -234,4 +234,16 @@ class FestivityAgendaPublicationTest extends TestCase
         $this->assertSame('Samba', $this->app->repo('Event')->find($event)->shortDescription, 'A requisição gravou');
         $this->assertSame($before, $this->meta('event_meta', $event, FestivityAgenda::PLACES));
     }
+
+    function testAPendingPeriodDoesNotTakeThePlaceOfTheApprovedOne()
+    {
+        $own = $this->ownPlace();
+        $this->answer([['chave' => 'l1', 'id' => $own->id]], [$this->period(['local' => 'l1'])]);
+        $this->approve();
+        $this->app->conn->executeStatement('UPDATE event_occurrence SET status = ? WHERE event_id = ?', [EventOccurrence::STATUS_PENDING, $this->event()->id]);
+
+        $this->approveAgain();
+
+        $this->assertSame(1, (int) $this->app->conn->fetchOne('SELECT count(*) FROM event_occurrence WHERE event_id = ? AND status > 0', [$this->event()->id]));
+    }
 }
