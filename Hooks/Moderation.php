@@ -8,6 +8,8 @@ use MapasCulturais\API;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\RegistrationFile;
+use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
 /**
@@ -25,6 +27,7 @@ final class Moderation
         self::reopenEvaluationOnResend($plugin);
         self::validateOnlyTheReopenedFields($plugin);
         self::validateTheResend($plugin);
+        self::writeOnlyTheReopenedFields($plugin);
         self::showModerationAndPublication($plugin);
     }
 
@@ -191,6 +194,54 @@ final class Moderation
 
         // Roda depois das validações de campo no envio de Hooks\RegistrationForm.
         App::i()->hook('entity(Registration).<<validationErrors|sendValidationErrors>>', $onlyReopened, 100);
+    }
+
+    // Na correção aberta, o PUT e o POST gravam só os campos reabertos, como o PATCH do core; o anexo, só o reaberto.
+    private static function writeOnlyTheReopenedFields(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $isOpen = fn (mixed $registration, $user = null): bool => $registration instanceof Registration && $registration->status > 0
+            && $plugin->programOpportunities()->includes($registration) && $registration->canUser('sendEditableFields', $user);
+
+        $app->hook('PUT(registration.single):data, POST(registration.index):data', function (&$data) use ($isOpen) {
+            /** @var \MapasCulturais\Controllers\Registration $this */
+            if ($isOpen($this->requestedEntity)) {
+                $data = array_intersect_key($data, array_flip((array) $this->requestedEntity->editableFields));
+            }
+        });
+
+        // As rotas de validação do core põem os dados na inscrição: na enviada, só os dos campos reabertos.
+        $app->hook('POST(registration.<<validateEntity|validateProperties>>):before', function () use ($plugin, $isOpen) {
+            /** @var \MapasCulturais\Controllers\Registration $this */
+            $registration = $this->requestedEntity;
+
+            if ($registration instanceof Registration && $registration->status > 0 && $plugin->programOpportunities()->includes($registration)) {
+                $open = $isOpen($registration) ? (array) $registration->editableFields : [];
+                $this->postData = array_intersect_key($this->postData, array_flip($open));
+            }
+        });
+
+        // O grupo do anexo e o grupo gravado no banco.
+        $isClosed = function (RegistrationFile $file, $user = null) use ($app, $isOpen): bool {
+            $groups = array_filter([$file->group, $app->em->getUnitOfWork()->getOriginalEntityData($file)['group'] ?? null]);
+
+            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, (array) $file->owner->editableFields);
+        };
+
+        $app->hook('can(RegistrationFile.<<modify|remove>>)', function ($user, &$result) use ($isClosed) {
+            /** @var RegistrationFile $this */
+            if ($result && $isClosed($this, $user)) {
+                $result = false;
+            }
+        }, 100);
+
+        $app->hook('entity(RegistrationFile).save:before', function () use ($app, $isClosed) {
+            /** @var RegistrationFile $this */
+            if ($app->isAccessControlEnabled() && $isClosed($this)) {
+                throw new PermissionDenied($app->user, $this, 'modify');
+            }
+        });
     }
 
     // Recusa no servidor o reenvio com erro nos campos reabertos, para quem pode reenviar.
