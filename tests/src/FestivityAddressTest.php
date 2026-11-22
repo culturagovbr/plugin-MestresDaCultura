@@ -35,6 +35,7 @@ class FestivityAddressTest extends TestCase
         $site = $this->app->siteName;
 
         $this->assertSame("Meus festejos - {$site}", PageTitles::of('mdc', 'myFestivities'));
+        $this->assertSame("Criar conta - {$site}", PageTitles::of('auth', 'register'));
         $this->assertSame("Certificado - {$site}", PageTitles::of('seal', 'sealRelation'));
         $this->assertSame("Política de Privacidade - {$site}", PageTitles::of('lgpd', 'view', ['privacyPolicy']));
         $this->assertSame("Acesso negado - {$site}", PageTitles::of('site', 'error', ['code' => 403]));
