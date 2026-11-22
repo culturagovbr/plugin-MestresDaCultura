@@ -39,7 +39,7 @@ app.component('mdc-festivities-search', {
 
     computed: {
         typologies() {
-            return this.classification.find((item) => item.segmento === this.segment)?.tipologias ?? [];
+            return this.classification.find((item) => item.id === this.segment)?.typologies ?? [];
         },
 
         // Só os publicados, que têm o selo dos festejos; o resto são os campos do festejo (MDC\Services\FestivityFields).
@@ -58,11 +58,9 @@ app.component('mdc-festivities-search', {
             if (this.city) {
                 query.mdcFestejoCidade = `ILIKE(*${clean(this.city)}*)`;
             }
-            if (this.segment) {
-                query.mdcFestejoSegmento = `EQ(${this.segment})`;
-            }
-            if (this.typology) {
-                query.mdcFestejoTipologias = `ILIKE(*"${clean(this.typology)}"*)`;
+            // Pelo id do item da árvore, que não muda com o nome.
+            if (this.typology || this.segment) {
+                query.mdcFestejoItens = `ILIKE(*|${this.typology || this.segment}|*)`;
             }
             if (this.size) {
                 query.mdcFestejoPorte = `EQ(${this.size})`;

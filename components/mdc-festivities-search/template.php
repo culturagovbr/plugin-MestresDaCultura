@@ -39,14 +39,14 @@ $this->import('
                     <span class="field__title"><?php i::_e('Segmento') ?></span>
                     <select v-model="segment">
                         <option value=""><?php i::_e('Todos') ?></option>
-                        <option v-for="item in classification" :key="item.segmento" :value="item.segmento">{{ item.segmento }}</option>
+                        <option v-for="item in classification" :key="item.id" :value="item.id">{{ item.name }}</option>
                     </select>
                 </label>
                 <label v-if="typologies.length" class="field">
                     <span class="field__title"><?php i::_e('Tipologia') ?></span>
                     <select v-model="typology">
                         <option value=""><?php i::_e('Todas') ?></option>
-                        <option v-for="item in typologies" :key="item" :value="item">{{ item }}</option>
+                        <option v-for="item in typologies" :key="item.id" :value="item.id">{{ item.name }}</option>
                     </select>
                 </label>
                 <label class="field">

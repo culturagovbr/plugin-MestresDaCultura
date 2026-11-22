@@ -6,6 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
+use MDC\Entities\Node;
 
 /**
  * A busca de festejos (Controller::GET_festivities, mdc-festivities-search): a API de eventos do core só com o selo
@@ -19,6 +20,22 @@ class FestivitySearch
 
     // O parâmetro para "Com Mestras e Mestres da Rede", pela regra da página do festejo (FestivityProfile::masters).
     const MASTERS_PARAM = '@mdcComMestres';
+
+    /** @return list<array{id: int, name: string, typologies: list<array{id: int, name: string}>}> só os itens ativos */
+    static function classification(): array
+    {
+        $segments = [];
+
+        foreach (App::i()->repo(Node::class)->findBy(['tree' => Node::TREE_FESTIVITY_CLASSIFICATION, 'status' => Node::STATUS_ENABLED], ['level' => 'ASC', 'displayOrder' => 'ASC', 'id' => 'ASC']) as $node) {
+            if (!$node->parent) {
+                $segments[$node->id] = ['id' => $node->id, 'name' => $node->name, 'typologies' => []];
+            } elseif (isset($segments[$node->parent->id])) {
+                $segments[$node->parent->id]['typologies'][] = ['id' => $node->id, 'name' => $node->name];
+            }
+        }
+
+        return array_values($segments);
+    }
 
     /**
      * Só os festejos, com o selo; sem o selo configurado, nenhum.

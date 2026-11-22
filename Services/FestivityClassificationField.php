@@ -19,7 +19,7 @@ class FestivityClassificationField
     const MAX_TYPOLOGIES = 2;
 
     // As chaves do evento que a classificação aprovada preenche.
-    const COPIED_EVENT_KEYS = [FestivityFields::SEGMENT, FestivityFields::TYPOLOGIES, FestivityFields::OTHER_TYPOLOGY];
+    const COPIED_EVENT_KEYS = [FestivityFields::SEGMENT, FestivityFields::TYPOLOGIES, FestivityFields::OTHER_TYPOLOGY, FestivityFields::NODES];
 
     static function definition(): array
     {
@@ -92,13 +92,14 @@ class FestivityClassificationField
             FestivityFields::SEGMENT => $segment,
             FestivityFields::TYPOLOGIES => $typologies,
             FestivityFields::OTHER_TYPOLOGY => $other,
+            FestivityFields::NODES => self::nodesOf($value),
         ];
     }
 
     /** @return array<string, string|string[]> as chaves do evento limpas, para o campo escondido */
     static function clearedEventFields(): array
     {
-        return [FestivityFields::SEGMENT => '', FestivityFields::TYPOLOGIES => [], FestivityFields::OTHER_TYPOLOGY => ''];
+        return [FestivityFields::SEGMENT => '', FestivityFields::TYPOLOGIES => [], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => ''];
     }
 
     // A resposta em linhas, com o separador dado.
@@ -190,6 +191,14 @@ class FestivityClassificationField
         $other = (string) ($value['others'][0]['text'] ?? '');
 
         return [$segment, $typologies, $other];
+    }
+
+    // Os itens marcados, como "|1|4|".
+    private static function nodesOf(array $value): string
+    {
+        $ids = array_filter(array_map('intval', array_column((array) ($value['nodes'] ?? []), 'id')));
+
+        return $ids ? '|' . implode('|', $ids) . '|' : '';
     }
 
     private static function mirror(): TreeMirror

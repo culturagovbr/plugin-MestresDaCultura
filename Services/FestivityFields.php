@@ -24,6 +24,9 @@ class FestivityFields
 
     const OTHER_TYPOLOGY = 'mdcFestejoTipologiaOutra';
 
+    // Os itens da árvore da classificação, como "|1|4|": o filtro da busca procura "|4|".
+    const NODES = 'mdcFestejoItens';
+
     const FIRST_YEAR = 'mdcFestejoPrimeiroAno';
 
     // O primeiro ano aceito na primeira realização.
@@ -129,6 +132,7 @@ class FestivityFields
             self::SEGMENT => ['label' => i::__('Segmento'), 'type' => 'select', 'options' => $list(array_column($trees['classification'], 'segmento'))],
             self::TYPOLOGIES => ['label' => i::__('Tipologias'), 'options' => $list(array_merge(...array_column($trees['classification'], 'tipologias')))] + $multiselect,
             self::OTHER_TYPOLOGY => ['label' => i::__('Outra tipologia'), 'type' => 'string'],
+            self::NODES => ['label' => i::__('Itens da classificação'), 'type' => 'string'],
             self::FIRST_YEAR => ['label' => i::__('Ano da primeira realização'), 'type' => 'integer'],
             self::EDITIONS => ['label' => i::__('Edições realizadas'), 'type' => 'integer'],
             self::USUAL_PERIOD => ['label' => i::__('Quando costuma acontecer'), 'type' => 'string'],

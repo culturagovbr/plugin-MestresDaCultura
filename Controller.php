@@ -107,7 +107,7 @@ class Controller extends \MapasCulturais\Controller
 
         $app->view->jsObject['config']['mdcFestivities'] = [
             'sealId' => (new FestivitySeal)->configuredId(),
-            'classification' => FestivityFields::classification(),
+            'classification' => FestivitySearch::classification(),
             'sizes' => FestivityFields::definitions()[FestivityFields::SIZE]['options'],
             'monthParam' => FestivitySearch::MONTH_PARAM,
             'mastersParam' => FestivitySearch::MASTERS_PARAM,
