@@ -58,13 +58,16 @@ app.component('mdc-festivity-agenda', {
             return `${this.prop}-agenda`;
         },
 
-        // Os locais para escolher: os da agenda que seguem disponíveis e os publicados do dono, sem repetir.
+        // Os locais para escolher: os da agenda que seguem disponíveis e os publicados do dono, sem repetir o id nem o nome
+        // de um local novo da agenda.
         choices() {
             const listed = this.places.filter((place) => place.id).map((place) => place.id);
             const available = this.places.filter((place) => place.nome);
+            const added = available.filter((place) => !place.id).map((place) => this.labelOf(place));
             const own = this.ownPlaces
                 .filter((space) => !listed.includes(space.id))
-                .map((space) => ({ chave: `l${space.id}`, id: space.id, nome: space.name, cidade: space.En_Municipio, uf: space.En_Estado }));
+                .map((space) => ({ chave: `l${space.id}`, id: space.id, nome: space.name, cidade: space.En_Municipio, uf: space.En_Estado }))
+                .filter((place) => !added.includes(this.labelOf(place)));
 
             return [...available, ...own];
         },

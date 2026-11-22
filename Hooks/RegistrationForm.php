@@ -270,7 +270,7 @@ final class RegistrationForm
         $app = App::i();
         $program = $plugin->programOpportunities();
 
-        $app->hook('mapas.printJsObject:before', function () use ($program) {
+        $app->hook('mapas.printJsObject:before', function () use ($app, $program) {
             $controller = $this->controller;
             $registration = $controller->requestedEntity ?? null;
             // Lê como lista a propriedade mágica do tema.
@@ -293,11 +293,19 @@ final class RegistrationForm
             }
 
             $this->breadcrumb = $breadcrumb;
+            $this->jsObject['config']['mdcRegistrationExit'] = $festivity ? $app->createUrl('mdc', 'myFestivities') : $app->createUrl('panel', 'index');
 
             if (isset($this->jsObject['breadcrumb'])) {
                 $this->jsObject['breadcrumb'] = $breadcrumb;
             }
         });
+
+        // O "Sair" do formulário (registration-exit.js).
+        $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
+            if ($component === 'registration-actions' && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-registration-exit', 'js/registration-exit.js', ['registration-actions']);
+            }
+        }, 1000);
     }
 
     // As telas da inscrição de festejo dizem "festejo".
