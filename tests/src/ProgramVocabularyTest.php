@@ -45,14 +45,14 @@ class ProgramVocabularyTest extends TestCase
         }
     }
 
-    // No login do subsite, "na Rede", e não "no Rede".
-    function testTheLoginSpeaksOfTheRedeInTheFeminine()
+    // No login do subsite, o nome da plataforma vem no feminino.
+    function testTheLoginSpeaksOfThePlatformInTheFeminine()
     {
         $this->assertNotEmpty(ProgramVocabulary::LOGIN_PHRASES);
 
         foreach (ProgramVocabulary::LOGIN_PHRASES as $phrase => $replacement) {
-            $this->assertMatchesRegularExpression('/\b(da|na) %s/', $replacement, "No feminino: {$replacement}");
-            $this->assertSame(str_replace([' do %s', ' no %s'], [' da %s', ' na %s'], $phrase), $replacement, 'Só a preposição muda');
+            $this->assertMatchesRegularExpression('/\b(da|na|a) %s/', $replacement, "No feminino: {$replacement}");
+            $this->assertSame(str_replace([' do %s', ' no %s', ' o %s'], [' da %s', ' na %s', ' a %s'], $phrase), $replacement, 'Só a preposição muda');
         }
 
         global $i18n;
@@ -60,12 +60,12 @@ class ProgramVocabularyTest extends TestCase
 
         try {
             ProgramVocabulary::apply(ProgramVocabulary::LOGIN_PHRASES);
-            $text = sprintf(i::__('Verificamos que o e-mail ou CPF informado não está vinculado a nenhuma conta no %s. Crie sua conta agora.'), 'Rede de Mestras e Mestres');
+            $text = sprintf(i::__('Verificamos que o e-mail ou CPF informado não está vinculado a nenhuma conta no %s. Crie sua conta agora.'), 'Plataforma das Culturas Tradicionais e Populares do Brasil');
         } finally {
             $i18n['default'] = $before;
         }
 
-        $this->assertStringContainsString('nenhuma conta na Rede de Mestras e Mestres', $text);
+        $this->assertStringContainsString('nenhuma conta na Plataforma das Culturas Tradicionais e Populares do Brasil', $text);
     }
 
     function testTheMasterReadsCadastro()
