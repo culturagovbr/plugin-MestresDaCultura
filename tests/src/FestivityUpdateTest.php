@@ -197,4 +197,11 @@ class FestivityUpdateTest extends TestCase
         $this->resendAs($owner);
         $this->assertSame(FestivityUpdate::SENT, $this->noticeFor($owner)['update']['situation'] ?? null);
     }
+
+    function testTheFormExitLeadsToMyFestivities()
+    {
+        $page = stripslashes($this->singlePageFor($this->registration()->owner->user));
+
+        $this->assertStringContainsString('"mdcRegistrationExit":"' . $this->app->createUrl('mdc', 'myFestivities') . '"', $page);
+    }
 }
