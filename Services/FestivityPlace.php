@@ -11,8 +11,8 @@ use MapasCulturais\Entities\Space;
 use MapasCulturais\i;
 
 /**
- * O local do festejo é um Espaço do core, que cada ocorrência da agenda pede. No subsite dos Mestres, os espaços
- * seguem sem busca, painel nem página própria; quem tem conta grava só o próprio local, pelas rotas do formulário.
+ * O local do festejo é um Espaço do core, que cada ocorrência da agenda pede. Nasce pela agenda aprovada, e quem é
+ * dono só lê. No subsite dos Mestres, os espaços seguem sem busca, painel nem página própria.
  */
 class FestivityPlace
 {
@@ -24,7 +24,7 @@ class FestivityPlace
     // O "Outros (informar qual)" do SNIIC pede o nome do tipo, neste campo; ele só existe com o SNIIC.
     const OTHER_TYPE_FIELD = 'informarQualOutroTipoDeEspaco';
 
-    // [método, ação] de espaço que ficam abertos. A exclusão é a de "Meus locais", barrada com festejo no local.
+    // [método, ação] de espaço que ficam abertos ao saasSuperAdmin. A exclusão é barrada com festejo no local.
     const WRITES = [['POST', 'index'], ['PATCH', 'single'], ['PUT', 'single'], ['DELETE', 'single']];
 
     /** @var array<int, int> os locais de períodos apagados, para conferir na gravação do festejo que vem em seguida */
@@ -44,13 +44,8 @@ class FestivityPlace
         $space->type = self::type();
 
         if (App::i()->getRegisteredMetadataByMetakey(self::OTHER_TYPE_FIELD, Space::class)) {
-            $space->{self::OTHER_TYPE_FIELD} = self::otherTypeName();
+            $space->{self::OTHER_TYPE_FIELD} = i::__('Local de festejo popular');
         }
-    }
-
-    static function otherTypeName(): string
-    {
-        return i::__('Local de festejo popular');
     }
 
     static function isWrite(string $method, string $action): bool

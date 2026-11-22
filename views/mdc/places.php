@@ -28,7 +28,7 @@ $this->breadcrumb = [
             </div>
         </div>
         <p class="panel-page__header-subtitle">
-            <?php i::_e('Os locais onde acontecem os seus festejos. Cadastre um local para escolher na agenda do festejo, corrija o nome e o endereço, ou exclua o que nenhum festejo usa.') ?>
+            <?php i::_e('Os locais onde acontecem os seus festejos. O local novo entra pela agenda do festejo, quando o cadastro é aprovado.') ?>
         </p>
     </header>
 

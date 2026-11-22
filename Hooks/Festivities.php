@@ -8,6 +8,7 @@ use MapasCulturais\API;
 use MapasCulturais\ApiQuery;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\Space;
 use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
@@ -17,8 +18,8 @@ use MapasCulturais\i;
  */
 final class Festivities
 {
-    // As ações do core que escrevem no evento ou no que pende dele (relações de agente e selo).
-    const LOCKED_EVENT_ACTIONS = [
+    // As ações do core que escrevem no evento, no local ou no que pende deles (relações de agente e selo).
+    const LOCKED_ACTIONS = [
         'create', 'modify', 'remove', 'destroy', 'undelete', 'archive', 'unarchive', 'publish', 'unpublish', 'changeOwner',
         'createAgentRelation', 'createAgentRelationWithControl', 'removeAgentRelation', 'removeAgentRelationWithControl',
         'createSealRelation', 'removeSealRelation',
@@ -35,29 +36,32 @@ final class Festivities
         self::openTheFestivitySearch($plugin);
         self::showFestivityProfile($plugin);
         self::callTheEventAFestejo();
-        self::lockTheFestivityEvent();
+        self::lockTheFestivity();
     }
 
-    // No evento do festejo, em qualquer domínio, só o saasSuperAdmin escreve; períodos, arquivos e links seguem.
-    private static function lockTheFestivityEvent(): void
+    // No evento e no local do festejo, em qualquer domínio, só o saasSuperAdmin escreve; períodos, arquivos e links
+    // seguem.
+    private static function lockTheFestivity(): void
     {
         $app = App::i();
 
-        $app->hook('can(Event.<<' . implode('|', self::LOCKED_EVENT_ACTIONS) . '>>)', function ($user, &$result) {
-            if ($result && !$user->is('saasSuperAdmin') && Plugin::isFestivity($this)) {
-                $result = false;
-            }
-        });
+        foreach (['Event' => Plugin::isFestivity(...), 'Space' => Plugin::isFestivityPlace(...)] as $entity => $isLocked) {
+            $app->hook("can({$entity}.<<" . implode('|', self::LOCKED_ACTIONS) . '>>)', function ($user, &$result) use ($isLocked) {
+                if ($result && !$user->is('saasSuperAdmin') && $isLocked($this)) {
+                    $result = false;
+                }
+            });
 
-        // A gravação negada não vira pedido de aprovação do core.
-        $app->hook('entity(Event).save:requests', function () use ($app) {
-            if ($app->isAccessControlEnabled() && !$app->user->is('saasSuperAdmin') && Plugin::isFestivity($this)) {
-                throw new PermissionDenied($app->user, $this, $this->id ? 'modify' : 'create');
-            }
-        });
+            // A gravação negada não vira pedido de aprovação do core.
+            $app->hook("entity({$entity}).save:requests", function () use ($app, $isLocked) {
+                if ($app->isAccessControlEnabled() && !$app->user->is('saasSuperAdmin') && $isLocked($this)) {
+                    throw new PermissionDenied($app->user, $this, $this->id ? 'modify' : 'create');
+                }
+            });
+        }
 
-        // Pelas rotas do evento e dos períodos, quem não é saasSuperAdmin não escreve no festejo.
-        $app->hook('ALL(<<event|eventoccurrence>>.<<*>>):before', function () use ($app) {
+        // Pelas rotas do evento, dos períodos e do local, quem não é saasSuperAdmin não escreve no festejo.
+        $app->hook('ALL(<<event|eventoccurrence|space>>.<<*>>):before', function () use ($app) {
             $writes = !in_array($this->method, ['GET', 'API'], true) || in_array(strtolower($this->action), self::GET_WRITES, true);
 
             if (!$writes || $app->user->is('saasSuperAdmin')) {
@@ -65,6 +69,15 @@ final class Festivities
             }
 
             $entity = $this->requestedEntity;
+
+            if ($this->id === 'space') {
+                if ($entity instanceof Space && Plugin::isFestivityPlace($entity)) {
+                    $this->errorJson(i::__('O local do festejo muda pela agenda aprovada.'), 403);
+                }
+
+                return;
+            }
+
             $event = match (true) {
                 $entity instanceof Event => $entity,
                 $this->id === 'eventoccurrence' => $entity?->event ?? $app->repo('Event')->find((int) ($this->postData['eventId'] ?? 0)),
@@ -135,22 +148,10 @@ final class Festivities
         });
     }
 
-    // O local do festejo só pede o nome e o endereço: o tipo vem preenchido e a descrição curta não é obrigatória.
+    // No local do festejo, a descrição curta não é obrigatória.
     private static function completeTheFestivityPlace(Plugin $plugin): void
     {
         $app = App::i();
-
-        $app->hook('POST(space.index):data', function (&$data) use ($app) {
-            if (!Plugin::isTheme() || !empty($data['type'])) {
-                return;
-            }
-
-            $data['type'] = Services\FestivityPlace::type();
-
-            if ($app->getRegisteredMetadataByMetakey(Services\FestivityPlace::OTHER_TYPE_FIELD, \MapasCulturais\Entities\Space::class)) {
-                $data[Services\FestivityPlace::OTHER_TYPE_FIELD] ??= Services\FestivityPlace::otherTypeName();
-            }
-        });
 
         $app->hook('entity(Space)::validations', function (array &$validations) {
             if (Plugin::isTheme()) {

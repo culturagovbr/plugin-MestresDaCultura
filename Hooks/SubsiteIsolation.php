@@ -85,9 +85,9 @@ final class SubsiteIsolation
             }
         }, 1000);
 
-        // Quem tem conta grava o próprio local de festejo (Services\FestivityPlace).
+        // Só o saasSuperAdmin grava o local de festejo (Services\FestivityPlace).
         $isFestivityPlace = fn (string $controller, string $action): bool => $controller === 'space'
-            && !$app->user->is('guest') && Services\FestivityPlace::isWrite($app->request->getMethod(), $action);
+            && $app->user->is('saasSuperAdmin') && Services\FestivityPlace::isWrite($app->request->getMethod(), $action);
 
         // Fecha as rotas de espaço e de projeto em qualquer método HTTP; a API fica de fora.
         foreach (['space' => 'spaces', 'project' => 'projects'] as $controller => $entity) {
