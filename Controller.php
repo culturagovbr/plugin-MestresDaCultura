@@ -230,15 +230,40 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
-        $id = (int) ($this->data['id'] ?? 0);
-        $registration = $id <= 0x7FFFFFFF ? $app->repo('Registration')->find($id) : null;
-        $portfolio = (new MasterPortfolio)->of($app->user, $registration);
+        $portfolio = (new MasterPortfolio)->of($app->user, $this->requestedRegistration());
 
         if (!$portfolio) {
             $app->pass();
         }
 
         $this->render('portfolio', ['portfolio' => $portfolio]);
+    }
+
+    // `/minha-carteirinha/{número da inscrição}/`: a carteirinha, com o mesmo acesso do portfólio.
+    function GET_idCard()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $card = (new MasterPortfolio)->identityOf($app->user, $this->requestedRegistration());
+
+        if (!$card) {
+            $app->pass();
+        }
+
+        $this->render('id-card', ['card' => $card]);
+    }
+
+    private function requestedRegistration(): ?Registration
+    {
+        $id = (int) ($this->data['id'] ?? 0);
+
+        return $id <= 0x7FFFFFFF ? App::i()->repo('Registration')->find($id) : null;
     }
 
     // Árvore pública, com os itens ativos: a de atuação, ou a do festejo pedida em `tree`.

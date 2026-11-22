@@ -10,8 +10,8 @@ use MapasCulturais\i;
 use MapasCulturais\UserInterface;
 
 /**
- * Portfólio da mestra ou do mestre, gerado só pela conta dona do cadastro aprovado: o perfil público e as respostas
- * das perguntas listadas em QUESTIONS.
+ * Portfólio e carteirinha da mestra ou do mestre, gerados só pela conta dona do cadastro aprovado: o perfil público e,
+ * no portfólio, as respostas das perguntas listadas em QUESTIONS.
  */
 class MasterPortfolio
 {
@@ -74,8 +74,12 @@ class MasterPortfolio
             && $this->seal->isGivenTo($registration->owner->id);
     }
 
-    /** @return ?array<string, mixed> os dados da folha; null para quem não gera este portfólio */
-    function of(UserInterface $user, ?Registration $registration): ?array
+    /**
+     * O que identifica a pessoa, na carteirinha e na capa do portfólio; null para quem não os gera.
+     *
+     * @return ?array<string, mixed> name, city, since, activities, photo, number e profileUrl
+     */
+    function identityOf(UserInterface $user, ?Registration $registration): ?array
     {
         if (!$this->canBeGeneratedBy($user, $registration)) {
             return null;
@@ -94,23 +98,41 @@ class MasterPortfolio
         try {
             $registration->opportunity->registerRegistrationMetadata();
             $registration->registerFieldsMetadata();
-            $answers = self::answers($registration);
-            $acting = MasterProfile::actingOf($registration);
 
             return [
                 'name' => $profile['knownAs'] ?: $profile['name'],
                 'city' => MasterProfile::cityOf($registration),
                 'since' => $profile['since'],
-                'activities' => array_slice(MasterProfile::activities($acting ?? []), 0, MasterProfile::HEADER_ACTIVITIES),
+                'activities' => array_slice(MasterProfile::activities(MasterProfile::actingOf($registration) ?? []), 0, MasterProfile::HEADER_ACTIVITIES),
                 'photo' => $agent->avatar?->url,
+                'number' => (string) $registration->number,
+                'profileUrl' => $agent->singleUrl,
+            ];
+        } finally {
+            $app->enableAccessControl();
+        }
+    }
+
+    /** @return ?array<string, mixed> os dados da folha; null para quem não gera este portfólio */
+    function of(UserInterface $user, ?Registration $registration): ?array
+    {
+        if (!$identity = $this->identityOf($user, $registration)) {
+            return null;
+        }
+
+        $app = App::i();
+        $agent = $registration->owner;
+        $app->disableAccessControl();
+
+        try {
+            return $identity + [
                 'story' => trim((string) $agent->longDescription),
-                'acting' => self::actingBySegment($acting),
+                'acting' => self::actingBySegment(MasterProfile::actingOf($registration)),
                 'contacts' => self::contacts($registration),
-                'milestones' => self::milestones($answers, FestivityField::festivitiesOf($agent, $registration)),
+                'milestones' => self::milestones(self::answers($registration), FestivityField::festivitiesOf($agent, $registration)),
                 'photos' => self::photos($agent),
                 'links' => [...self::links($agent, 'videos'), ...self::links($agent, 'links')],
                 'networks' => self::networks($agent),
-                'profileUrl' => $agent->singleUrl,
             ];
         } finally {
             $app->enableAccessControl();

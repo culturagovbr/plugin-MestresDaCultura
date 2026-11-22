@@ -73,6 +73,7 @@ final class Tree
             $iconset['mdc-zoom-out'] = 'mdi:minus';
             $iconset['mdc-not-proven'] = 'mdi:close-circle';
             $iconset['mdc-certificate'] = 'mdi:certificate';
+            $iconset['mdc-id-card'] = 'mdi:card-account-details';
         });
     }
 }

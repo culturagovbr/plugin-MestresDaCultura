@@ -14,6 +14,8 @@ return [
     'aprovado texto' => i::__('Seu cadastro foi aprovado pela equipe da Rede. Você integra a Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares.'),
     'certificado nota' => i::__('O certificado pode ser impresso ou salvo em PDF.'),
     'ver certificado' => i::__('Ver certificado'),
+    'carteirinha nota' => i::__('A carteirinha identifica você na Rede. Só você pode gerar, para imprimir ou salvar em PDF.'),
+    'gerar carteirinha' => i::__('Gerar minha carteirinha'),
     'portfólio nota' => i::__('O portfólio reúne a sua história, o seu trabalho e a sua trajetória. Só você pode gerar, e pode salvar em PDF para compartilhar.'),
     'gerar portfólio' => i::__('Gerar meu portfólio'),
     'status em análise' => i::__('Em análise'),

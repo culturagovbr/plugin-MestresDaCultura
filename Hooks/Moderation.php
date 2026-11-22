@@ -302,6 +302,7 @@ final class Moderation
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
 
                         if (!$festivity && (new Services\MasterPortfolio)->canBeGeneratedBy($app->user, $registration)) {
+                            $moderation['cardUrl'] = $app->createUrl('mdc', 'idCard', [$registration->id]);
                             $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);
                         }
 

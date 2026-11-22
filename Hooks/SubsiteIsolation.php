@@ -199,7 +199,7 @@ final class SubsiteIsolation
             $app->redirect(Services\SubsiteRedirect::urlOn($fixedOpportunity->get()->subsite, $this));
         });
 
-        $app->hook('GET(mdc.<<index|masters|festivities|places|myFestivities|festivity|editFestivity|portfolio>>):before', function () use ($app, $fixedOpportunity, $elsewhere) {
+        $app->hook('GET(mdc.<<index|masters|festivities|places|myFestivities|festivity|editFestivity|portfolio|idCard>>):before', function () use ($app, $fixedOpportunity, $elsewhere) {
             if ($elsewhere()) {
                 $app->redirect(Services\SubsiteRedirect::urlOn($fixedOpportunity->get()->subsite, $this));
             }
