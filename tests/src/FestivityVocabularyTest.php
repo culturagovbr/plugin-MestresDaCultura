@@ -104,4 +104,19 @@ class FestivityVocabularyTest extends TestCase
 
         $this->assertStringContainsString('O cadastro passa pela modera', (string) $this->app->response->getBody());
     }
+
+    // O PDF da ficha também diz "festejo".
+    function testTheSheetInPdfSpeaksOfFestejo()
+    {
+        $this->login($this->app->repo('User')->find($this->registration()->owner->user->id));
+        $this->app->request = new \MapasCulturais\Request(new \Laminas\Diactoros\ServerRequest(method: 'GET', uri: '/'), 'registration', 'exportPDF', ['id' => $this->registrationId]);
+        $controller = $this->app->controller('registration');
+        $controller->setRequestData(['id' => $this->registrationId]);
+        $controller->action = 'exportPDF';
+
+        $this->app->applyHookBoundTo($controller, 'GET(registration.exportPDF):before');
+
+        $this->assertSame('Ficha do festejo', i::__('Ficha de inscrição'));
+        $this->assertSame('Nº do festejo', i::__('Nº de inscrição'));
+    }
 }

@@ -190,7 +190,7 @@ class FestivityClassificationFieldTest extends TestCase
         $this->assertSame(self::SEGMENT, $event->{FestivityFields::SEGMENT});
         $this->assertSame(['Carnaval', 'Congadas'], (array) $event->{FestivityFields::TYPOLOGIES}, 'As tipologias em lista');
         $this->assertSame(
-            [FestivityFields::SEGMENT => self::SEGMENT, FestivityFields::TYPOLOGIES => ['Carnaval', 'Congadas'], FestivityFields::OTHER_TYPOLOGY => ''],
+            [FestivityFields::SEGMENT => self::SEGMENT, FestivityFields::TYPOLOGIES => ['Carnaval', 'Congadas'], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => "|{$this->idOf(self::SEGMENT)}|{$this->idOf('Carnaval')}|{$this->idOf('Congadas')}|"],
             array_intersect_key($this->approvedVersion()['fields'], array_flip(FestivityClassificationField::COPIED_EVENT_KEYS)),
             'A versão guarda o que foi ao evento'
         );

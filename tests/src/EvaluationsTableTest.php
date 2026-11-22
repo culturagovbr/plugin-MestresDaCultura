@@ -106,6 +106,10 @@ class EvaluationsTableTest extends TestCase
         EvaluationsTable::adjust($own, true);
         $this->assertSame(['Número do cadastro', 'Resultado da sua moderação', 'Data de envio', 'Ações'], array_column($own, 'text'), 'A lista do próprio moderador, com o vocabulário da moderação');
         $this->assertSame('inscrição', $all[0]['text'], 'O gestor segue com o termo do core');
+
+        $festivity = $headers();
+        EvaluationsTable::adjust($festivity, true, true);
+        $this->assertSame('Número do festejo', $festivity[0]['text'], 'Na comissão dos festejos');
     }
 
     // A lista de avaliações da oportunidade em teste recebe as colunas do programa e a configuração da tela.

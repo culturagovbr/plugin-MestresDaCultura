@@ -152,7 +152,7 @@ class FestivityImportFileTest extends TestCase
     function testThePresentationStepTakesThePhotoTheNetworksAndThePortfolioOutOfTheCommission()
     {
         $opportunity = $this->importFestivity();
-        $items = array_slice($this->presentationStep($opportunity), 0, 14);
+        $items = array_slice($this->presentationStep($opportunity), 1, 14);
         $files = array_values(array_filter($items, fn ($item) => $item instanceof RegistrationFileConfiguration));
         $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration));
 
@@ -201,7 +201,7 @@ class FestivityImportFileTest extends TestCase
         $period = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityPeriodField::SLUG));
 
         $this->assertCount(1, $period);
-        $this->assertSame(['Localização e agenda', 1, false], [$period[0]->step->name, $period[0]->displayOrder, (bool) $period[0]->required]);
+        $this->assertSame(['Localização e agenda', 2, false], [$period[0]->step->name, $period[0]->displayOrder, (bool) $period[0]->required]);
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$period[0]->fieldName] ?? null, 'A comissão lê a resposta');
     }
 
@@ -213,8 +213,8 @@ class FestivityImportFileTest extends TestCase
         $territory = array_values(array_filter($fields, fn ($field) => FestivityPublication::markOf($field) === FestivityFields::TERRITORY))[0];
 
         $this->assertCount(1, $agenda);
-        $this->assertSame(['Localização e agenda', 2, true, false], [$agenda[0]->step->name, $agenda[0]->displayOrder, (bool) $agenda[0]->required, (bool) $agenda[0]->conditional]);
-        $this->assertSame(3, $territory->displayOrder, 'O território vem depois');
+        $this->assertSame(['Localização e agenda', 3, true, false], [$agenda[0]->step->name, $agenda[0]->displayOrder, (bool) $agenda[0]->required, (bool) $agenda[0]->conditional]);
+        $this->assertSame(4, $territory->displayOrder, 'O território vem depois');
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$agenda[0]->fieldName] ?? null, 'A comissão lê a agenda');
     }
 
@@ -225,8 +225,8 @@ class FestivityImportFileTest extends TestCase
         $masters = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityMastersField::SLUG))[0];
         $visible = (array) $opportunity->avaliableEvaluationFields;
 
-        $this->assertSame(['Impacto Cultural, Social e Econômico', 4, false, ['Sim', 'Não']], [$question->step->name, $question->displayOrder, (bool) $question->required, $question->fieldOptions], 'Depois da lei e do anexo');
-        $this->assertSame([5, true, $question->fieldName, 'Sim'], [$masters->displayOrder, (bool) $masters->required, $masters->conditionalField, $masters->conditionalValue], 'No "Sim", obrigatório');
+        $this->assertSame(['Impacto Cultural, Social e Econômico', 6, false, ['Sim', 'Não']], [$question->step->name, $question->displayOrder, (bool) $question->required, $question->fieldOptions], 'Depois da lei e do anexo');
+        $this->assertSame([7, true, $question->fieldName, 'Sim'], [$masters->displayOrder, (bool) $masters->required, $masters->conditionalField, $masters->conditionalValue], 'No "Sim", obrigatório');
         $this->assertSame(['true', 'true'], [$visible[$question->fieldName] ?? null, $visible[$masters->fieldName] ?? null], 'A comissão vê os dois');
         $this->assertSame(['mestres', 'mestres'], [$question->config[Moderation::BLOCK] ?? null, $masters->config[Moderation::BLOCK] ?? null], 'No mesmo bloco da moderação');
     }
@@ -297,13 +297,13 @@ class FestivityImportFileTest extends TestCase
         $economy = $own[FestivityEconomyField::SLUG];
         $this->assertSame([true, 'Apresentação do Festejo'], [$classification->required, $classification->step->name], 'A classificação, obrigatória, na etapa 1');
         $this->assertSame(
-            [false, 'Impacto Cultural, Social e Econômico', 1],
+            [false, 'Impacto Cultural, Social e Econômico', 2],
             [$economy->required, $economy->step->name, $economy->displayOrder],
             'A economia criativa, opcional, abre a etapa 3'
         );
         $blocks = [
-            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 8],
-            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 10],
+            'acessibilidade' => [FestivityFields::HAS_ACCESSIBILITY, FestivityAccessibilityField::SLUG, 11],
+            'acolhimento' => [FestivityFields::HAS_SHELTER, FestivityShelterField::SLUG, 13],
         ];
         foreach ($blocks as $block => [$key, $type, $order]) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
@@ -325,7 +325,7 @@ class FestivityImportFileTest extends TestCase
         ], array_keys($fields), 'Cada campo marcado com a chave do evento');
         $this->assertCount(1, $byKey[FestivityFields::PRODUCER]);
         [$producer] = $byKey[FestivityFields::PRODUCER];
-        $this->assertSame(['Sobre o Realizador', 1, true], [$producer->step->name, $producer->displayOrder, $producer->required], 'O tipo de realizador abre a etapa');
+        $this->assertSame(['Sobre o Realizador', 2, true], [$producer->step->name, $producer->displayOrder, $producer->required], 'O tipo de realizador abre a etapa');
         $conditions = fn (string $key) => array_map(fn ($field) => [$field->conditionalField, $field->conditionalValue, $field->required], $byKey[$key]);
         $this->assertEqualsCanonicalizing(
             array_map(fn ($type) => [$producer->fieldName, $type, true], FestivityFields::WITH_INSTITUTION),
@@ -344,7 +344,7 @@ class FestivityImportFileTest extends TestCase
         );
         $orders = array_map(fn ($field) => $field->displayOrder, [...$byKey[FestivityFields::INSTITUTION], ...$byKey[FestivityFields::INSTITUTION_IS_POINT], ...$byKey[FestivityFields::CNPJ]]);
         sort($orders);
-        $this->assertSame(range(2, 12), $orders, 'O realizador nas posições 1 a 12');
+        $this->assertSame(range(3, 13), $orders, 'O realizador nas posições 2 a 13');
         $this->assertEqualsCanonicalizing(
             ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'],
             array_keys($profile),
@@ -354,16 +354,16 @@ class FestivityImportFileTest extends TestCase
         $this->assertSame('Marcadores Sociais', $profile['genero']->step->name);
         $section = array_values(array_filter(
             $opportunity->registrationFieldConfigurations,
-            fn ($field) => $field->fieldType === 'section' && $field->step->name === 'Sobre o Realizador'
+            fn ($field) => $field->fieldType === 'section' && $field->title === 'Pessoa responsável'
         ))[0] ?? null;
         $this->assertStringContainsString('valem na hora', (string) $section?->description, 'A tela diz que os dados do perfil valem na hora');
-        $this->assertSame(13, $section?->displayOrder, 'A pessoa responsável depois do realizador');
+        $this->assertSame(14, $section?->displayOrder, 'A pessoa responsável depois do realizador');
         foreach ([FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE] as $key) {
             $contact = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
             $this->assertSame(['checkbox', '1', true], [$consent->fieldType, $contact->conditionalValue, $contact->required], "{$key} só com o aceite");
         }
-        $order = 12;
+        $order = 16;
         foreach (array_keys(FestivityFields::fundingSources()) as $key) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $years = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields["{$key}Anos"], strlen('field_')));
@@ -387,5 +387,32 @@ class FestivityImportFileTest extends TestCase
         );
         $point = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[FestivityFields::CULTURE_POINT_NAME], strlen('field_')));
         $this->assertSame([$fields[FestivityFields::CULTURE_POINT], 'Sim'], [$point->conditionalField, $point->conditionalValue], 'O nome do Ponto só no "Sim"');
+    }
+
+    // Cada etapa abre com uma seção, como no cadastro das mestras.
+    function testEachStepIsDividedInSections()
+    {
+        $opportunity = $this->importFestivity();
+        $sections = [];
+
+        foreach ($opportunity->registrationSteps as $step) {
+            $items = array_merge(
+                array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->step->id === $step->id),
+                array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->step->id === $step->id),
+            );
+            usort($items, fn ($a, $b) => $a->displayOrder <=> $b->displayOrder);
+            $this->assertSame(range(1, count($items)), array_map(fn ($item) => (int) $item->displayOrder, $items), $step->name);
+            $this->assertSame('section', $items[0]->fieldType ?? null, "{$step->name} abre com uma seção");
+            $sections[$step->name] = array_values(array_map(fn ($item) => $item->title, array_filter($items, fn ($item) => ($item->fieldType ?? null) === 'section')));
+        }
+
+        $this->assertSame([
+            'Apresentação do Festejo' => ['Apresentação do festejo', 'História e porte'],
+            'Localização e agenda' => ['Quando e onde acontece'],
+            'Impacto Cultural, Social e Econômico' => ['Economia da cultura', 'Reconhecimento e parcerias', 'Acessibilidade e acolhimento', 'Recursos públicos'],
+            'Sobre o Realizador' => ['Quem realiza', 'Pessoa responsável'],
+            'Marcadores Sociais' => ['Marcadores Sociais'],
+            'Apresentação e LGPD' => ['Apresentação e Portfólio', 'Termo de Responsabilidade (LGPD)'],
+        ], $sections);
     }
 }

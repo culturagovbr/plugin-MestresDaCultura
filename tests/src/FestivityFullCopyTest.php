@@ -181,6 +181,17 @@ class FestivityFullCopyTest extends TestCase
         $this->assertSame([$event], $find([]));
         $this->assertSame([$event], $find([FestivityFields::UF => 'EQ(BA)', FestivityFields::SEGMENT => 'EQ(Celebrações e Rituais)']));
         $this->assertSame([$event], $find([FestivityFields::TYPOLOGIES => 'ILIKE(*"Carnaval"*)']));
+
+        // Pelo id do item, mesmo depois de a curadoria renomear e mover a tipologia.
+        $segment = $this->idOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Celebrações e Rituais');
+        $carnival = $this->idOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval', $segment);
+        $this->app->conn->executeStatement("UPDATE mdc_tree_node SET name = 'Folia' WHERE id = ?", [$carnival]);
+        $this->assertSame([$event], $find([FestivityFields::NODES => "ILIKE(*|{$carnival}|*)"]));
+        $this->assertSame([$event], $find([FestivityFields::NODES => "ILIKE(*|{$segment}|*)"]));
+        $this->assertSame([], $find([FestivityFields::NODES => 'ILIKE(*|999999|*)']));
+        $this->app->em->clear();
+        $options = array_column(FestivitySearch::classification(), 'typologies', 'id');
+        $this->assertContains(['id' => $carnival, 'name' => 'Folia'], $options[$segment]);
         $this->assertSame([$event], $find([FestivitySearch::MONTH_PARAM => '12']));
         $this->assertSame([$event], FestivitySearch::idsWithMasters());
         $this->assertSame(1, (new FestivitySeal)->countPublished());
