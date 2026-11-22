@@ -31,7 +31,7 @@ class ProgramBreadcrumbTest extends TestCase
 
         $path = ProgramBreadcrumb::evaluation($core);
 
-        $this->assertSame(['Início', 'Painel de controle', 'Moderação de cadastros', 'Formulário de avaliação'], array_column($path, 'label'));
+        $this->assertSame(['Início', 'Painel de controle', 'Moderação de Mestras e Mestres', 'Formulário de avaliação'], array_column($path, 'label'));
         $this->assertSame([$this->app->createUrl('site', 'index'), $this->app->createUrl('panel', 'index'), 'http://x/avaliacoes/9/'], array_column(array_slice($path, 0, 3), 'url'));
         $this->assertNotContains($this->app->createUrl('panel', 'opportunities'), array_column($path, 'url'), 'Nada leva a "Minhas oportunidades"');
     }

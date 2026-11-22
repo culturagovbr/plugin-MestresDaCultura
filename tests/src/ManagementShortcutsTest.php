@@ -9,8 +9,8 @@ use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
-// Quem controla a oportunidade do programa tem no menu do painel o grupo "Gestão do cadastro", com atalhos para os
-// cadastros, as avaliações e a comissão; os outros não.
+// Quem controla a oportunidade do programa tem no menu do painel o grupo "Gestão de Mestras e Mestres", com atalhos
+// para os cadastros, as avaliações e a comissão; os outros não.
 class ManagementShortcutsTest extends TestCase
 {
     use OpportunityBuilder;
@@ -50,7 +50,7 @@ class ManagementShortcutsTest extends TestCase
     {
         $group = $this->navFor($this->userDirector->createUser('admin'))['mdc-gestao'] ?? [];
 
-        $this->assertSame('Gestão do cadastro', $group['label'] ?? null);
+        $this->assertSame('Gestão de Mestras e Mestres', $group['label'] ?? null);
         $this->assertSame(
             [['opportunity/registrations', [$this->fixed->id]], ['opportunity/allEvaluations', [$this->fixed->id]], ['panel/mdc-committee', [$this->fixed->id]]],
             array_map(fn ($item) => [$item['route'], $item['params'] ?? []], $group['items'] ?? []),

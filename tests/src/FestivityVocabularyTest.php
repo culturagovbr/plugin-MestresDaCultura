@@ -86,14 +86,14 @@ class FestivityVocabularyTest extends TestCase
     function testTheModerationPathOfTheFestivitySaysFestejos()
     {
         $labels = array_column(ProgramBreadcrumb::evaluation([], festivity: true), 'label');
-        $this->assertContains('Moderação de festejos', $labels);
+        $this->assertContains('Moderação de Festejos Populares', $labels);
 
         $this->login($this->app->repo('User')->find($this->moderator->id));
         $this->app->view->breadcrumb = [];
         $committee = $this->app->repo('Opportunity')->find($this->app->config[\MDC\Services\FestivityOpportunity::CONFIG_KEY])->evaluationMethodConfiguration;
         $this->app->view->addOpportunityBreadcramb('Lista de avaliações', $committee);
 
-        $this->assertContains('Moderação de festejos', array_column($this->app->view->breadcrumb, 'label'), 'Na lista da comissão dos festejos');
+        $this->assertContains('Moderação de Festejos Populares', array_column($this->app->view->breadcrumb, 'label'), 'Na lista da comissão dos festejos');
     }
 
     function testTheHomeCardSaysTheFestivityGoesThroughModeration()

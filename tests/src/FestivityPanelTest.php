@@ -98,11 +98,11 @@ class FestivityPanelTest extends TestCase
         $this->as($this->moderatorOf($this->masters, $this->festivities));
         $nav = $this->nav();
 
-        $this->assertSame(['opportunity/userEvaluations', [$this->masters->id]], $this->itemsOf($nav, 'mdc-mestres')['Moderação de cadastros'] ?? null, 'A das mestras, no grupo das mestras');
-        $this->assertSame(['opportunity/userEvaluations', [$this->festivities->id]], $this->itemsOf($nav, 'mdc-festejos')['Moderação de festejos'] ?? null, 'A dos festejos, no grupo dos festejos');
+        $this->assertSame(['opportunity/userEvaluations', [$this->masters->id]], $this->itemsOf($nav, 'mdc-mestres')['Moderação de Mestras e Mestres'] ?? null, 'A das mestras, no grupo das mestras');
+        $this->assertSame(['opportunity/userEvaluations', [$this->festivities->id]], $this->itemsOf($nav, 'mdc-festejos')['Moderação de Festejos Populares'] ?? null, 'A dos festejos, no grupo dos festejos');
 
         $blocks = (new PanelSummary())->for($this->app->user)['moderation'];
-        $this->assertSame(['Moderação de cadastros', 'Moderação de festejos'], array_column($blocks, 'title'), 'Um bloco por comissão');
+        $this->assertSame(['Moderação de Mestras e Mestres', 'Moderação de Festejos Populares'], array_column($blocks, 'title'), 'Um bloco por comissão');
     }
 
     function testWhoIsNotInTheFestivityCommitteeDoesNotSeeItsShortcut()
@@ -110,13 +110,13 @@ class FestivityPanelTest extends TestCase
         $this->as($this->moderatorOf($this->masters));
         $nav = $this->nav();
 
-        $this->assertArrayNotHasKey('Moderação de festejos', $this->itemsOf($nav, 'mdc-festejos'));
-        $this->assertArrayHasKey('Moderação de cadastros', $this->itemsOf($nav, 'mdc-mestres'), 'A das mestras segue igual');
+        $this->assertArrayNotHasKey('Moderação de Festejos Populares', $this->itemsOf($nav, 'mdc-festejos'));
+        $this->assertArrayHasKey('Moderação de Mestras e Mestres', $this->itemsOf($nav, 'mdc-mestres'), 'A das mestras segue igual');
 
         $this->as($this->moderatorOf($this->festivities));
         $nav = $this->nav();
-        $this->assertArrayNotHasKey('Moderação de cadastros', $this->itemsOf($nav, 'mdc-mestres'), 'Só da dos festejos: sem a moderação das mestras');
-        $this->assertArrayHasKey('Moderação de festejos', $this->itemsOf($nav, 'mdc-festejos'), 'Com a dos festejos no grupo deles');
+        $this->assertArrayNotHasKey('Moderação de Mestras e Mestres', $this->itemsOf($nav, 'mdc-mestres'), 'Só da dos festejos: sem a moderação das mestras');
+        $this->assertArrayHasKey('Moderação de Festejos Populares', $this->itemsOf($nav, 'mdc-festejos'), 'Com a dos festejos no grupo deles');
         $this->assertNotContains('panel/evaluations', $this->routesOf($nav), 'Sem "Minhas avaliações"');
     }
 
@@ -127,7 +127,7 @@ class FestivityPanelTest extends TestCase
 
         $this->assertArrayHasKey('mdc-gestao', $nav);
         $this->assertArrayHasKey('mdc-gestao-festejos', $nav);
-        $this->assertArrayNotHasKey('Moderação de festejos', $this->itemsOf($nav, 'mdc-festejos'));
+        $this->assertArrayNotHasKey('Moderação de Festejos Populares', $this->itemsOf($nav, 'mdc-festejos'));
     }
 
     function testTheManagerSeesAGroupAndASummaryForEachOpportunity()
@@ -135,12 +135,12 @@ class FestivityPanelTest extends TestCase
         $this->as($this->userDirector->createUser('admin'));
         $nav = $this->nav();
 
-        $this->assertSame('Gestão do cadastro', $nav['mdc-gestao']['label'] ?? null);
-        $this->assertSame('Gestão dos festejos', $nav['mdc-gestao-festejos']['label'] ?? null);
-        $this->assertSame(['panel/mdc-committee', [$this->festivities->id]], $this->itemsOf($nav, 'mdc-gestao-festejos')['Comissão'] ?? null, 'A comissão dos festejos pelo id dela');
+        $this->assertSame('Gestão de Mestras e Mestres', $nav['mdc-gestao']['label'] ?? null);
+        $this->assertSame('Gestão de Festejos Populares', $nav['mdc-gestao-festejos']['label'] ?? null);
+        $this->assertSame(['panel/mdc-committee', [$this->festivities->id]], $this->itemsOf($nav, 'mdc-gestao-festejos')['Comissão de moderação'] ?? null, 'A comissão dos festejos pelo id dela');
 
         $management = (new PanelSummary())->for($this->app->user)['management'];
-        $this->assertSame(['Gestão do cadastro', 'Gestão dos festejos'], array_column($management, 'title'), 'Um resumo por oportunidade');
+        $this->assertSame(['Gestão de Mestras e Mestres', 'Gestão de Festejos Populares'], array_column($management, 'title'), 'Um resumo por oportunidade');
         $this->assertSame(['Devolvido ao mestre', 'Devolvido ao dono'], array_map(fn ($block) => $block['labels']['returned'], $management), 'Com o rótulo da devolução de cada uma');
     }
 
@@ -160,7 +160,7 @@ class FestivityPanelTest extends TestCase
         $this->assertSame(1, $festivities['counts']['waiting'], 'Conta nos festejos');
 
         $this->as($this->managerOf($this->masters));
-        $this->assertSame(['Gestão do cadastro'], array_column((new PanelSummary())->for($this->app->user)['management'], 'title'), 'Quem controla só as mestras tem um resumo só');
+        $this->assertSame(['Gestão de Mestras e Mestres'], array_column((new PanelSummary())->for($this->app->user)['management'], 'title'), 'Quem controla só as mestras tem um resumo só');
     }
 
     function testTheCommitteeRouteOpensEachOpportunityToWhoControlsIt()

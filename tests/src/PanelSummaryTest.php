@@ -82,7 +82,7 @@ class PanelSummaryTest extends TestCase
         $this->assertSame(['pending' => 1, 'started' => 1, 'completed' => 0, 'sent' => 0], array_intersect_key($moderation['counts'], array_flip(['pending', 'started', 'completed', 'sent'])));
         $phase = (new FixedOpportunity)->moderatedBy($this->moderator);
         $this->assertSame($this->app->createUrl('opportunity', 'userEvaluations', [$phase->id]), $moderation['url'], 'O link é o da lista dela, o mesmo do menu');
-        $this->assertSame('Moderação de cadastros', $moderation['title']);
+        $this->assertSame('Moderação de Mestras e Mestres', $moderation['title']);
         $this->assertSame([], $this->summaryFor($this->moderator)['management'], 'A moderadora não controla o programa');
     }
 
@@ -92,8 +92,8 @@ class PanelSummaryTest extends TestCase
 
         [$management] = $this->summaryFor($this->userDirector->createUser('admin'))['management'];
 
-        $this->assertSame('Gestão do cadastro', $management['title']);
-        $this->assertSame(['Cadastros', 'Moderações', 'Comissão'], array_column($management['shortcuts'], 'label'));
+        $this->assertSame('Gestão de Mestras e Mestres', $management['title']);
+        $this->assertSame(['Cadastros', 'Moderações', 'Comissão de moderação'], array_column($management['shortcuts'], 'label'));
         $this->assertSame(2, $management['counts']['waiting'], 'Os dois enviados aguardam moderação');
     }
 

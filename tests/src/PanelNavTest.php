@@ -147,7 +147,7 @@ class PanelNavTest extends TestCase
 
         $this->assertNotContains('Meus Agentes', $labels, 'Admin mantém o menu enxuto: só saasSuperAdmin é preservado');
         $this->assertContains('Gestão de Selos', $labels, 'O grupo de administração é preservado');
-        $this->assertNotContains('Minhas oportunidades', $labels, 'O gestor chega ao programa pela Gestão do cadastro');
+        $this->assertNotContains('Minhas oportunidades', $labels, 'O gestor chega ao programa pela Gestão de Mestras e Mestres');
     }
 
     // A trilha do gestor não leva a "Minhas oportunidades".
@@ -169,7 +169,7 @@ class PanelNavTest extends TestCase
         $this->assertContains('Minhas oportunidades', $crumbs(), 'O saasSuperAdmin segue como no core');
     }
 
-    // Na trilha do moderador, "Moderação de cadastros" no lugar de "Minhas avaliações".
+    // Na trilha do moderador, "Moderação de Mestras e Mestres" no lugar de "Minhas avaliações".
     function testTheModeratorBreadcrumbSaysModeration()
     {
         $opportunity = $this->createProgramOpportunity();
@@ -182,7 +182,7 @@ class PanelNavTest extends TestCase
         $this->app->view->addOpportunityBreadcramb('Lista de avaliações', $this->app->repo('EvaluationMethodConfiguration')->find($committee->id));
 
         $labels = array_column($this->app->view->breadcrumb, 'label');
-        $this->assertContains('Moderação de cadastros', $labels);
+        $this->assertContains('Moderação de Mestras e Mestres', $labels);
         $this->assertNotContains('Minhas avaliações', $labels);
     }
 
@@ -220,7 +220,7 @@ class PanelNavTest extends TestCase
 
         $items = $this->itemsOf($moderator);
 
-        $this->assertSame(['opportunity/userEvaluations', [$fixed->id]], [$items['Moderação de cadastros']['route'] ?? null, $items['Moderação de cadastros']['params'] ?? null], 'O item leva à lista da moderação');
+        $this->assertSame(['opportunity/userEvaluations', [$fixed->id]], [$items['Moderação de Mestras e Mestres']['route'] ?? null, $items['Moderação de Mestras e Mestres']['params'] ?? null], 'O item leva à lista da moderação');
         $this->assertArrayNotHasKey('Minhas avaliações', $items, 'No lugar de "Minhas avaliações"');
     }
 
@@ -237,7 +237,7 @@ class PanelNavTest extends TestCase
 
         foreach (['desabilitado' => $disabled, 'de outro edital' => $evaluator] as $who => $user) {
             $labels = array_keys($this->itemsOf($user));
-            $this->assertNotContains('Moderação de cadastros', $labels, "O avaliador {$who} não vê a moderação");
+            $this->assertNotContains('Moderação de Mestras e Mestres', $labels, "O avaliador {$who} não vê a moderação");
             $this->assertNotContains('Minhas avaliações', $labels, "Nem as avaliações de outros editais");
         }
     }
