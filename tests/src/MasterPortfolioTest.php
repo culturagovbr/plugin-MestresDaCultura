@@ -154,10 +154,10 @@ class MasterPortfolioTest extends TestCase
         return $registration;
     }
 
-    private function open(int $id): array
+    private function open(int $id, string $page = 'portfolio'): array
     {
         $this->app->reset();
-        $this->app->run($this->requestFactory->GET('mdc', 'portfolio', [$id]), false);
+        $this->app->run($this->requestFactory->GET('mdc', $page, [$id]), false);
 
         return [$this->app->response->getStatusCode(), (string) $this->app->response->getBody()];
     }
@@ -212,12 +212,14 @@ class MasterPortfolioTest extends TestCase
             $this->login($other);
             $this->assertNull((new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($id)), "Outra conta ({$role}) não gera");
             $this->assertSame(404, $this->open($id)[0], "Outra conta ({$role}) não abre");
+            $this->assertSame(404, $this->open($id, 'idCard')[0], "Outra conta ({$role}) não abre a carteirinha");
         }
 
         $this->logout();
         [$status, $body] = $this->open($id);
         $this->assertSame(401, $status, 'Visitante precisa entrar');
         $this->assertStringNotContainsString('Joaquina do Barro', $body);
+        $this->assertSame(401, $this->open($id, 'idCard')[0], 'A carteirinha também');
     }
 
     function testWithoutTheApprovalOrTheSealItCloses()
@@ -233,6 +235,7 @@ class MasterPortfolioTest extends TestCase
             $this->app->em->clear();
             $this->login($this->app->repo('User')->find($owner));
             $this->assertSame(404, $this->open($id)[0], "Situação {$status}");
+            $this->assertSame(404, $this->open($id, 'idCard')[0], "Carteirinha, situação {$status}");
         }
 
         $this->app->conn->executeStatement('UPDATE registration SET status = 10 WHERE id = :id', ['id' => $id]);
@@ -240,6 +243,7 @@ class MasterPortfolioTest extends TestCase
         $this->app->em->clear();
         $this->login($this->app->repo('User')->find($owner));
         $this->assertSame(404, $this->open($id)[0], 'Sem o selo');
+        $this->assertSame(404, $this->open($id, 'idCard')[0], 'Carteirinha, sem o selo');
     }
 
     function testARegistrationOfAnotherOpportunityHasNoPortfolio()
@@ -251,6 +255,25 @@ class MasterPortfolioTest extends TestCase
         $this->login($this->app->repo('User')->find($owner));
 
         $this->assertNull((new MasterPortfolio)->of($this->app->user, $registration));
+    }
+
+    function testTheCardOnlyIdentifiesThePerson()
+    {
+        $registration = $this->approved();
+        [$status, $body] = $this->open($registration->id, 'idCard');
+        $card = substr($body, (int) strpos($body, 'mdc-id-card__sheet'));
+        $card = substr($card, 0, (int) strpos($card, '<main-footer'));
+
+        $this->assertSame(200, $status);
+        $this->assertStringContainsString('<div v-pre class="mdc-id-card__sheet">', $body, 'O texto da pessoa não passa pelo Vue');
+
+        foreach (['Mestra Joaquina do Barro', 'Cunha, SP', 'Artesanato', (string) $registration->number] as $shown) {
+            $this->assertStringContainsString($shown, $card);
+        }
+
+        foreach ([...self::PRIVATE_VALUES, ...self::PRIVATE_AGENT, 'publico@example.com', 'Modela o barro', 'Mestres do Ceará'] as $hidden) {
+            $this->assertStringNotContainsString($hidden, $card);
+        }
     }
 
     function testTheContactFollowsTheAcceptance()
@@ -284,6 +307,8 @@ class MasterPortfolioTest extends TestCase
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('registration', 'view', [$registration->id]), false);
 
-        $this->assertStringContainsString('portfolioUrl', (string) $this->app->response->getBody());
+        $body = (string) $this->app->response->getBody();
+        $this->assertStringContainsString('portfolioUrl', $body);
+        $this->assertStringContainsString('cardUrl', $body);
     }
 }
