@@ -46,8 +46,8 @@ class RegistrationsSpreadsheet
             return;
         }
 
-        // Tira o projeto e a situação da publicação.
-        unset($header['projectName'], $header[RegistrationsTable::PUBLICATION]);
+        // Tira o projeto, a situação da publicação e as colunas do festejo, que o formulário já traz.
+        unset($header['projectName'], $header[RegistrationsTable::PUBLICATION], $header[RegistrationsTable::FESTIVITY], $header[RegistrationsTable::CITY]);
 
         for ($phase = $opportunity; $phase; $phase = $phase->previousPhase) {
             foreach ($phase->registrationFieldConfigurations as $field) {

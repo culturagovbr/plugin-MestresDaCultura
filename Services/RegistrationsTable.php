@@ -16,6 +16,10 @@ class RegistrationsTable
     /** A situação da publicação do festejo, só para a gestão (ver `publicationLabel`). */
     const PUBLICATION = 'mdcPublication';
 
+    /** O nome e a cidade do festejo, em cada linha (ver `festivityCells`). */
+    const FESTIVITY = 'mdcFestivity';
+    const CITY = 'mdcFestivityCity';
+
     /** Colunas à vista no padrão do programa, cada uma depois da outra indicada. */
     const PLACED_AFTER = [self::MODERATION => 'agent', 'updateTimestamp' => 'status'];
 
@@ -62,6 +66,32 @@ class RegistrationsTable
     static function publicationProperty(): array
     {
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Publicação')];
+    }
+
+    /** @return array<string, array> as propriedades só de leitura do nome e da cidade do festejo */
+    static function festivityProperties(): array
+    {
+        $property = ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true];
+
+        return [self::FESTIVITY => $property + ['label' => i::__('Festejo')], self::CITY => $property + ['label' => i::__('Cidade')]];
+    }
+
+    // Põe as colunas do festejo antes da do agente.
+    static function addFestivity(array &$headers): void
+    {
+        $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['slug'] ?? $header['value'] ?? null, [self::FESTIVITY, self::CITY], true)));
+        $agent = array_search('agent', array_column($headers, 'slug'), true);
+        $columns = array_map(fn ($slug, $property) => ['text' => $property['label'], 'value' => $slug, 'slug' => $slug], array_keys(self::festivityProperties()), self::festivityProperties());
+        array_splice($headers, $agent === false ? 0 : $agent, 0, $columns);
+    }
+
+    /**
+     * @param array{name?: string, city?: string} $festivity
+     * @return array<string, string> o nome e a cidade, escapados
+     */
+    static function festivityCells(array $festivity): array
+    {
+        return array_map(fn ($text) => htmlspecialchars((string) $text, ENT_QUOTES), [self::FESTIVITY => $festivity['name'] ?? '', self::CITY => $festivity['city'] ?? '']);
     }
 
     // Põe a coluna da publicação depois da situação da moderação.

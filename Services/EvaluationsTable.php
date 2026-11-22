@@ -32,12 +32,12 @@ class EvaluationsTable
     /**
      * `$own`: a lista do próprio moderador, sem as colunas sobre ele; senão, a do gestor, com todas as avaliações.
      */
-    static function adjust(array &$headers, bool $own): void
+    static function adjust(array &$headers, bool $own, bool $festivity = false): void
     {
         $unused = $own ? [...self::UNUSED, ...array_keys(self::TEXTS)] : self::UNUSED;
         $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['slug'] ?? null, $unused, true) && !in_array($header['value'] ?? null, $unused, true)));
         // Na lista do próprio moderador, o número também leva o vocabulário da moderação.
-        $texts = [...self::TEXTS, 'result' => $own ? 'Resultado da sua moderação' : 'Resultado da moderação'] + ($own ? ['number' => 'Número do cadastro'] : []);
+        $texts = [...self::TEXTS, 'result' => $own ? 'Resultado da sua moderação' : 'Resultado da moderação'] + ($own ? ['number' => $festivity ? 'Número do festejo' : 'Número do cadastro'] : []);
 
         foreach ($headers as &$header) {
             if (isset($texts[$header['slug'] ?? ''])) {

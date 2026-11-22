@@ -69,6 +69,23 @@ class FestivityList
 
     /**
      * @param int[] $ids
+     * @return array<int, array{name: string, city: string}> o nome e a cidade do primeiro período de cada inscrição
+     */
+    static function summaries(Opportunity $opportunity, array $ids): array
+    {
+        $names = self::names($opportunity, $ids);
+        $agenda = array_values(array_map(fn ($field) => $field->fieldName, array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityAgendaField::SLUG)));
+        $agendas = $ids && $agenda ? App::i()->conn->fetchAllKeyValue(
+            'SELECT object_id, value FROM registration_meta WHERE key = :key AND object_id IN (:ids)',
+            ['key' => $agenda[0], 'ids' => $ids],
+            ['ids' => ArrayParameterType::INTEGER]
+        ) : [];
+
+        return array_combine($ids, array_map(fn (int $id) => ['name' => $names[$id] ?? '', 'city' => FestivityAgendaField::cityOf((array) FestivityAgendaField::unserialize($agendas[$id] ?? null))], $ids));
+    }
+
+    /**
+     * @param int[] $ids
      * @return array<int, string> inscrição => nome do festejo
      */
     private static function names(Opportunity $opportunity, array $ids): array
