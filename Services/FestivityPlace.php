@@ -8,6 +8,7 @@ use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\EventOccurrence;
 use MapasCulturais\Entities\Space;
+use MapasCulturais\i;
 
 /**
  * O local do festejo é um Espaço do core, que cada ocorrência da agenda pede. No subsite dos Mestres, os espaços
@@ -35,6 +36,21 @@ class FestivityPlace
     static function type(): int
     {
         return (int) (App::i()->config[self::CONFIG_KEY] ?? self::TYPE);
+    }
+
+    // O tipo do espaço e, no tipo "Outros" do SNIIC, o nome dele.
+    static function fillType(Space $space): void
+    {
+        $space->type = self::type();
+
+        if (App::i()->getRegisteredMetadataByMetakey(self::OTHER_TYPE_FIELD, Space::class)) {
+            $space->{self::OTHER_TYPE_FIELD} = self::otherTypeName();
+        }
+    }
+
+    static function otherTypeName(): string
+    {
+        return i::__('Local de festejo popular');
     }
 
     static function isWrite(string $method, string $action): bool

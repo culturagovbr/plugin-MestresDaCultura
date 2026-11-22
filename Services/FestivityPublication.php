@@ -201,6 +201,7 @@ class FestivityPublication
         return match ($step) {
             'nome' => i::__('O nome do festejo está vazio ou longo demais.'),
             'evento' => i::__('O evento do festejo não foi gravado ou não ficou no ar.'),
+            'agenda' => i::__('Os locais e os períodos da agenda não foram criados no evento.'),
             'arquivos' => i::__('Os arquivos do festejo não foram copiados para o evento.'),
             'campos' => i::__('Os campos reabertos da inscrição não foram fechados.'),
             'aviso' => i::__('O aviso de aprovação não saiu.'),
@@ -494,6 +495,7 @@ class FestivityPublication
             throw new FestivityPublicationFailure('evento', 'o evento ficou fora do ar na aprovação');
         }
 
+        $this->within('agenda', fn () => (new FestivityAgenda)->publish($registration, $event, (array) ($version['answers'] ?? [])));
         $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? [])));
 
         if ($isNew) {

@@ -148,7 +148,7 @@ final class Festivities
             $data['type'] = Services\FestivityPlace::type();
 
             if ($app->getRegisteredMetadataByMetakey(Services\FestivityPlace::OTHER_TYPE_FIELD, \MapasCulturais\Entities\Space::class)) {
-                $data[Services\FestivityPlace::OTHER_TYPE_FIELD] ??= i::__('Local de festejo popular');
+                $data[Services\FestivityPlace::OTHER_TYPE_FIELD] ??= Services\FestivityPlace::otherTypeName();
             }
         });
 
@@ -277,7 +277,7 @@ final class Festivities
         });
 
         // O PATCH e o PUT do festejo também não mudam a situação; a data da primeira publicação, o vínculo com a
-        // inscrição e a origem dos arquivos nunca vêm da requisição.
+        // inscrição, a origem dos arquivos e os locais da agenda nunca vêm da requisição.
         $app->hook('<<PATCH|PUT>>(event.single):data', function (&$data) {
             if (Plugin::isTheme()) {
                 self::dropStatus($data);
@@ -288,7 +288,8 @@ final class Festivities
             unset(
                 $data[Services\FestivityFields::FIRST_PUBLISHED],
                 $data[Services\FestivityPublication::REGISTRATION],
-                $data[Services\FestivityFiles::COPIES]
+                $data[Services\FestivityFiles::COPIES],
+                $data[Services\FestivityAgenda::PLACES]
             );
         });
 
