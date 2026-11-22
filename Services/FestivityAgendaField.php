@@ -23,6 +23,12 @@ class FestivityAgendaField
 
     const HOUR = '/^([01][0-9]|2[0-3]):[0-5][0-9]$/';
 
+    // Quantos locais e períodos cabem na agenda, quantos dias dura um período e até quantos anos à frente ele começa.
+    const MAX_PLACES = 20;
+    const MAX_PERIODS = 60;
+    const MAX_DAYS = 366;
+    const MAX_YEARS_AHEAD = 10;
+
     // Limites do ponto no mapa dentro do Brasil.
     const BRAZIL = ['lat' => [-34.0, 5.5], 'lng' => [-74.5, -28.5]];
 
@@ -68,7 +74,7 @@ class FestivityAgendaField
             }
         }
 
-        $places = self::mirrored($registration?->owner, array_values($places));
+        $places = count($places) > self::MAX_PLACES ? array_values($places) : self::mirrored($registration?->owner, array_values($places));
 
         return json_encode(['locais' => $places, 'periodos' => $periods], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
@@ -85,6 +91,11 @@ class FestivityAgendaField
     {
         $value = is_array($value) ? $value : (array) self::unserialize($value);
         $places = array_column((array) ($value['locais'] ?? []), null, 'chave');
+
+        if (count($places) > self::MAX_PLACES || count((array) ($value['periodos'] ?? [])) > self::MAX_PERIODS) {
+            return sprintf(i::__('A agenda aceita até %d locais e %d períodos.'), self::MAX_PLACES, self::MAX_PERIODS);
+        }
+
         $approved = array_column($places, 'id') ? self::approvedPlaces($registration, $fieldName) : [];
 
         foreach ($places as $place) {
@@ -274,6 +285,7 @@ class FestivityAgendaField
         return match (true) {
             !$start || !$end => i::__('Informe datas válidas no período.'),
             $end < $start => i::__('O fim do período vem antes do início.'),
+            $start->diff($end)->days > self::MAX_DAYS || (int) $start->format('Y') > (int) date('Y') + self::MAX_YEARS_AHEAD => i::__('Informe um período de até um ano, nos próximos dez anos.'),
             !preg_match(self::HOUR, $startsAt) || ($endsAt !== null && !preg_match(self::HOUR, (string) $endsAt)) => i::__('Informe horas válidas no período.'),
             $endsAt === $startsAt => i::__('O término é igual ao início: informe outra hora ou deixe o término em branco.'),
             !isset($places[$period['local'] ?? '']) => i::__('Escolha o local de cada período.'),

@@ -19,7 +19,7 @@ final class FestivityFiles
     // Na oportunidade, os anexos marcados: grupo do anexo (`rfc_N`) => grupo do evento.
     const MARK = 'mdcEventFiles';
 
-    // O grupo da foto do evento, que é regravada na cópia.
+    // O grupo da foto do evento.
     const PHOTO_GROUP = 'avatar';
 
     // Os grupos do evento que recebem anexo da inscrição, com o nome base do arquivo copiado.
@@ -32,10 +32,10 @@ final class FestivityFiles
     // Quantos anexos vão a um grupo do evento que não é único.
     const MAX_PER_GROUP = 3;
 
-    // O maior lado da foto regravada, em pixels.
+    // O maior lado da imagem regravada, em pixels.
     const PHOTO_MAX_SIZE = 2000;
 
-    // O maior lado e a maior área, em pixels, da foto que é lida para regravar.
+    // O maior lado e a maior área, em pixels, da imagem que é lida para regravar.
     const PHOTO_READ_MAX_SIDE = 12000;
     const PHOTO_READ_MAX_AREA = 50_000_000;
 
@@ -141,7 +141,7 @@ final class FestivityFiles
     }
 
     // Copia o arquivo do anexo da inscrição para o grupo do evento, por um temporário, com o nome dado e o título do
-    // anexo; a foto é regravada.
+    // anexo; a imagem é regravada.
     private function copyFrom(Registration $registration, Event $event, string $attachment, string $group, string $base, int $source): EventFile
     {
         $original = App::i()->repo('RegistrationFile')->find($source);
@@ -160,7 +160,7 @@ final class FestivityFiles
             $type = Utils::getMimeType($temporary);
             $extension = self::EXTENSIONS[$type] ?? throw new \RuntimeException(sprintf('o arquivo %d tem tipo recusado: %s', $source, $type));
 
-            if ($group === self::PHOTO_GROUP && str_starts_with($type, 'image/')) {
+            if (str_starts_with($type, 'image/')) {
                 $this->rewritePhoto($temporary, $extension);
             }
 
@@ -184,7 +184,7 @@ final class FestivityFiles
         }
     }
 
-    // Regrava a foto de pé, em sRGB com o perfil de cor, sem os metadados da câmera e com o maior lado no limite; a
+    // Regrava a imagem de pé, em sRGB com o perfil de cor, sem os metadados da câmera e com o maior lado no limite; a
     // leitura usa o decodificador do tipo conferido e recusa imagem grande demais.
     private function rewritePhoto(string $path, string $format): void
     {
@@ -195,7 +195,7 @@ final class FestivityFiles
             [$width, $height] = [$image->getImageWidth(), $image->getImageHeight()];
 
             if (max($width, $height) > self::PHOTO_READ_MAX_SIDE || $width * $height > self::PHOTO_READ_MAX_AREA) {
-                throw new \RuntimeException(sprintf('a foto tem %dx%d pixels', $width, $height));
+                throw new \RuntimeException(sprintf('a imagem tem %dx%d pixels', $width, $height));
             }
 
             $image->clear();
