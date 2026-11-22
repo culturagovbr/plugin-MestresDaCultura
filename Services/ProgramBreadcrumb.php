@@ -33,8 +33,8 @@ class ProgramBreadcrumb
     }
 
     /**
-     * Tela de avaliação: Início › Painel de controle › Moderação de cadastros, ou de festejos (a "Lista de Avaliações"
-     * do core) › avaliação.
+     * Tela de avaliação: Início › Painel de controle › Moderação de Mestras e Mestres, ou de Festejos
+     * Populares (a "Lista de Avaliações" do core) › avaliação.
      */
     static function evaluation(array $core, bool $festivity = false): array
     {
@@ -44,7 +44,7 @@ class ProgramBreadcrumb
         return [
             ['label' => i::__('Início'), 'url' => $app->createUrl('site', 'index')],
             ['label' => i::__('Painel de controle'), 'url' => $app->createUrl('panel', 'index')],
-            ['label' => $festivity ? i::__('Moderação de festejos') : i::__('Moderação de cadastros'), 'url' => $list],
+            ['label' => $festivity ? i::__('Moderação de Festejos Populares') : i::__('Moderação de Mestras e Mestres'), 'url' => $list],
             end($core) ?: ['label' => i::__('Formulário de avaliação')],
         ];
     }

@@ -26,8 +26,8 @@ class PanelSummary
     static function titles(FixedOpportunity $opportunity): array
     {
         return $opportunity instanceof FestivityOpportunity
-            ? ['moderation' => i::__('Moderação de festejos'), 'management' => i::__('Gestão dos festejos'), 'moderationGroup' => 'mdc-festejos', 'managementGroup' => 'mdc-gestao-festejos']
-            : ['moderation' => i::__('Moderação de cadastros'), 'management' => i::__('Gestão do cadastro'), 'moderationGroup' => 'mdc-mestres', 'managementGroup' => 'mdc-gestao'];
+            ? ['moderation' => i::__('Moderação de Festejos Populares'), 'management' => i::__('Gestão de Festejos Populares'), 'moderationGroup' => 'mdc-festejos', 'managementGroup' => 'mdc-gestao-festejos']
+            : ['moderation' => i::__('Moderação de Mestras e Mestres'), 'management' => i::__('Gestão de Mestras e Mestres'), 'moderationGroup' => 'mdc-mestres', 'managementGroup' => 'mdc-gestao'];
     }
 
     /** @return array{moderation: list<array>, management: list<array>} */
@@ -54,7 +54,7 @@ class PanelSummary
 
         if ($opportunity->evaluationMethodConfiguration) {
             $items[] = ['route' => 'opportunity/allEvaluations', 'params' => [$opportunity->id], 'icon' => 'check', 'label' => i::__('Moderações')];
-            $items[] = ['route' => 'panel/mdc-committee', 'params' => [$opportunity->id], 'icon' => 'agents', 'label' => i::__('Comissão')];
+            $items[] = ['route' => 'panel/mdc-committee', 'params' => [$opportunity->id], 'icon' => 'agents', 'label' => i::__('Comissão de moderação')];
         }
 
         return $items;
