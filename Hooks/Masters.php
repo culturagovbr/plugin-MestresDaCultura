@@ -130,6 +130,7 @@ final class Masters
                 $showcase = new Services\MasterShowcase;
                 $this->jsObject['config']['mdcShowcase'] = [
                     'highlights' => $showcase->highlights(),
+                    'festivities' => (new Services\FestivityShowcase)->highlights(),
                     // Os festejos publicados entram nos contadores da Rede.
                     'counts' => $showcase->counts() + ['festivities' => (new Services\FestivitySeal)->countPublished()],
                     'states' => (object) $showcase->byState(),
