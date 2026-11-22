@@ -72,6 +72,9 @@ class ProgramVocabulary
     const LOGIN_PHRASES = [
         'Saudações do %s!' => 'Saudações da %s!',
         'Você já faz parte do %s!' => 'Você já faz parte da %s!',
+        'Entre na sua conta do %s' => 'Entre na sua conta da %s',
+        'Ainda não tem cadastro no %s? Realize seu cadastro agora!' => 'Ainda não tem cadastro na %s? Realize seu cadastro agora!',
+        'Digite sua senha para acessar o %s.' => 'Digite sua senha para acessar a %s.',
         'Siga os passos para criar sua conta no %s.' => 'Siga os passos para criar sua conta na %s.',
         'Acesse seu e-mail para confirmar a criação de sua conta no %s.' => 'Acesse seu e-mail para confirmar a criação de sua conta na %s.',
         'Verificamos que o e-mail ou CPF informado não está vinculado a nenhuma conta no %s. Crie sua conta agora.' => 'Verificamos que o e-mail ou CPF informado não está vinculado a nenhuma conta na %s. Crie sua conta agora.',
