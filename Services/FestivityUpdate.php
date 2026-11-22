@@ -7,7 +7,7 @@ use MapasCulturais\Entities\Registration;
 
 /**
  * A atualização do festejo aprovado e no ar, pelo mesmo caminho da correção: o dono abre os campos, altera e reenvia.
- * O festejo segue no ar com a versão aprovada até o novo "ok".
+ * O festejo segue no ar com a versão aprovada até o parecer; o "ok" o atualiza, e o "não ok" o tira do ar.
  */
 final class FestivityUpdate
 {
