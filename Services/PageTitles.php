@@ -25,6 +25,7 @@ class PageTitles
             'mdc.festivity' => i::__('Cadastrar festejo'),
             'mdc.editFestivity' => i::__('Editar festejo'),
             'mdc.places' => i::__('Meus locais'),
+            'mdc.portfolio' => i::__('Portfólio'),
             'mdc.myFestivities' => i::__('Meus festejos'),
             'panel.my-account' => i::__('Conta e Privacidade'),
             'seal.sealRelation' => i::__('Certificado'),

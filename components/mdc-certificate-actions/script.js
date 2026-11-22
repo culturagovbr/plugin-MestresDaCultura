@@ -12,7 +12,7 @@ app.component('mdc-certificate-actions', {
             window.history.back();
         },
 
-        // A folha de impressão do tema deixa só o certificado na página.
+        // A folha de impressão do tema deixa só o certificado, ou o portfólio, na página.
         print() {
             window.print();
         },

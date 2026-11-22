@@ -1,0 +1,346 @@
+<?php
+
+namespace MDC\Services;
+
+use MapasCulturais\App;
+use MapasCulturais\Entities\Agent;
+use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\RegistrationFieldConfiguration;
+use MapasCulturais\i;
+use MapasCulturais\UserInterface;
+
+/**
+ * Portfólio da mestra ou do mestre, gerado só pela conta dona do cadastro aprovado: o perfil público e as respostas
+ * das perguntas listadas em QUESTIONS.
+ */
+class MasterPortfolio
+{
+    // Recorte de 800x600 das fotos do trabalho, nítido no tamanho impresso.
+    private const PHOTO = 'galleryFull';
+
+    // Até quantas letras a biografia cabe no bloco de destaque.
+    const SHORT_STORY = 420;
+
+    const NETWORKS = [
+        'instagram' => 'Instagram', 'facebook' => 'Facebook', 'youtube' => 'YouTube', 'tiktok' => 'TikTok', 'twitter' => 'X',
+        'linkedin' => 'LinkedIn', 'vimeo' => 'Vimeo', 'spotify' => 'Spotify', 'pinterest' => 'Pinterest', 'fediverso' => 'Fediverso',
+    ];
+
+    // As perguntas do cadastro que saem no portfólio: a seção, a pergunta e, na que se repete, a de que ela depende.
+    private const QUESTIONS = [
+        'recognized' => ['Reconhecimento pela comunidade', 'Você tem reconhecimento formal pela sua comunidade como mestre/mestra?'],
+        'recognizedYears' => ['Reconhecimento pela comunidade', 'Há quantos anos é reconhecido(a)?'],
+        'knowledge' => ['Notório saber', 'Já foi titulado(a) ou certificado(a) com notório saber?'],
+        'knowledgeText' => ['Notório saber', 'Descrição curta do reconhecimento'],
+        'minc' => ['Premiações', 'Você já foi premiado(a) em algum edital do Ministério da Cultura?'],
+        'mincCalls' => ['Premiações', 'Em qual edital?'],
+        'state' => ['Premiações', self::STATE_PRIZE],
+        'stateName' => ['Premiações', 'Estado ou Distrito Federal?'],
+        'stateCall' => ['Premiações', 'Qual o nome e ano do edital?', self::STATE_PRIZE],
+        'city' => ['Premiações', self::CITY_PRIZE],
+        'cityCall' => ['Premiações', 'Qual o nome e ano do edital?', self::CITY_PRIZE],
+        'group' => ['Grupo ou coletivo cultural', 'Você pertence a algum grupo/coletivo cultural?'],
+        'groupName' => ['Grupo ou coletivo cultural', 'Qual o nome do grupo/coletivo cultural?'],
+        'groupYears' => ['Grupo ou coletivo cultural', 'Há quantos anos o grupo/coletivo existe?'],
+        'groupPoint' => ['Grupo ou coletivo cultural', 'É um Ponto ou Pontão de Cultura?'],
+        'festivity' => ['Festejo popular', 'Você organiza algum festejo popular?'],
+        'festivityName' => ['Festejo popular', 'Qual o nome do festejo popular?'],
+        'festivityYears' => ['Festejo popular', 'Há quantos anos você realiza o festejo?'],
+        'festivityState' => ['Festejo popular', 'Onde acontece? Estado'],
+        'festivityCity' => ['Festejo popular', 'Onde acontece? Cidade'],
+    ];
+
+    private const STATE_PRIZE = 'Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?';
+
+    private const CITY_PRIZE = 'Você já foi premiado(a) em algum edital promovido pelo seu Município?';
+
+    // Os contatos que a pessoa aceitou mostrar, pelo campo do perfil, e o aceite de cada um.
+    private const CONTACTS = [
+        'emailPublico' => 'Aceito que meu e-mail fique disponível ao público',
+        'telefonePublico' => 'Aceito que meu telefone fique disponível ao público',
+    ];
+
+    function __construct(private FixedOpportunity $opportunity = new FixedOpportunity, private ProgramSeal $seal = new ProgramSeal)
+    {
+    }
+
+    // Só a conta dona do cadastro das mestras, aprovado e com o selo do programa.
+    function canBeGeneratedBy(UserInterface $user, ?Registration $registration): bool
+    {
+        return $registration && !$user->is('guest')
+            && $registration->owner?->user?->id === $user->id
+            && $registration->status === Registration::STATUS_APPROVED
+            && $registration->opportunity->id === $this->opportunity->get()?->id
+            && $this->seal->isGivenTo($registration->owner->id);
+    }
+
+    /** @return ?array<string, mixed> os dados da folha; null para quem não gera este portfólio */
+    function of(UserInterface $user, ?Registration $registration): ?array
+    {
+        if (!$this->canBeGeneratedBy($user, $registration)) {
+            return null;
+        }
+
+        $agent = $registration->owner;
+        $profile = (new MasterProfile($this->opportunity, $this->seal))->of($agent);
+
+        if (!$profile) {
+            return null;
+        }
+
+        $app = App::i();
+        $app->disableAccessControl();
+
+        try {
+            $registration->opportunity->registerRegistrationMetadata();
+            $registration->registerFieldsMetadata();
+            $answers = self::answers($registration);
+            $acting = MasterProfile::actingOf($registration);
+
+            return [
+                'name' => $profile['knownAs'] ?: $profile['name'],
+                'city' => MasterProfile::cityOf($registration),
+                'since' => $profile['since'],
+                'activities' => array_slice(MasterProfile::activities($acting ?? []), 0, MasterProfile::HEADER_ACTIVITIES),
+                'photo' => $agent->avatar?->url,
+                'story' => trim((string) $agent->longDescription),
+                'acting' => self::actingBySegment($acting),
+                'contacts' => self::contacts($registration),
+                'milestones' => self::milestones($answers, FestivityField::festivitiesOf($agent, $registration)),
+                'photos' => self::photos($agent),
+                'links' => [...self::links($agent, 'videos'), ...self::links($agent, 'links')],
+                'networks' => self::networks($agent),
+                'profileUrl' => $agent->singleUrl,
+            ];
+        } finally {
+            $app->enableAccessControl();
+        }
+    }
+
+    /** @return array<string, list<string>> o segmento e o que foi marcado dentro dele, na ordem da resposta */
+    private static function actingBySegment(?array $acting): array
+    {
+        $nodes = array_column($acting['nodes'] ?? [], null, 'id');
+        $segments = [];
+
+        foreach ($nodes as $node) {
+            $root = $node;
+
+            while (isset($nodes[$root['parent'] ?? 0])) {
+                $root = $nodes[$root['parent']];
+            }
+
+            $segments[$root['name']] ??= [];
+
+            if ($root['id'] !== $node['id']) {
+                $segments[$root['name']][] = $node['name'];
+            }
+        }
+
+        return $segments;
+    }
+
+    /** @return list<array{title: string, lines: list<string>}> a trajetória: só os blocos com resposta */
+    private static function milestones(array $answers, array $festivities): array
+    {
+        $get = fn (string $key): string => self::answer($answers, $key);
+        $yes = fn (string $key): bool => $get($key) === 'Sim';
+        $years = fn (string $key): int => (int) $get($key);
+        $blocks = [];
+
+        if ($yes('recognized')) {
+            $blocks[] = ['title' => i::__('Reconhecimento pela comunidade'), 'lines' => [
+                $years('recognizedYears') > 0
+                    ? sprintf(i::__('Reconhecimento formal da comunidade há %s.'), self::years($years('recognizedYears')))
+                    : i::__('Reconhecimento formal da comunidade.'),
+            ]];
+        }
+
+        if ($yes('knowledge')) {
+            $blocks[] = ['title' => i::__('Notório saber'), 'lines' => array_values(array_filter([
+                i::__('Título ou certificado de notório saber.'), $get('knowledgeText'),
+            ]))];
+        }
+
+        $prizes = [];
+
+        if ($yes('minc')) {
+            $calls = array_values(array_filter(array_map(fn ($call) => trim((string) $call), array_filter((array) ($answers['mincCalls'] ?? []), 'is_scalar'))));
+            $prizes = array_map(fn ($call) => sprintf(i::__('%s (Ministério da Cultura)'), $call), $calls) ?: [i::__('Edital do Ministério da Cultura')];
+        }
+
+        if ($yes('state')) {
+            $prizes[] = implode(' ', array_filter([$get('stateCall') ?: i::__('Edital estadual'), $get('stateName') ? "({$get('stateName')})" : '']));
+        }
+
+        if ($yes('city')) {
+            $prizes[] = sprintf(i::__('%s (município)'), $get('cityCall') ?: i::__('Edital municipal'));
+        }
+
+        if ($prizes) {
+            $blocks[] = ['title' => i::__('Prêmios'), 'lines' => $prizes];
+        }
+
+        if ($yes('group') && $get('groupName') !== '') {
+            $blocks[] = ['title' => i::__('Grupo ou coletivo cultural'), 'lines' => array_values(array_filter([
+                $get('groupName'),
+                $years('groupYears') > 0 ? sprintf(i::__('Existe há %s.'), self::years($years('groupYears'))) : '',
+                $yes('groupPoint') ? i::__('Ponto ou Pontão de Cultura.') : '',
+            ]))];
+        }
+
+        if ($lines = self::festivities($festivities, $answers)) {
+            $blocks[] = ['title' => i::__('Festejos'), 'lines' => $lines];
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * Os publicados no Calendário e o declarado no cadastro, uma vez só.
+     *
+     * @return list<string>
+     */
+    private static function festivities(array $published, array $answers): array
+    {
+        $line = fn (string $name, string $place, string $years = ''): string => $name . ($place ? " ({$place})" : '') . ($years ? ", {$years}" : '');
+        $lines = array_map(fn ($festivity) => $line($festivity['name'], $festivity['place']), $published);
+        $name = self::answer($answers, 'festivity') === 'Sim' ? self::answer($answers, 'festivityName') : '';
+
+        if ($name !== '' && !in_array(self::normalize($name), array_map(fn ($festivity) => self::normalize($festivity['name']), $published), true)) {
+            $years = (int) self::answer($answers, 'festivityYears');
+            $lines[] = $line(
+                $name,
+                implode(', ', array_filter([self::answer($answers, 'festivityCity'), self::answer($answers, 'festivityState')])),
+                $years > 0 ? sprintf(i::__('realiza há %s'), self::years($years)) : ''
+            );
+        }
+
+        return $lines;
+    }
+
+    // A resposta em texto; lista e resposta vazia, ''.
+    private static function answer(array $answers, string $key): string
+    {
+        return is_scalar($answers[$key] ?? null) ? trim((string) $answers[$key]) : '';
+    }
+
+    /** @return array<string, mixed> chave de QUESTIONS => resposta, só das perguntas que apareceram no formulário */
+    private static function answers(Registration $registration): array
+    {
+        $fields = self::orderedFields($registration);
+        $titles = array_map(fn ($field) => self::normalize($field->title), $fields);
+        $answers = [];
+        $section = '';
+        $step = null;
+
+        foreach ($fields as $field) {
+            // Cada etapa começa sem seção.
+            if ($field->step?->id !== $step) {
+                $step = $field->step?->id;
+                $section = '';
+            }
+
+            if ($field->fieldType === 'section') {
+                $section = self::normalize($field->title);
+                continue;
+            }
+
+            foreach (self::QUESTIONS as $key => $question) {
+                $parent = isset($question[2]) ? self::normalize($question[2]) : null;
+
+                if ($section === self::normalize($question[0]) && self::normalize($field->title) === self::normalize($question[1])
+                    && ($parent === null || ($titles[$field->conditionalField] ?? null) === $parent)
+                    && $registration->isFieldVisisble($field)) {
+                    $answers[$key] ??= $registration->{$field->fieldName};
+                }
+            }
+        }
+
+        return $answers;
+    }
+
+    /** @return list<string> o e-mail e o telefone que a pessoa aceitou mostrar */
+    private static function contacts(Registration $registration): array
+    {
+        $fields = self::orderedFields($registration);
+        $contacts = [];
+
+        foreach (self::CONTACTS as $key => $acceptance) {
+            foreach ($fields as $field) {
+                $parent = $fields[$field->conditionalField ?? ''] ?? null;
+
+                if (($field->config['entityField'] ?? null) === $key && $parent?->fieldType === 'checkbox'
+                    && self::normalize($parent->title) === self::normalize($acceptance)
+                    && filter_var($registration->{$parent->fieldName}, FILTER_VALIDATE_BOOLEAN) && $registration->isFieldVisisble($field)) {
+                    $contacts[] = trim((string) $registration->{$field->fieldName});
+                }
+            }
+        }
+
+        return array_values(array_unique(array_filter($contacts)));
+    }
+
+    /** @return array<string, RegistrationFieldConfiguration> nome do campo => campo, na ordem do formulário */
+    private static function orderedFields(Registration $registration): array
+    {
+        $fields = $registration->opportunity->registrationFieldConfigurations;
+        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder] <=> [$b->step?->displayOrder, $b->displayOrder]);
+
+        return array_combine(array_map(fn ($field) => $field->fieldName, $fields), $fields);
+    }
+
+    /** @return list<array{url: string, caption: string}> as fotos do trabalho, da galeria do perfil */
+    private static function photos(Agent $agent): array
+    {
+        $photos = [];
+
+        foreach (App::i()->repo('AgentFile')->findBy(['owner' => $agent, 'group' => 'gallery', 'parent' => null], ['id' => 'ASC']) as $file) {
+            if ($url = $file->transform(self::PHOTO)?->url) {
+                $photos[] = ['url' => $url, 'caption' => trim((string) $file->description)];
+            }
+        }
+
+        return $photos;
+    }
+
+    /** @return list<array{title: string, url: string}> */
+    private static function links(Agent $agent, string $group): array
+    {
+        $links = [];
+
+        foreach ($agent->getMetaLists($group) as $item) {
+            $url = trim((string) $item->value);
+
+            if (preg_match('#^https?://#i', $url)) {
+                $links[] = ['title' => trim((string) $item->title), 'url' => $url];
+            }
+        }
+
+        return $links;
+    }
+
+    /** @return array<string, string> rede => conta */
+    private static function networks(Agent $agent): array
+    {
+        $networks = [];
+
+        foreach (self::NETWORKS as $key => $label) {
+            if ($account = trim((string) $agent->$key)) {
+                $networks[$label] = $account;
+            }
+        }
+
+        return $networks;
+    }
+
+    private static function years(int $years): string
+    {
+        return $years === 1 ? i::__('1 ano') : sprintf(i::__('%d anos'), $years);
+    }
+
+    private static function normalize(?string $title): string
+    {
+        return mb_strtolower(trim((string) $title, " :\t\n"));
+    }
+}

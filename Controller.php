@@ -20,6 +20,7 @@ use MDC\Services\FestivityUpdate;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
+use MDC\Services\MasterPortfolio;
 use MDC\Services\OtherQueue;
 use MDC\Services\ProgramOpportunities;
 use MDC\Services\ProgramSeal;
@@ -216,6 +217,28 @@ class Controller extends \MapasCulturais\Controller
         $registration->checkPermission('view');
 
         $app->redirect($registration->singleUrl);
+    }
+
+    // `/meu-portfolio/{número da inscrição}/`: o portfólio da mestra aprovada, só para a conta dona do cadastro.
+    function GET_portfolio()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $id = (int) ($this->data['id'] ?? 0);
+        $registration = $id <= 0x7FFFFFFF ? $app->repo('Registration')->find($id) : null;
+        $portfolio = (new MasterPortfolio)->of($app->user, $registration);
+
+        if (!$portfolio) {
+            $app->pass();
+        }
+
+        $this->render('portfolio', ['portfolio' => $portfolio]);
     }
 
     // Árvore pública, com os itens ativos: a de atuação, ou a do festejo pedida em `tree`.

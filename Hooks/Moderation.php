@@ -301,6 +301,10 @@ final class Moderation
                         Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
 
+                        if (!$festivity && (new Services\MasterPortfolio)->canBeGeneratedBy($app->user, $registration)) {
+                            $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);
+                        }
+
                         if ($update = Services\FestivityUpdate::situationOf($registration)) {
                             $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration)];
                         }

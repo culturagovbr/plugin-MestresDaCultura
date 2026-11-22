@@ -27,6 +27,13 @@ $this->import('
                 </a>
             </footer>
 
+            <footer v-if="moderation.portfolioUrl" class="mdc-moderation-notice__footer">
+                <p class="mdc-moderation-notice__note">{{ text('portfólio nota') }}</p>
+                <a class="button button--primary-outline button--icon" :href="moderation.portfolioUrl">
+                    <mc-icon name="agent-1"></mc-icon> {{ text('gerar portfólio') }}
+                </a>
+            </footer>
+
             <footer v-if="update" class="mdc-moderation-notice__footer">
                 <p class="mdc-moderation-notice__note">{{ say(`atualização ${update.situation}`) }}</p>
                 <a v-if="update.situation === 'open'" class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>

@@ -146,6 +146,8 @@ final class Masters
     {
         $app = App::i();
         $app->config['routes']['shortcuts']['mestras-e-mestres'] = ['mdc', 'masters'];
+        // O portfólio da mestra (Controller::GET_portfolio).
+        $app->config['routes']['shortcuts']['meu-portfolio'] = ['mdc', 'portfolio'];
 
         $app->hook('repo(agent).getIdsByKeywordDQL.join', function (&$joins) {
             if (Plugin::isTheme()) {
