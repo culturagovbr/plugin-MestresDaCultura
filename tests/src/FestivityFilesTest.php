@@ -10,6 +10,7 @@ use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityProfile;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
+use MDC\Services\FestivityUpdate;
 use MDC\Services\ProgramSeal;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
@@ -638,5 +639,35 @@ class FestivityFilesTest extends TestCase
 
         $this->assertSame([], $this->filesOfTheEvent(FestivityFiles::PHOTO_GROUP));
         $this->assertTrue($this->log->hasErrorThatContains('a foto tem 13000x10 pixels'));
+    }
+
+    // Na atualização aberta, o dono troca o anexo; o evento só recebe o novo com o "ok".
+    function testAFileReplacedInTheUpdateReachesTheEventOnlyWhenApproved()
+    {
+        $this->addLaw();
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $this->fill($this->question, 'Sim');
+        $first = $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->approve();
+        $owner = $this->registration()->owner->user;
+        $this->login($this->app->repo('User')->find($owner->id));
+        $this->assertFalse($this->app->repo('RegistrationFile')->find($first)->canUser('remove'), 'Fechado, o dono não troca');
+
+        $this->assertTrue(FestivityUpdate::open($this->registration()));
+        $this->login($this->app->repo('User')->find($owner->id));
+        $file = $this->app->repo('RegistrationFile')->find($first);
+        $this->assertTrue($file->owner->canUser('sendEditableFields'));
+        $file->owner->canUser('modify');
+        $this->assertTrue($file->canUser('remove'), 'Aberto, o dono troca');
+        $second = $this->upload($this->law, '%PDF-1.4 lei nova');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->assertStringContainsString('lei municipal', file_get_contents($this->lawsOfTheEvent()[0]->path), 'Até o ok, a aprovada');
+
+        $this->approveAgain();
+
+        $this->assertNotSame($first, $second);
+        $this->assertStringContainsString('lei nova', file_get_contents($this->lawsOfTheEvent()[0]->path));
+        $this->assertCount(1, $this->lawsOfTheEvent());
     }
 }

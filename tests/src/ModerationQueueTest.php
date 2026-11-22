@@ -261,6 +261,40 @@ class ModerationQueueTest extends TestCase
     }
 
     // O rascunho parado sai e a redistribuição da comissão decide para quem vai o cadastro.
+    private function approveInTheDatabase(): void
+    {
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_APPROVED, $this->registrationId]);
+    }
+
+    function testAResentUpdateOfAnApprovedRegistrationOfADisabledModeratorGoesToAnother()
+    {
+        $this->createProgram(['Moderadora A', 'Moderadora B']);
+        $holder = $this->holder();
+        $this->evaluate($holder, RegistrationEvaluation::STATUS_SENT);
+        $this->approveInTheDatabase();
+        $this->disable($holder);
+
+        (new Moderation)->sendBackToValuers($this->registration());
+        $this->runJobs();
+
+        $this->assertSame([$this->other($holder)->agent->user->id], $this->valuers());
+    }
+
+    function testAResentUpdateStaysWithTheModeratorAndMovesWhenDisabledLater()
+    {
+        $this->createProgram(['Moderadora A', 'Moderadora B']);
+        $holder = $this->holder();
+        $this->evaluate($holder, RegistrationEvaluation::STATUS_SENT);
+        $this->approveInTheDatabase();
+
+        (new Moderation)->sendBackToValuers($this->registration());
+        $this->runJobs();
+        $this->assertSame([$holder->agent->user->id], $this->valuers(), 'Ativo, o moderador segue com ela');
+
+        $this->disable($holder);
+        $this->assertSame([$this->other($holder)->agent->user->id], $this->valuers());
+    }
+
     function testAStaleDraftGoesBackToTheQueue()
     {
         $this->createProgram(['Moderadora A', 'Moderadora B']);
