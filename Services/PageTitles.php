@@ -29,6 +29,7 @@ class PageTitles
             'panel.my-account' => i::__('Conta e Privacidade'),
             'seal.sealRelation' => i::__('Certificado'),
             'auth.index' => i::__('Entrar'),
+            'auth.register' => i::__('Criar conta'),
             'faq.index' => i::__('Dúvidas frequentes'),
             'lgpd.view' => match ($data[0] ?? null) {
                 'termsOfUsage' => i::__('Termos e Condições de Uso'),
