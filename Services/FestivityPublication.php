@@ -331,8 +331,8 @@ class FestivityPublication
     }
 
     /**
-     * Aprovada, fecha os campos reabertos, publica o evento e avisa o dono a cada aprovação (`$approving`); sem ela,
-     * só o aviso pendente. Fora de aprovada, rascunho; com `$removing`, lixeira. A situação guarda o resultado.
+     * Aprovada, publica o evento, fecha os campos reabertos se a versão é nova e avisa a cada aprovação (`$approving`);
+     * sem ela, só o aviso pendente. Fora de aprovada, rascunho; com `$removing`, lixeira. A situação guarda o resultado.
      */
     function sync(Registration $registration, bool $removing = false, bool $approving = false): void
     {
@@ -354,7 +354,7 @@ class FestivityPublication
             } else {
                 $notified = !$approving && (bool) ($before['avisado'] ?? $this->stored($id)['version'] !== null);
                 $event = null;
-                $failed = $this->attempt(fn () => $this->closeEditing($registration), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
+                $failed = $this->attempt(fn () => $this->closeEditing($registration, $before), 'os campos reabertos da inscrição %d não foram fechados', $id, 'campos');
                 $writing = $this->attempt(function () use ($registration, $before, &$event) {
                     $event = $this->write($registration, $before);
                 }, 'o festejo da inscrição %d não foi publicado', $id, 'inesperado');
@@ -467,7 +467,7 @@ class FestivityPublication
         $stored = $this->stored($registration->id);
         $previous = $stored['version'];
         $evaluatedAt = $this->evaluatedAt($registration->id);
-        $isNew = $previous === null || ($evaluatedAt !== null && $evaluatedAt > (string) ($previous['evaluatedAt'] ?? ''));
+        $isNew = $this->isNew($previous, $evaluatedAt);
         $event = $stored['event'] ? $this->linkedEvent($stored['event'], $registration) : null;
 
         $written = ($state['situacao'] ?? 'publicada') === 'publicada' || in_array($state['passo'] ?? null, ['campos', 'aviso'], true);
@@ -600,6 +600,12 @@ class FestivityPublication
         return $linked ? App::i()->repo('Event')->find($eventId) : null;
     }
 
+    // Sem versão guardada, ou com parecer mais novo que ela.
+    private function isNew(?array $version, ?string $evaluatedAt): bool
+    {
+        return $version === null || ($evaluatedAt !== null && $evaluatedAt > (string) ($version['evaluatedAt'] ?? ''));
+    }
+
     // O envio mais recente de parecer da inscrição.
     private function evaluatedAt(int $registrationId): ?string
     {
@@ -722,10 +728,12 @@ class FestivityPublication
         );
     }
 
-    // Fecha os campos reabertos para o dono, no banco e na inscrição carregada.
-    private function closeEditing(Registration $registration): void
+    // Com versão nova, fecha os campos reabertos para o dono, no banco e na inscrição carregada.
+    private function closeEditing(Registration $registration, ?array $state): void
     {
-        if ($registration->editableFields) {
+        $isNew = $this->isNew($this->stored($registration->id)['version'], $this->evaluatedAt($registration->id));
+
+        if ($registration->editableFields && ($isNew || ($state['passo'] ?? null) === 'campos')) {
             $registration->editableFields = [];
             App::i()->conn->executeStatement('UPDATE registration SET editable_fields = :none WHERE id = :id', ['none' => '[]', 'id' => $registration->id]);
         }

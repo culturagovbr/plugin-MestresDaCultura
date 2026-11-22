@@ -18,7 +18,16 @@ app.component('mdc-moderation-notice', {
         return { text };
     },
 
+    data() {
+        return { opening: false, error: '' };
+    },
+
     computed: {
+        // A atualização do festejo aprovado: {id, situation: 'available' | 'open' | 'sent', editUrl}.
+        update() {
+            return this.moderation.update;
+        },
+
         approved() {
             return this.moderation.status === 'approved';
         },
@@ -36,6 +45,31 @@ app.component('mdc-moderation-notice', {
     methods: {
         say(key) {
             return this.text(this.moderation.festivity && FESTIVITY_TEXTS.includes(key) ? `festejo ${key}` : key);
+        },
+
+        // Abre os campos no servidor e leva ao formulário.
+        async openUpdate() {
+            this.opening = true;
+            this.error = '';
+
+            let body = {};
+            let ok = false;
+
+            try {
+                const response = await new API().POST(Utils.createUrl('mdc', 'openFestivityUpdate'), { id: this.update.id });
+                body = await response.json().catch(() => ({}));
+                ok = response.ok && !body.error && !!body.editUrl;
+            } catch {
+                ok = false;
+            }
+
+            if (ok) {
+                window.location.href = body.editUrl;
+                return;
+            }
+
+            this.opening = false;
+            this.error = body.error && typeof body.data === 'string' ? body.data : this.text('erro atualização');
         },
 
         title(field) {

@@ -25,5 +25,11 @@ return [
     'festejo enquanto em análise' => i::__('Enquanto em análise, o festejo não aparece no Calendário.'),
     'festejo enquanto pendente' => i::__('Enquanto pendente, o festejo não aparece no Calendário.'),
     'festejo aprovado texto' => i::__('O cadastro do festejo foi aprovado pela equipe do Calendário, e o festejo está publicado no Calendário de Festejos Populares.'),
+    'atualização available' => i::__('Mudou alguma coisa no festejo? O que você alterar vai à página depois de aprovado.'),
+    'atualização open' => i::__('Você tem uma atualização em aberto. O festejo segue no ar como foi aprovado; a equipe só recebe as mudanças quando você reenviar.'),
+    'atualização sent' => i::__('A atualização está em análise. O festejo segue no ar como foi aprovado.'),
+    'atualizar festejo' => i::__('Atualizar festejo'),
+    'continuar atualização' => i::__('Continuar atualização'),
+    'erro atualização' => i::__('Não foi possível abrir a atualização. Tente outra vez.'),
     'festejo certificado nota' => i::__('O certificado do festejo pode ser impresso ou salvo em PDF.'),
 ];

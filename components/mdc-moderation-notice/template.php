@@ -26,6 +26,13 @@ $this->import('
                     <mc-icon name="print"></mc-icon> {{ say('ver certificado') }}
                 </a>
             </footer>
+
+            <footer v-if="update" class="mdc-moderation-notice__footer">
+                <p class="mdc-moderation-notice__note">{{ say(`atualização ${update.situation}`) }}</p>
+                <a v-if="update.situation === 'open'" class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>
+                <button v-else-if="update.situation === 'available'" type="button" class="button button--primary-outline" :disabled="opening" @click="openUpdate">{{ say('atualizar festejo') }}</button>
+            </footer>
+            <p v-if="error" class="field__error" role="alert">{{ error }}</p>
         </template>
     </mc-card>
 </div>

@@ -9,7 +9,7 @@ Resultado da moderação para o dono do cadastro; no festejo, com os textos do f
 
 ## Propriedades
 
-- *Object **moderation*** - `{status: 'review'}`, `{status: 'pending', fields: [{name, label, section, result: 'valid'|'invalid', obs}], editUrl}` ou `{status: 'approved', certificateUrl}`, com `festivity: true|false`
+- *Object **moderation*** - `{status: 'review'}`, `{status: 'pending', fields: [{name, label, section, result: 'valid'|'invalid', obs}], editUrl}` ou `{status: 'approved', certificateUrl, update?: {id, situation, editUrl}}`, com `festivity: true|false`
 
 ### Importando componente
 

@@ -249,6 +249,10 @@ final class Moderation
                     if ($seal) {
                         Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
+
+                        if ($update = Services\FestivityUpdate::situationOf($registration)) {
+                            $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration)];
+                        }
                     }
                 }
             }

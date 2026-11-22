@@ -180,11 +180,34 @@ class ModerationQueue
 
         try {
             foreach ($evaluations as $evaluation) {
+                $this->includeAnActiveModerator($evaluation);
                 $evaluation->delete(true);
             }
         } finally {
             $app->request = $request;
             $app->enableAccessControl();
+        }
+    }
+
+    // Na inscrição aprovada, põe na lista de incluídos do core um moderador ativo da comissão: a redistribuição só
+    // alcança a aprovada que tem incluído.
+    private function includeAnActiveModerator(RegistrationEvaluation $evaluation): void
+    {
+        $registration = $evaluation->registration;
+
+        if ($registration->status !== Registration::STATUS_APPROVED) {
+            return;
+        }
+
+        $active = array_filter(
+            $registration->evaluationMethodConfiguration->getAgentRelations(null, false),
+            fn ($relation) => $relation->group === $evaluation->committee && $relation->status === EvaluationMethodConfigurationAgentRelation::STATUS_ENABLED
+        );
+        $users = array_map(fn ($relation) => $relation->agent->user->id, $active);
+
+        if ($users && !array_intersect($registration->getValuersIncludeList(), $users)) {
+            $registration->setValuersIncludeList([$users[array_rand($users)]]);
+            $registration->save(true);
         }
     }
 

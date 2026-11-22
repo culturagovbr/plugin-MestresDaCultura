@@ -16,6 +16,7 @@ use MDC\Services\FestivityPlace;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
+use MDC\Services\FestivityUpdate;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
@@ -115,8 +116,7 @@ class Controller extends \MapasCulturais\Controller
         $this->render('festivities');
     }
 
-    // "Meus locais" (views/mdc/places.php, `/meus-locais/`), no painel: os locais da agenda dos festejos da conta, com
-    // edição de nome e endereço e exclusão dos que nenhum festejo usa.
+    // "Meus locais" (views/mdc/places.php, `/meus-locais/`), no painel: os locais da agenda dos festejos da conta.
     function GET_places()
     {
         $app = App::i();
@@ -266,6 +266,32 @@ class Controller extends \MapasCulturais\Controller
             ->withHeader('Content-Type', 'application/json; charset=utf-8')
             ->withHeader('Content-Disposition', sprintf('attachment; filename="%s"', CurationTrees::of($tree)['file']));
         $app->halt(200, TreeExport::json($tree));
+    }
+
+    // Abre ao dono a atualização do festejo aprovado; já aberta, devolve o mesmo endereço.
+    function POST_openFestivityUpdate()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $registration = $app->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
+
+        if (!$registration || $registration->owner?->user?->id !== $app->user->id) {
+            $this->errorJson(i::__('Inscrição de festejo não encontrada.'), 404);
+        }
+
+        FestivityUpdate::open($registration);
+
+        if (FestivityUpdate::situationOf($registration) !== FestivityUpdate::OPEN) {
+            $this->errorJson(i::__('O festejo não pode ser atualizado agora.'), 409);
+        }
+
+        $this->json(['editUrl' => FestivityUpdate::editUrl($registration)]);
     }
 
     // A gestão refaz a publicação do festejo que falhou e recebe a situação depois.
