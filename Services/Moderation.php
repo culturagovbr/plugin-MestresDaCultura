@@ -321,6 +321,10 @@ class Moderation
         $app->disableAccessControl();
 
         try {
+            if (!$evaluations) {
+                $queue->queueApproved($registration);
+            }
+
             foreach ($evaluations as $evaluation) {
                 // A correção do moderador desabilitado vai para outro.
                 if (!$queue->isActive($evaluation)) {

@@ -60,6 +60,15 @@ class ModerationQueue
         $this->redistribute($configuration);
     }
 
+    /** A inscrição aprovada sem avaliação, reenviada, entra na fila da moderação. */
+    function queueApproved(Registration $registration): void
+    {
+        if ($registration->status === Registration::STATUS_APPROVED) {
+            $this->includeAnActiveModerator($registration);
+            $this->redistribute($registration->evaluationMethodConfiguration);
+        }
+    }
+
     function isActive(RegistrationEvaluation $evaluation): bool
     {
         return $this->relationOf($evaluation)?->status === EvaluationMethodConfigurationAgentRelation::STATUS_ENABLED;
@@ -180,7 +189,7 @@ class ModerationQueue
 
         try {
             foreach ($evaluations as $evaluation) {
-                $this->includeAnActiveModerator($evaluation);
+                $this->includeAnActiveModerator($evaluation->registration, $evaluation->committee);
                 $evaluation->delete(true);
             }
         } finally {
@@ -191,17 +200,15 @@ class ModerationQueue
 
     // Na inscrição aprovada, põe na lista de incluídos do core um moderador ativo da comissão: a redistribuição só
     // alcança a aprovada que tem incluído.
-    private function includeAnActiveModerator(RegistrationEvaluation $evaluation): void
+    private function includeAnActiveModerator(Registration $registration, ?string $committee = null): void
     {
-        $registration = $evaluation->registration;
-
         if ($registration->status !== Registration::STATUS_APPROVED) {
             return;
         }
 
         $active = array_filter(
             $registration->evaluationMethodConfiguration->getAgentRelations(null, false),
-            fn ($relation) => $relation->group === $evaluation->committee && $relation->status === EvaluationMethodConfigurationAgentRelation::STATUS_ENABLED
+            fn ($relation) => ($committee === null || $relation->group === $committee) && $relation->status === EvaluationMethodConfigurationAgentRelation::STATUS_ENABLED
         );
         $users = array_map(fn ($relation) => $relation->agent->user->id, $active);
 
