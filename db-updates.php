@@ -309,4 +309,15 @@ return [
     'mdc: marca a publicação dos festejos já aprovados' => function () {
         return \MDC\Services\FestivityPublication::markExistingPublications() !== null;
     },
+
+    // As perguntas do portfólio passam a ser achadas pela marca; sem a oportunidade do programa, fica pendente.
+    'mdc: marca as perguntas do portfólio' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\MasterPortfolio::markTheQuestions($opportunity) as $missing) {
+            App::i()->log->warning("mdc: pergunta do portfólio não achada pelo título: {$missing}");
+        }
+    },
 ];

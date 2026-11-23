@@ -4,6 +4,7 @@ namespace MDC\Services;
 
 use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
+use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\i;
@@ -11,7 +12,7 @@ use MapasCulturais\UserInterface;
 
 /**
  * Portfólio e carteirinha da mestra ou do mestre, gerados só pela conta dona do cadastro aprovado: o perfil público e,
- * no portfólio, as respostas das perguntas listadas em QUESTIONS.
+ * no portfólio, as respostas das perguntas marcadas com MARK.
  */
 class MasterPortfolio
 {
@@ -26,7 +27,10 @@ class MasterPortfolio
         'linkedin' => 'LinkedIn', 'vimeo' => 'Vimeo', 'spotify' => 'Spotify', 'pinterest' => 'Pinterest', 'fediverso' => 'Fediverso',
     ];
 
-    // As perguntas do cadastro que saem no portfólio: a seção, a pergunta e, na que se repete, a de que ela depende.
+    // Marca, na configuração da pergunta, do item do portfólio que ela responde.
+    const MARK = 'mdcPortfolio';
+
+    // Os títulos com que a marcação única acha as perguntas: a seção, a pergunta e, na que se repete, a de que depende.
     private const QUESTIONS = [
         'recognized' => ['Reconhecimento pela comunidade', 'Você tem reconhecimento formal pela sua comunidade como mestre/mestra?'],
         'recognizedYears' => ['Reconhecimento pela comunidade', 'Há quantos anos é reconhecido(a)?'],
@@ -54,7 +58,7 @@ class MasterPortfolio
 
     private const CITY_PRIZE = 'Você já foi premiado(a) em algum edital promovido pelo seu Município?';
 
-    // Os contatos que a pessoa aceitou mostrar, pelo campo do perfil, e o aceite de cada um.
+    // O aceite de cada contato do perfil, pelo título, para a marcação única.
     private const CONTACTS = [
         'emailPublico' => 'Aceito que meu e-mail fique disponível ao público',
         'telefonePublico' => 'Aceito que meu telefone fique disponível ao público',
@@ -247,12 +251,51 @@ class MasterPortfolio
         return is_scalar($answers[$key] ?? null) ? trim((string) $answers[$key]) : '';
     }
 
-    /** @return array<string, mixed> chave de QUESTIONS => resposta, só das perguntas que apareceram no formulário */
+    /** @return array<string, mixed> item do portfólio => resposta, só das perguntas marcadas que apareceram */
     private static function answers(Registration $registration): array
     {
-        $fields = self::orderedFields($registration);
-        $titles = array_map(fn ($field) => self::normalize($field->title), $fields);
         $answers = [];
+
+        foreach (self::orderedFields($registration->opportunity) as $field) {
+            $key = ((array) $field->config)[self::MARK] ?? null;
+
+            if (is_string($key) && isset(self::QUESTIONS[$key]) && $registration->isFieldVisisble($field)) {
+                $answers[$key] ??= $registration->{$field->fieldName};
+            }
+        }
+
+        return $answers;
+    }
+
+    /** @return list<string> o e-mail e o telefone que a pessoa aceitou mostrar */
+    private static function contacts(Registration $registration): array
+    {
+        $fields = self::orderedFields($registration->opportunity);
+        $contacts = [];
+
+        foreach ($fields as $field) {
+            $key = ((array) $field->config)['entityField'] ?? null;
+            $parent = $fields[$field->conditionalField ?? ''] ?? null;
+
+            if (is_string($key) && isset(self::CONTACTS[$key]) && $parent?->fieldType === 'checkbox' && (((array) $parent->config)[self::MARK] ?? null) === $key
+                && filter_var($registration->{$parent->fieldName}, FILTER_VALIDATE_BOOLEAN) && $registration->isFieldVisisble($field)) {
+                $contacts[] = trim((string) $registration->{$field->fieldName});
+            }
+        }
+
+        return array_values(array_unique(array_filter($contacts)));
+    }
+
+    /**
+     * Marca as perguntas do portfólio achadas pelos títulos de hoje; as já marcadas ficam como estão.
+     *
+     * @return list<string> os itens que não foram achados
+     */
+    static function markTheQuestions(Opportunity $opportunity): array
+    {
+        $fields = self::orderedFields($opportunity);
+        $titles = array_map(fn ($field) => self::normalize($field->title), $fields);
+        $marks = [];
         $section = '';
         $step = null;
 
@@ -271,42 +314,39 @@ class MasterPortfolio
             foreach (self::QUESTIONS as $key => $question) {
                 $parent = isset($question[2]) ? self::normalize($question[2]) : null;
 
-                if ($section === self::normalize($question[0]) && self::normalize($field->title) === self::normalize($question[1])
-                    && ($parent === null || ($titles[$field->conditionalField] ?? null) === $parent)
-                    && $registration->isFieldVisisble($field)) {
-                    $answers[$key] ??= $registration->{$field->fieldName};
+                if ($section === self::normalize($question[0]) && $titles[$field->fieldName] === self::normalize($question[1])
+                    && ($parent === null || ($titles[$field->conditionalField] ?? null) === $parent)) {
+                    $marks[$key] ??= $field;
+                }
+            }
+
+            foreach (self::CONTACTS as $key => $acceptance) {
+                if ($field->fieldType === 'checkbox' && $titles[$field->fieldName] === self::normalize($acceptance)) {
+                    $marks[$key] ??= $field;
                 }
             }
         }
 
-        return $answers;
-    }
+        $marked = array_filter(array_map(fn ($field) => ((array) $field->config)[self::MARK] ?? null, $fields), 'is_string');
+        $written = [];
 
-    /** @return list<string> o e-mail e o telefone que a pessoa aceitou mostrar */
-    private static function contacts(Registration $registration): array
-    {
-        $fields = self::orderedFields($registration);
-        $contacts = [];
-
-        foreach (self::CONTACTS as $key => $acceptance) {
-            foreach ($fields as $field) {
-                $parent = $fields[$field->conditionalField ?? ''] ?? null;
-
-                if (($field->config['entityField'] ?? null) === $key && $parent?->fieldType === 'checkbox'
-                    && self::normalize($parent->title) === self::normalize($acceptance)
-                    && filter_var($registration->{$parent->fieldName}, FILTER_VALIDATE_BOOLEAN) && $registration->isFieldVisisble($field)) {
-                    $contacts[] = trim((string) $registration->{$field->fieldName});
-                }
+        foreach ($marks as $key => $field) {
+            if (!in_array($key, $marked, true) && !isset(((array) $field->config)[self::MARK])) {
+                App::i()->conn->executeStatement(
+                    'UPDATE registration_field_configuration SET config = :config WHERE id = :id',
+                    ['id' => $field->id, 'config' => json_encode([...(array) $field->config, self::MARK => $key])]
+                );
+                $written[] = $key;
             }
         }
 
-        return array_values(array_unique(array_filter($contacts)));
+        return array_values(array_diff([...array_keys(self::QUESTIONS), ...array_keys(self::CONTACTS)], $written, $marked));
     }
 
     /** @return array<string, RegistrationFieldConfiguration> nome do campo => campo, na ordem do formulário */
-    private static function orderedFields(Registration $registration): array
+    private static function orderedFields(Opportunity $opportunity): array
     {
-        $fields = $registration->opportunity->registrationFieldConfigurations;
+        $fields = $opportunity->registrationFieldConfigurations;
         usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder] <=> [$b->step?->displayOrder, $b->displayOrder]);
 
         return array_combine(array_map(fn ($field) => $field->fieldName, $fields), $fields);
