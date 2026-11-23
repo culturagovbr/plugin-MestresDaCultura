@@ -69,25 +69,28 @@ app.component('mdc-acting-field', {
     },
 
     computed: {
-        // Uma etiqueta por nó marcado, na ordem da árvore; depois uma por "Outro".
-        tags() {
-            const tags = this.orderedChecked().map(id => ({
+        // O "Selecionados" em árvore (mdc-selected-tree), na ordem da árvore, com cada "Outro" no seu ramo.
+        selected() {
+            const parentKey = id => (this.parentFor(id) === null ? null : 'n' + this.parentFor(id));
+            const selected = this.orderedChecked().map(id => ({
                 key: 'n' + id,
                 label: this.nameOf(id),
-                segment: this.parentFor(id) === null,
+                parent: parentKey(id),
                 remove: () => this.uncheck(id),
             }));
 
+            // O "Outro" no ramo onde foi escrito; o geral, numa linha à parte.
             for (const [parent, value] of Object.entries(this.others)) {
-                tags.push({
+                selected.push({
                     key: 'o' + parent,
                     label: this.format('outro etiqueta', value),
-                    segment: false,
+                    parent: parent === 'null' ? null : 'n' + parent,
+                    plain: parent === 'null',
                     remove: () => this.setOther(parent === 'null' ? null : Number(parent), ''),
                 });
             }
 
-            return tags;
+            return selected;
         },
     },
 

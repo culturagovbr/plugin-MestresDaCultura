@@ -67,16 +67,26 @@ app.component('mdc-festivity-economy', {
     },
 
     computed: {
-        // As etiquetas de "Selecionados", uma por atividade, na ordem da árvore; depois a outra atividade.
-        tags() {
-            return [
-                ...this.orderedActivities().map(id => ({
-                    key: 'a' + id,
-                    label: this.format('atividade etiqueta', this.nameOf(this.parentOf(id)), this.nameOf(id)),
-                    remove: () => this.toggle(id),
-                })),
-                ...(this.other ? [{ key: 'o', label: this.format('outra etiqueta', this.other), remove: () => this.setOther('') }] : []),
-            ];
+        // O "Selecionados" em árvore (mdc-selected-tree), na ordem da árvore; depois a outra atividade.
+        selected() {
+            const selected = [];
+
+            // Cada segmento uma vez, com as atividades dele embaixo.
+            for (const id of this.orderedActivities()) {
+                const segment = this.parentOf(id);
+
+                if (!selected.some(item => item.key === 's' + segment)) {
+                    selected.push({ key: 's' + segment, label: this.nameOf(segment), parent: null });
+                }
+
+                selected.push({ key: 'a' + id, label: this.nameOf(id), parent: 's' + segment, remove: () => this.toggle(id) });
+            }
+
+            if (this.other) {
+                selected.push({ key: 'o', label: this.format('outra etiqueta', this.other), parent: null, plain: true, remove: () => this.setOther('') });
+            }
+
+            return selected;
         },
     },
 

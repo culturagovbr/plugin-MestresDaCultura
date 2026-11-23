@@ -77,16 +77,16 @@ app.component('mdc-festivity-classification', {
             return this.typologies.length + (this.other ? 1 : 0) >= MDC_CLASSIFICATION_MAX_TYPOLOGIES;
         },
 
-        // As etiquetas de "Selecionados": o x desmarca (no segmento, desmarca tudo).
-        tags() {
+        // O "Selecionados" em árvore (mdc-selected-tree): o x desmarca (no segmento, desmarca tudo).
+        selected() {
             if (this.segment === null) {
                 return [];
             }
 
             return [
-                { key: 's', label: this.nameOf(this.segment), segment: true, remove: () => this.clear() },
-                ...this.typologies.map(id => ({ key: 't' + id, label: this.nameOf(id), remove: () => this.toggle(id) })),
-                ...(this.other ? [{ key: 'o', label: this.format('outra etiqueta', this.other), remove: () => this.setOther('') }] : []),
+                { key: 's', label: this.nameOf(this.segment), parent: null, remove: () => this.clear() },
+                ...this.typologies.map(id => ({ key: 't' + id, label: this.nameOf(id), parent: 's', remove: () => this.toggle(id) })),
+                ...(this.other ? [{ key: 'o', label: this.format('outra etiqueta', this.other), parent: 's', remove: () => this.setOther('') }] : []),
             ];
         },
     },

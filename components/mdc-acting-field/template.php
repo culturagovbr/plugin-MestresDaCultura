@@ -8,6 +8,7 @@ $this->import('
     mc-accordion
     mc-alert
     mc-icon
+    mdc-selected-tree
     mc-loading
     mdc-acting-list
 ');
@@ -20,19 +21,9 @@ $this->import('
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>
 
     <template v-if="tree">
-        <div class="mdc-acting-field__selected" aria-live="polite">
+        <div class="mdc-acting-field__selected">
             <span class="mdc-acting-field__selected-title">{{text('selecionados')}}</span>
-            <p v-if="!tags.length" class="mdc-acting-field__empty">{{text('nenhum')}}</p>
-
-            <!-- Marcação do mc-tag-list, com a cor própria do segmento. -->
-            <div v-else class="mc-tag-list">
-                <ul class="mc-tag-list__tagList">
-                    <li v-for="tag in tags" :key="tag.key" class="mc-tag-list__tag" :class="{ 'mc-tag-list__tag--editable': !disabled, 'mdc-acting-field__tag--segment': tag.segment }">
-                        <span>{{tag.label}}</span>
-                        <mc-icon v-if="!disabled" name="delete" @click="tag.remove()" is-link></mc-icon>
-                    </li>
-                </ul>
-            </div>
+            <mdc-selected-tree :items="selected" :empty="text('nenhum')" :disabled="disabled"></mdc-selected-tree>
         </div>
 
         <!-- A chave muda com a marcação: o acordeão abre ou fecha junto. -->

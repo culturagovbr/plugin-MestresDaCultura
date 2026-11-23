@@ -15,5 +15,4 @@ return [
     'outra' => i::__('Outra tipologia'),
     'outra ajuda' => i::__('Escreva a tipologia que não está na lista'),
     'outra etiqueta' => i::__('Outra tipologia: %s'),
-    'remover' => i::__('Remover %s'),
 ];

@@ -10,9 +10,7 @@ return [
     'movidos' => i::__('Mudaram de segmento na lista: %s. Confira a seleção.'),
     'selecionados' => i::__('Selecionadas:'),
     'nenhum' => i::__('Nenhuma atividade marcada ainda.'),
-    'atividade etiqueta' => i::__('%s: %s'),
     'outra' => i::__('Não encontrou a atividade na lista?'),
     'outra ajuda' => i::__('Escreva a atividade que não está na lista'),
     'outra etiqueta' => i::__('Outra atividade: %s'),
-    'remover' => i::__('Remover %s'),
 ];

@@ -57,12 +57,32 @@ app.component('mdc-festivity-checklist', {
     },
 
     computed: {
-        // As etiquetas de "Selecionados": o x desmarca.
-        tags() {
-            return [
-                ...this.items.map(item => ({ key: 'i' + item, label: item, remove: () => this.toggle(item) })),
-                ...(this.other ? [{ key: 'o', label: this.format('outro etiqueta', this.other), remove: () => this.setOther('') }] : []),
-            ];
+        // O "Selecionados" em árvore (mdc-selected-tree): o x desmarca.
+        selected() {
+            const selected = [];
+
+            // Os marcados de cada grupo com nome embaixo dele; os de grupo sem nome, em linhas à parte.
+            this.groups.forEach((group, index) => {
+                const chosen = group.items.filter(item => this.items.includes(item));
+
+                if (chosen.length && group.label) {
+                    selected.push({ key: 'g' + index, label: group.label, parent: null });
+                }
+
+                for (const item of chosen) {
+                    selected.push({ key: 'i' + item, label: item, parent: group.label ? 'g' + index : null, plain: !group.label, remove: () => this.toggle(item) });
+                }
+            });
+
+            for (const item of this.items.filter(item => !this.groups.some(group => group.items.includes(item)))) {
+                selected.push({ key: 'i' + item, label: item, parent: null, plain: true, remove: () => this.toggle(item) });
+            }
+
+            if (this.other) {
+                selected.push({ key: 'o', label: this.format('outro etiqueta', this.other), parent: null, plain: true, remove: () => this.setOther('') });
+            }
+
+            return selected;
         },
     },
 
