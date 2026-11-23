@@ -23,8 +23,8 @@ final class Management
         self::showEvaluationSentDate($plugin);
     }
 
-    // A planilha ganha a idade (nas mestras) e a atuação e formata fotos, vídeos e seções
-    // (Services\RegistrationsSpreadsheet).
+    // A planilha ganha a idade (nas mestras), a situação da moderação e, nos festejos, as colunas na ordem do
+    // formulário e a cidade; formata atuação, fotos, vídeos e seções (Services\RegistrationsSpreadsheet).
     private static function adjustRegistrationsSpreadsheet(Plugin $plugin): void
     {
         $app = App::i();
@@ -33,6 +33,7 @@ final class Management
 
         $app->hook("{$job}.getHeader:after", function ($job, &$header) use ($spreadsheet) {
             $spreadsheet->removeEmptyColumns($job->owner, $header);
+            $spreadsheet->arrangeFestivityColumns($job->owner, $header);
             $spreadsheet->addAgeColumn($job->owner, $header);
         });
 
@@ -47,6 +48,7 @@ final class Management
 
         $app->hook("{$job}.getBatch:after", function ($job, &$rows) use ($spreadsheet) {
             $spreadsheet->fillAge($rows);
+            $spreadsheet->fillProgramCells($rows);
             $spreadsheet->finishBatch();
         });
     }

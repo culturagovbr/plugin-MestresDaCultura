@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
 use MapasCulturais\Definitions\Metadata as MetadataDefinition;
 use MapasCulturais\Entities\Opportunity;
@@ -27,6 +28,12 @@ class RegistrationsSpreadsheet
 
     private bool $exporting = false;
 
+    /** @var array<string, list<string>> nos festejos, a coluna que fica => as de mesmo título que ela junta */
+    private array $merged = [];
+
+    // A oportunidade do lote, para a situação da moderação e a cidade do festejo.
+    private ?Opportunity $batchOpportunity = null;
+
     /** @var array<string,array{MetadataDefinition, ?callable}> campo => [definição, leitura original] */
     private array $replaced = [];
 
@@ -46,7 +53,7 @@ class RegistrationsSpreadsheet
             return;
         }
 
-        // Tira o projeto, a situação da publicação e as colunas do festejo, que o formulário já traz.
+        // Tira o projeto, a situação da publicação e o nome do festejo, que o formulário já traz.
         unset($header['projectName'], $header[RegistrationsTable::PUBLICATION], $header[RegistrationsTable::FESTIVITY], $header[RegistrationsTable::CITY]);
 
         for ($phase = $opportunity; $phase; $phase = $phase->previousPhase) {
@@ -56,6 +63,71 @@ class RegistrationsSpreadsheet
                 }
             }
         }
+    }
+
+    /**
+     * Nos festejos: os campos na ordem do formulário, cada pergunta repetida por tipo de realizador numa coluna só, o
+     * "Outro" com o nome da opção, a cidade depois do número e o "Número do festejo".
+     *
+     * @param array<string,string> $header coluna => título
+     */
+    function arrangeFestivityColumns(Opportunity $opportunity, array &$header): void
+    {
+        $this->merged = [];
+
+        if (!($this->program->registrationPhaseOf($opportunity) instanceof FestivityOpportunity)) {
+            return;
+        }
+
+        $fields = $opportunity->registrationFieldConfigurations;
+        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder] <=> [$b->step?->displayOrder, $b->displayOrder]);
+        $byName = array_column(array_map(fn ($field) => [$field->fieldName, $field], $fields), 1, 0);
+        $first = [];
+        $columns = [];
+
+        foreach ($fields as $field) {
+            $name = $field->fieldName;
+
+            if (!isset($header[$name])) {
+                continue;
+            }
+
+            $parent = $field->conditional ? ($byName[$field->conditionalField] ?? null) : null;
+
+            // A mesma pergunta em cada tipo de realizador: a primeira fica e recebe as respostas das outras.
+            if ($parent) {
+                $key = $field->conditionalField . '|' . mb_strtolower(trim($field->title));
+
+                if (isset($first[$key])) {
+                    $this->merged[$first[$key]][] = $name;
+                    unset($header[$name]);
+                    continue;
+                }
+
+                $first[$key] = $name;
+            }
+
+            $title = $header[$name];
+
+            if ($parent && mb_strtolower(trim($parent->title)) === mb_strtolower(trim($field->title))) {
+                $title = sprintf('%s (%s)', $title, $field->conditionalValue);
+            }
+
+            $columns[$name] = $title;
+            unset($header[$name]);
+        }
+
+        $before = [];
+
+        foreach ($header as $key => $title) {
+            $before[$key] = $key === 'number' ? i::__('Número do festejo') : $title;
+
+            if ($key === 'number') {
+                $before[RegistrationsTable::CITY] = i::__('Cidade');
+            }
+        }
+
+        $header = $before + $columns;
     }
 
     /** @param array<string,string> $header coluna => título */
@@ -115,6 +187,7 @@ class RegistrationsSpreadsheet
     function startBatch(Opportunity $opportunity, array &$query): void
     {
         $this->exporting = true;
+        $this->batchOpportunity = $opportunity;
 
         if ($this->program->matches($opportunity)) {
             $select = array_values(array_filter(array_map('trim', explode(',', $query['@select'] ?? ''))));
@@ -146,6 +219,55 @@ class RegistrationsSpreadsheet
         }
     }
 
+    /**
+     * A situação da moderação, como na lista da gestão, e, nos festejos, a cidade e as respostas das perguntas
+     * juntadas.
+     *
+     * @param array<array<string,mixed>> $rows
+     */
+    function fillProgramCells(array &$rows): void
+    {
+        $opportunity = $this->batchOpportunity;
+        $candidate = $opportunity ? $this->program->of($opportunity) : null;
+        $ids = array_values(array_filter(array_map(fn ($row) => (int) ($row['id'] ?? 0), $rows)));
+
+        if (!$candidate || !$ids) {
+            return;
+        }
+
+        $festivity = $candidate instanceof FestivityOpportunity;
+        $states = App::i()->conn->fetchAllAssociativeIndexed(
+            'SELECT id, status, editable_fields, edit_sent_timestamp FROM registration WHERE id IN (:ids)',
+            ['ids' => $ids],
+            ['ids' => ArrayParameterType::INTEGER]
+        );
+        $cities = $festivity && $this->program->registrationPhaseOf($opportunity) instanceof FestivityOpportunity
+            ? FestivityList::summaries($opportunity, $ids)
+            : [];
+
+        foreach ($rows as &$row) {
+            $id = (int) ($row['id'] ?? 0);
+            $state = $states[$id] ?? null;
+
+            if ($state) {
+                $fields = json_decode((string) $state['editable_fields'], true);
+                $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
+            }
+
+            if (isset($cities[$id])) {
+                $row[RegistrationsTable::CITY] = $cities[$id]['city'];
+            }
+
+            foreach ($this->merged as $kept => $others) {
+                foreach ($others as $other) {
+                    if (($row[$kept] ?? null) === null || $row[$kept] === '') {
+                        $row[$kept] = $row[$other] ?? $row[$kept] ?? null;
+                    }
+                }
+            }
+        }
+    }
+
     // Devolve a leitura original dos campos.
     function finishBatch(): void
     {
@@ -155,6 +277,7 @@ class RegistrationsSpreadsheet
 
         $this->exporting = false;
         $this->replaced = [];
+        $this->batchOpportunity = null;
     }
 
     // As fotos da galeria do dono da inscrição, vinda como entidade ou como linha da consulta do lote.

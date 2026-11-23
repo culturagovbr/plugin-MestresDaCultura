@@ -83,6 +83,13 @@ class RegistrationsTable
         $agent = array_search('agent', array_column($headers, 'slug'), true);
         $columns = array_map(fn ($slug, $property) => ['text' => $property['label'], 'value' => $slug, 'slug' => $slug], array_keys(self::festivityProperties()), self::festivityProperties());
         array_splice($headers, $agent === false ? 0 : $agent, 0, $columns);
+
+        foreach ($headers as &$header) {
+            if (($header['value'] ?? null) === 'number') {
+                $header['text'] = i::__('Número do festejo');
+            }
+        }
+        unset($header);
     }
 
     /**
