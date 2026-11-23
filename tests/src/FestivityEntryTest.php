@@ -192,10 +192,9 @@ class FestivityEntryTest extends TestCase
         $this->assertSame($form, $location, 'A edição do core leva à inscrição');
 
         $profile = fn () => (new FestivityProfile(new FestivitySeal, new ProgramSeal))->of($this->app->repo('Event')->find($event->id));
-        $this->assertSame($form, $profile()['editUrl'], 'O botão da página do festejo leva à inscrição');
+        $this->assertArrayNotHasKey('editUrl', $profile(), 'A página do festejo não tem botão de edição: a dona edita pela inscrição');
 
         $this->login($this->userDirector->createUser());
-        $this->assertNull($profile()['editUrl'], 'Só para quem cadastrou');
         [, $location] = $this->go('event', 'edit', [$event->id]);
         $this->assertStringNotContainsString('/editar-festejo/', $location, 'O número da inscrição não sai para outra pessoa');
 

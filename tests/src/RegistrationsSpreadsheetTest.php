@@ -90,7 +90,7 @@ class RegistrationsSpreadsheetTest extends TestCase
         return $ids;
     }
 
-    private function job(Registration $registration, string $select): Job
+    protected function job(Registration $registration, string $select): Job
     {
         return $this->app->enqueueOrReplaceJob(RegistrationsSpreadsheet::JOB, [
             'owner' => $registration->opportunity,
@@ -101,7 +101,7 @@ class RegistrationsSpreadsheetTest extends TestCase
         ]);
     }
 
-    private function batch(Job $job): array
+    protected function batch(Job $job): array
     {
         $job_type = $this->app->getRegisteredJobType(RegistrationsSpreadsheet::JOB);
         (new \ReflectionProperty($job_type, 'page'))->setValue($job_type, 1);
@@ -110,7 +110,7 @@ class RegistrationsSpreadsheetTest extends TestCase
     }
 
     /** @return array<string,string> coluna => título */
-    private function columns(Job $job): array
+    protected function columns(Job $job): array
     {
         return $this->app->getRegisteredJobType(RegistrationsSpreadsheet::JOB)->getHeader($job);
     }
