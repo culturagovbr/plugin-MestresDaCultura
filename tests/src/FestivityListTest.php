@@ -94,7 +94,26 @@ class FestivityListTest extends TestCase
         $this->assertSame([$draft], array_column(FestivityList::page($owner, 0, 'draft')['festivities'], 'id'), 'Rascunhos');
         $this->assertSame([$this->registrationId], array_column(FestivityList::page($owner, 0, 'review')['festivities'], 'id'), 'Enviado');
         $this->assertSame([], FestivityList::page($owner, 0, 'approved')['festivities']);
-        $this->assertSame(['draft' => 1, 'review' => 1, 'approved' => 0], FestivityList::counts($owner));
+        $this->assertSame(['draft' => 1, 'returned' => 0, 'review' => 1, 'approved' => 0], FestivityList::counts($owner));
+    }
+
+    function testTheReturnedFestivityHasItsOwnTabUntilResent()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $this->app->em->clear();
+        $owner = $this->app->repo('User')->find($this->owner->id);
+
+        $this->assertSame([$this->registrationId], array_column(FestivityList::page($owner, 0, 'returned')['festivities'], 'id'), 'Devolvido na aba dele');
+        $this->assertSame([], FestivityList::page($owner, 0, 'review')['festivities'], 'Fora de Em moderação');
+        $this->assertSame(1, FestivityList::counts($owner)['returned']);
+
+        $this->fill($this->document, '123');
+        $this->resendAs($this->owner);
+        $this->app->em->clear();
+        $owner = $this->app->repo('User')->find($this->owner->id);
+
+        $this->assertSame([$this->registrationId], array_column(FestivityList::page($owner, 0, 'review')['festivities'], 'id'), 'Reenviado volta para Em moderação');
+        $this->assertSame(0, FestivityList::counts($owner)['returned']);
     }
 
     function testTheListShowsThePendingFieldsAndThePublishedFestivity()
@@ -159,7 +178,7 @@ class FestivityListTest extends TestCase
         $this->assertStringContainsString('<mdc-my-festivities', (string) $this->app->response->getBody());
         $config = $this->app->view->jsObject['config']['mdcMyFestivities'];
         $this->assertSame($this->listOf($this->owner), $config['tabs']['review']['festivities'] ?? null, 'O enviado na aba Em moderação');
-        $this->assertSame(['draft' => 0, 'review' => 1, 'approved' => 0], $config['counts']);
+        $this->assertSame(['draft' => 0, 'returned' => 0, 'review' => 1, 'approved' => 0], $config['counts']);
 
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('mdc', 'myFestivitiesPage', [], ['tab' => 'review']), false);
