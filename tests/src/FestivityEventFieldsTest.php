@@ -193,7 +193,7 @@ class FestivityEventFieldsTest extends TestCase
         $this->assertTrue($this->log->hasErrorThatContains('destino recusado'), 'O motivo vai ao log');
     }
 
-    // O construtor reenvia o campo inteiro: a marca fica; a marca fora da regra é recusada.
+    // O construtor reenvia o campo inteiro: a marca gravada fica; na criação, a marca fora da regra é recusada.
     function testTheBuilderKeepsTheMarkAndRefusesAWrongOne()
     {
         $this->login($this->app->repo('User')->find($this->registration()->opportunity->owner->user->id));
@@ -212,8 +212,8 @@ class FestivityEventFieldsTest extends TestCase
         $data['config'][FestivityPublication::EVENT_KEY] = FestivityFields::CONSENT;
         $this->app->reset();
         $this->app->run($this->requestFactory->POST('registrationfieldconfiguration', 'single', [$field->id], $data), false);
-        $this->assertSame(400, $this->app->response->getStatusCode(), 'O aceite não vem de um select');
-        $this->assertSame(FestivityFields::SIZE, $this->fieldOf(FestivityFields::SIZE)->config[FestivityPublication::EVENT_KEY] ?? null);
+        $this->assertSame(200, $this->app->response->getStatusCode(), (string) $this->app->response->getBody());
+        $this->assertSame(FestivityFields::SIZE, $this->fieldOf(FestivityFields::SIZE)->config[FestivityPublication::EVENT_KEY] ?? null, 'A marca gravada vence a enviada');
 
         $this->assertNotEmpty($this->newField('text', [FestivityPublication::EVENT_KEY => 'status'])->validationErrors, 'Nem chave fora da lista');
         $point = $this->fieldOf(FestivityFields::CULTURE_POINT);

@@ -17,8 +17,8 @@ use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
-// A estrutura da oportunidade do programa (fases, datas, formulário) é só do saasSuperAdmin. Na comissão, o gestor
-// segue incluindo e desabilitando moderadores, mas não exclui nem reabre.
+// Fases e datas da oportunidade do programa são só do saasSuperAdmin; o formulário segue o core. Na comissão, o
+// gestor segue incluindo e desabilitando moderadores, mas não exclui nem reabre.
 class FixedOpportunityStructureTest extends TestCase
 {
     use MastersAsProgram;
@@ -205,44 +205,43 @@ class FixedOpportunityStructureTest extends TestCase
         $appeal = $this->appealPhase();
 
         $this->assertFalse($appeal->canUser('remove', $this->manager), 'O gestor não exclui a fase de recurso');
-        $this->assertFalse($appeal->canUser('modifyRegistrationFields', $this->manager), 'Nem mexe no formulário dela');
 
         $this->login($this->manager);
         $appeal->registrationTo = (clone $appeal->registrationTo)->modify('+1 day');
         $this->assertContains('registrationTo', $this->lockedDates($appeal), 'Nem nas datas');
     }
 
-    function testTheFormIsLockedToTheManager()
+    function testTheManagerChangesTheFormLikeTheCore()
     {
         $this->login($this->manager);
-
-        $field = new RegistrationFieldConfiguration;
-        $field->owner = $this->fixed;
-        $field->fieldType = 'text';
-        $field->title = 'Campo novo';
-        $this->assertException(PermissionDenied::class, fn () => $field->save(true), 'O gestor não cria campo');
-
-        $this->assertFalse($this->phase()->canUser('modifyRegistrationFields', $this->manager), 'Nem mexe nos campos e anexos da fase');
 
         $step = new RegistrationStep;
         $step->opportunity = $this->fixed;
         $step->name = 'Etapa nova';
-        $this->assertException(PermissionDenied::class, fn () => $step->save(true), 'Nem cria etapa');
-
-        $this->assertEquals(403, $this->statusOf('opportunity', 'importFields', [$this->fixed->id]), 'Nem importa campos');
-        $this->assertEquals(403, $this->statusOf('opportunity', 'importFields', [$this->fixed->id], ['opportunityId' => 0]), 'Nem com outro id no corpo');
-
-        $this->login($this->superAdmin);
-        $field->save(true);
         $step->save(true);
-        $this->assertNotNull($field->id, 'O saasSuperAdmin segue criando campo');
 
-        $this->login($this->manager);
+        $field = new RegistrationFieldConfiguration;
+        $field->owner = $this->fixed;
+        $field->step = $step;
+        $field->fieldType = 'text';
+        $field->title = 'Campo novo';
+        $field->save(true);
+        $this->assertNotNull($field->id, 'O gestor cria campo');
+
         $field = $field->refreshed();
         $field->title = 'Campo renomeado';
-        $this->assertException(PermissionDenied::class, fn () => $field->save(true), 'O gestor não altera campo existente');
-        $this->assertException(PermissionDenied::class, fn () => $field->refreshed()->delete(true), 'Nem o exclui');
-        $this->assertException(PermissionDenied::class, fn () => $step->refreshed()->delete(true), 'Nem exclui etapa');
+        $field->save(true);
+        $id = $field->id;
+        $field->refreshed()->delete(true);
+        $this->assertNull($this->app->repo('RegistrationFieldConfiguration')->find($id), 'Altera e exclui campo');
+
+        $this->login($this->userDirector->createUser());
+        $this->assertException(PermissionDenied::class, fn () => $step->refreshed()->delete(true), 'Quem não é gestor não exclui etapa');
+
+        $this->login($this->manager);
+        $id = $step->id;
+        $step->refreshed()->delete(true);
+        $this->assertNull($this->app->repo('RegistrationStep')->find($id), 'O gestor exclui etapa');
     }
 
     // O PATCH da fase inteira, com as datas reenviadas sem mudança e metadados novos, segue gravando.
