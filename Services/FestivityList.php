@@ -18,10 +18,15 @@ class FestivityList
     // Festejos por página, como a lista de inscrições do painel do core.
     const PAGE = 20;
 
+    // Devolvido ao dono: enviado, com campos reabertos e sem a correção reenviada (Moderation::situation).
+    private const RETURNED = "r.status = 1 AND r.editable_fields IS NOT NULL AND r.editable_fields::text NOT IN ('[]', '{}', 'null', '\"\"')
+        AND r.edit_sent_timestamp IS NULL";
+
     // As abas de "Meus festejos" e a situação da inscrição de cada uma.
     const TABS = [
         'draft' => 'r.status = 0',
-        'review' => 'r.status > 0 AND r.status <> 10',
+        'returned' => self::RETURNED,
+        'review' => 'r.status > 0 AND r.status <> 10 AND NOT (' . self::RETURNED . ')',
         'approved' => 'r.status = 10',
     ];
 

@@ -15,6 +15,7 @@ return [
     'carregar mais' => i::__('Carregar mais'),
     'carregando' => i::__('Carregando...'),
     'aba draft' => i::__('Rascunhos'),
+    'aba returned' => i::__('Devolvidos'),
     'aba review' => i::__('Em moderação'),
     'aba approved' => i::__('Aprovados'),
     'aba vazia' => i::__('Nenhum festejo nesta situação.'),
