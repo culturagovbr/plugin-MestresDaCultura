@@ -15,8 +15,19 @@ use MapasCulturais\UserInterface;
  */
 class FestivityList
 {
-    /** @return list<array<string, mixed>> id, title, situation, pending, eventUrl, editUrl e updated de cada festejo */
-    static function of(UserInterface $user): array
+    // Festejos por página, como a lista de inscrições do painel do core.
+    const PAGE = 20;
+
+    /** @return array{festivities: list<array<string, mixed>>, more: bool} uma página e se há outra depois */
+    static function page(UserInterface $user, int $offset = 0): array
+    {
+        $festivities = self::of($user, self::PAGE + 1, max(0, $offset));
+
+        return ['festivities' => array_slice($festivities, 0, self::PAGE), 'more' => count($festivities) > self::PAGE];
+    }
+
+    /** @return list<array<string, mixed>> id, title, situation, pending, draft, eventUrl, editUrl e updated */
+    static function of(UserInterface $user, ?int $limit = null, int $offset = 0): array
     {
         $festivities = new FestivityOpportunity;
         $opportunity = $festivities->isConfigured() ? $festivities->get() : null;
@@ -30,7 +41,7 @@ class FestivityList
             'SELECT r.id, r.status, r.editable_fields, r.edit_sent_timestamp, COALESCE(r.update_timestamp, r.create_timestamp) AS updated
              FROM registration r JOIN agent a ON a.id = r.agent_id
              WHERE r.opportunity_id = :opportunity AND a.user_id = :user AND r.status >= 0
-             ORDER BY updated DESC, r.id DESC',
+             ORDER BY updated DESC, r.id DESC' . ($limit === null ? '' : " LIMIT {$limit} OFFSET {$offset}"),
             ['opportunity' => $opportunity->id, 'user' => $user->id]
         );
         $ids = array_map('intval', array_column($rows, 'id'));
@@ -48,6 +59,7 @@ class FestivityList
                 'title' => ($names[$id] ?? '') !== '' ? $names[$id] : i::__('Festejo sem nome'),
                 'situation' => $labels[$situation] ?? (string) Registration::getStatusNameById((int) $row['status']),
                 'pending' => $situation === 'returned' ? count($reopened) : 0,
+                'draft' => (int) $row['status'] === Registration::STATUS_DRAFT,
                 'eventUrl' => isset($events[$id]) ? $app->createUrl('event', 'single', [$events[$id]]) : null,
                 'editUrl' => $app->createUrl('mdc', 'editFestivity', [$id]),
                 'updated' => $row['updated'],

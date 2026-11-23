@@ -148,10 +148,17 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
-        $app->view->jsObject['config']['mdcMyFestivities'] = ['festivities' => FestivityList::of($app->user)];
+        $app->view->jsObject['config']['mdcMyFestivities'] = FestivityList::page($app->user);
 
         $this->layout = 'panel';
         $this->render('my-festivities');
+    }
+
+    // A página seguinte de "Meus festejos", a partir de `offset`.
+    function GET_myFestivitiesPage()
+    {
+        $this->requireAuthentication();
+        $this->json(FestivityList::page(App::i()->user, (int) ($this->data['offset'] ?? 0)));
     }
 
     // `/cadastrar-festejo/`: o festejo novo é uma inscrição em rascunho na oportunidade dos festejos; o rascunho vazio
