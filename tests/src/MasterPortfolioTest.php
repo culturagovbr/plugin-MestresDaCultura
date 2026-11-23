@@ -93,6 +93,8 @@ class MasterPortfolioTest extends TestCase
             ->refresh()
             ->getInstance();
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->opportunity->id;
+        MasterPortfolio::markTheQuestions($this->opportunity);
+        array_map(fn ($field) => $this->app->em->refresh($field), $this->opportunity->registrationFieldConfigurations);
 
         $seal = (new SealBuilder)->reset($admin->profile)->fillRequiredProperties()->save()->getInstance();
         $this->app->config[ProgramSeal::CONFIG_KEY] = $seal->id;
@@ -298,6 +300,23 @@ class MasterPortfolioTest extends TestCase
             [['title' => 'Notório saber', 'lines' => ['Título ou certificado de notório saber.', 'Doutora da tradição']]],
             (new MasterPortfolio)->of($this->app->user, $registration)['milestones'],
             'Só o que foi respondido com "Sim", e a primeira pergunta de título repetido'
+        );
+    }
+
+    function testARenamedOrMovedQuestionStaysInThePortfolioAndMarkingRunsOnce()
+    {
+        $field = (int) substr($this->opportunityBuilder->getFieldName('anos'), 6);
+        $section = (int) substr($this->opportunityBuilder->getFieldName('secao2'), 6);
+        $this->app->conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id IN (:a, :b)', ['title' => 'Novo título', 'a' => $field, 'b' => $section]);
+        array_map(fn ($field) => $this->app->em->refresh($field), $this->opportunity->registrationFieldConfigurations);
+
+        $this->assertNotContains('recognizedYears', MasterPortfolio::markTheQuestions($this->opportunity), 'A marca já gravada fica');
+        $registration = $this->approved();
+
+        $this->assertSame(
+            ['title' => 'Reconhecimento pela comunidade', 'lines' => ['Reconhecimento formal da comunidade há 30 anos.']],
+            (new MasterPortfolio)->of($this->app->user, $registration)['milestones'][0],
+            'Renomeada, a pergunta segue no portfólio'
         );
     }
 
