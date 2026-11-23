@@ -63,7 +63,26 @@ class FestivityListTest extends TestCase
         $this->assertSame(0, $list[0]['pending']);
         $this->assertNull($list[0]['eventUrl'], 'Sem festejo publicado');
         $this->assertSame($this->app->createUrl('mdc', 'editFestivity', [$this->registrationId]), $list[0]['editUrl']);
-        $this->assertEqualsCanonicalizing(['id', 'title', 'situation', 'pending', 'eventUrl', 'editUrl', 'updated'], array_keys($list[0]), 'Só o que a lista mostra');
+        $this->assertFalse($list[0]['draft'], 'Enviada não é rascunho');
+        $this->assertEqualsCanonicalizing(['id', 'title', 'situation', 'pending', 'draft', 'eventUrl', 'editUrl', 'updated'], array_keys($list[0]), 'Só o que a lista mostra');
+    }
+
+    function testTheListComesInPagesOfTwentyAndMarksTheDraft()
+    {
+        $opportunity = $this->app->config[FestivityOpportunity::CONFIG_KEY];
+        $drafts = array_map(fn () => $this->draftOf($this->owner, $opportunity), range(1, FestivityList::PAGE));
+        $this->app->em->clear();
+        $owner = $this->app->repo('User')->find($this->owner->id);
+
+        $first = FestivityList::page($owner);
+        $second = FestivityList::page($owner, FestivityList::PAGE);
+
+        $this->assertCount(FestivityList::PAGE, $first['festivities']);
+        $this->assertTrue($first['more'], 'Há mais depois da primeira página');
+        $this->assertCount(1, $second['festivities']);
+        $this->assertFalse($second['more']);
+        $this->assertSame([], array_intersect(array_column($first['festivities'], 'id'), array_column($second['festivities'], 'id')), 'Sem repetir');
+        $this->assertTrue(in_array($first['festivities'][0]['id'], $drafts, true) && $first['festivities'][0]['draft'], 'O rascunho vem marcado');
     }
 
     function testTheListShowsThePendingFieldsAndThePublishedFestivity()
