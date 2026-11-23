@@ -249,8 +249,34 @@ class FestivityPlaceTest extends TestCase
         $this->assertSame('Recife', $places[$free->id]['city']);
     }
 
+    // As abas de "Meus locais" separam publicados e rascunhos, com a quantidade de cada uma.
+    function testMyPlacesComeInTabsByStatus()
+    {
+        $user = $this->userDirector->createUser();
+        $event = $this->draft($user);
+        $draft = $this->place($event, 'Recife', 'PE');
+        $published = $this->place($event, 'Cachoeira', 'BA');
+        $this->asSystem(function () use ($published) {
+            $published->status = Space::STATUS_ENABLED;
+            $published->save(true);
+        });
+        $owner = $this->app->repo('User')->find($user->id);
+
+        $this->assertSame([$published->id], array_column(FestivityPlace::pageOfUser($owner, 'publish')['places'], 'id'));
+        $this->assertSame([$draft->id], array_column(FestivityPlace::pageOfUser($owner, 'draft')['places'], 'id'));
+        $this->assertFalse(FestivityPlace::pageOfUser($owner, 'draft')['more']);
+        $this->assertSame(['publish' => 1, 'draft' => 1], FestivityPlace::countsOfUser($owner));
+
+        $this->login($owner);
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('mdc', 'placesPage', [], ['tab' => 'outra']), false);
+        $this->assertSame(400, $this->app->response->getStatusCode(), 'Aba desconhecida é recusada');
+    }
+
     function testMyPlacesNeedsAnAccount()
     {
+        $this->assertStatus401($this->requestFactory->GET('mdc', 'placesPage', [], ['tab' => 'draft']), 'Nem a página seguinte');
+
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('mdc', 'places'), false);
         $this->assertContains($this->app->response->getStatusCode(), [302, 401], 'Sem conta, vai para o login');

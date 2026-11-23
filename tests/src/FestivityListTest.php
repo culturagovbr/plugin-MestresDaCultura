@@ -85,6 +85,18 @@ class FestivityListTest extends TestCase
         $this->assertTrue(in_array($first['festivities'][0]['id'], $drafts, true) && $first['festivities'][0]['draft'], 'O rascunho vem marcado');
     }
 
+    function testEachTabHasItsSituationAndCount()
+    {
+        $draft = $this->draftOf($this->owner, $this->app->config[FestivityOpportunity::CONFIG_KEY]);
+        $this->app->em->clear();
+        $owner = $this->app->repo('User')->find($this->owner->id);
+
+        $this->assertSame([$draft], array_column(FestivityList::page($owner, 0, 'draft')['festivities'], 'id'), 'Rascunhos');
+        $this->assertSame([$this->registrationId], array_column(FestivityList::page($owner, 0, 'review')['festivities'], 'id'), 'Enviado');
+        $this->assertSame([], FestivityList::page($owner, 0, 'approved')['festivities']);
+        $this->assertSame(['draft' => 1, 'review' => 1, 'approved' => 0], FestivityList::counts($owner));
+    }
+
     function testTheListShowsThePendingFieldsAndThePublishedFestivity()
     {
         $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
@@ -145,7 +157,16 @@ class FestivityListTest extends TestCase
         $this->app->run($this->requestFactory->GET('mdc', 'myFestivities'), false);
         $this->assertSame(200, $this->app->response->getStatusCode());
         $this->assertStringContainsString('<mdc-my-festivities', (string) $this->app->response->getBody());
-        $this->assertSame($this->listOf($this->owner), $this->app->view->jsObject['config']['mdcMyFestivities']['festivities'] ?? null);
+        $config = $this->app->view->jsObject['config']['mdcMyFestivities'];
+        $this->assertSame($this->listOf($this->owner), $config['tabs']['review']['festivities'] ?? null, 'O enviado na aba Em moderação');
+        $this->assertSame(['draft' => 0, 'review' => 1, 'approved' => 0], $config['counts']);
+
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('mdc', 'myFestivitiesPage', [], ['tab' => 'review']), false);
+        $this->assertSame(1, count(json_decode((string) $this->app->response->getBody(), true)['festivities'] ?? []), 'A página seguinte segue a aba');
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('mdc', 'myFestivitiesPage', [], ['tab' => 'outra']), false);
+        $this->assertSame(400, $this->app->response->getStatusCode(), 'Aba desconhecida é recusada');
 
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('panel', 'index'), false);
