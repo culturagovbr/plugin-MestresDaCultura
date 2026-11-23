@@ -11,7 +11,7 @@ use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
 /**
- * Oportunidades do programa: nenhuma outra no subsite dos Mestres, estrutura alterada só pelo saasSuperAdmin e
+ * Oportunidades do programa: nenhuma outra no subsite dos Mestres, fases e datas alteradas só pelo saasSuperAdmin e
  * importação completa.
  */
 final class FixedOpportunityLock
@@ -131,8 +131,8 @@ final class FixedOpportunityLock
         });
     }
 
-    // Fases, datas e formulário das oportunidades do programa só mudam pelo saasSuperAdmin; na comissão, o gestor
-    // inclui e desabilita moderadores, sem excluir nem reabrir.
+    // Fases e datas das oportunidades do programa só mudam pelo saasSuperAdmin; na comissão, o gestor inclui e
+    // desabilita moderadores, sem excluir nem reabrir.
     private static function lockFixedOpportunityStructure(Plugin $plugin): void
     {
         $app = App::i();
@@ -147,17 +147,10 @@ final class FixedOpportunityLock
             }
         });
 
-        // Trava os campos e os anexos do formulário.
-        $app->hook('entity(Opportunity).canUser(modifyRegistrationFields)', function ($user, &$result) use ($guard) {
-            /** @var Opportunity $this */
-            if ($guard->locks($this, $user)) {
-                $result = false;
-            }
-        });
-
-        $app->hook('entity(RegistrationStep).canUser(<<create|modify|remove|destroy>>)', function ($user, &$result) use ($guard) {
-            if ($guard->locks($this->opportunity, $user)) {
-                $result = false;
+        // As etapas do formulário seguem a permissão de mexer no formulário.
+        $app->hook('entity(RegistrationStep).canUser(<<create|modify|remove|destroy>>)', function ($user, &$result) use ($plugin) {
+            if ($plugin->programOpportunities()->matches($this->opportunity)) {
+                $result = $this->opportunity->canUser('modifyRegistrationFields', $user);
             }
         });
 
@@ -173,10 +166,9 @@ final class FixedOpportunityLock
             }
         });
 
-        // Reabrir avaliações pela oportunidade e importar campos são recusados nas oportunidades do programa.
-        $app->hook('POST(opportunity.<<importfields|reopenevaluations>>):before', function () use ($app, $guard) {
-            $id = strtolower($this->action) === 'importfields' ? ($this->urlData['id'] ?? 0) : ($this->data['opportunityId'] ?? 0);
-            $opportunity = $app->repo('Opportunity')->find((int) $id);
+        // Reabrir avaliações pela oportunidade é recusado nas oportunidades do programa.
+        $app->hook('POST(opportunity.reopenevaluations):before', function () use ($app, $guard) {
+            $opportunity = $app->repo('Opportunity')->find((int) ($this->data['opportunityId'] ?? 0));
 
             if ($guard->locks($opportunity, $app->user)) {
                 throw new PermissionDenied($app->user, $opportunity, $this->action);

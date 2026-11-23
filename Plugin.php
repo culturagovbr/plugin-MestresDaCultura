@@ -116,6 +116,7 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\PanelMenu::register($this);
         Hooks\SubsiteIsolation::register($this);
         Hooks\FixedOpportunityLock::register($this);
+        Hooks\ProgramForm::register($this);
         Hooks\Masters::register($this);
         Hooks\Moderation::register($this);
         Hooks\Festivities::register($this);
