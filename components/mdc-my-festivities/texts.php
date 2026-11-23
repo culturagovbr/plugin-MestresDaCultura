@@ -14,5 +14,9 @@ return [
     'erro ao excluir' => i::__('Não foi possível excluir o rascunho.'),
     'carregar mais' => i::__('Carregar mais'),
     'carregando' => i::__('Carregando...'),
+    'aba draft' => i::__('Rascunhos'),
+    'aba review' => i::__('Em moderação'),
+    'aba approved' => i::__('Aprovados'),
+    'aba vazia' => i::__('Nenhum festejo nesta situação.'),
     'falha ao carregar' => i::__('Não foi possível carregar mais festejos.'),
 ];

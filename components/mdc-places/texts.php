@@ -9,4 +9,10 @@ return [
     'festejos' => i::__('Festejos neste local:'),
     'sem festejo' => i::__('Nenhum festejo usa este local.'),
     'sem endereco' => i::__('Sem endereço'),
+    'aba publish' => i::__('Publicados'),
+    'aba draft' => i::__('Em rascunho'),
+    'aba vazia' => i::__('Nenhum local nesta situação.'),
+    'carregar mais' => i::__('Carregar mais'),
+    'carregando' => i::__('Carregando...'),
+    'falha ao carregar' => i::__('Não foi possível carregar mais locais.'),
 ];

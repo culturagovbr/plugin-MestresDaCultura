@@ -16,6 +16,12 @@ use MapasCulturais\i;
  */
 class FestivityPlace
 {
+    // As abas de "Meus locais", pela situação do local.
+    const TABS = ['publish' => Space::STATUS_ENABLED, 'draft' => Space::STATUS_DRAFT];
+
+    // Locais por página, como as listas do painel do core.
+    const PAGE = 20;
+
     // O tipo do local; o padrão é "Outros (informar qual)", dos tipos do SNIIC (plugin SNIICDataStandard).
     const CONFIG_KEY = 'mdc.festivityPlaceType';
 
@@ -195,19 +201,63 @@ class FestivityPlace
         }
     }
 
+    /** @return array{places: list<array<string, mixed>>, more: bool} uma página da aba e se há outra depois */
+    static function pageOfUser(\MapasCulturais\Entities\User $user, string $tab, int $offset = 0): array
+    {
+        $places = self::ofUser($user, $tab, self::PAGE + 1, max(0, $offset));
+
+        return ['places' => array_slice($places, 0, self::PAGE), 'more' => count($places) > self::PAGE];
+    }
+
+    /** @return array<string, int> quantos locais há em cada aba */
+    static function countsOfUser(\MapasCulturais\Entities\User $user): array
+    {
+        $rows = self::userQuery('s', $user, null)->select('s.status AS status, COUNT(s.id) AS total')->groupBy('s.status')
+            ->getQuery()->getArrayResult();
+        $totals = array_column($rows, 'total', 'status');
+
+        return array_map(fn ($status) => (int) ($totals[$status] ?? 0), self::TABS);
+    }
+
+    // Os locais da pessoa no subsite atual, fora da lixeira, só da aba quando dada.
+    private static function userQuery(string $alias, \MapasCulturais\Entities\User $user, ?string $tab): \Doctrine\ORM\QueryBuilder
+    {
+        $app = App::i();
+        $subsite = $app->getCurrentSubsiteId();
+        $query = $app->em->createQueryBuilder()->select($alias)->from(Space::class, $alias)->join("{$alias}.owner", 'a')
+            ->where('a.user = :user')->setParameter('user', $user);
+
+        if (isset(self::TABS[$tab])) {
+            $query->andWhere("{$alias}.status = :status")->setParameter('status', self::TABS[$tab]);
+        } else {
+            $query->andWhere("{$alias}.status >= :draft")->setParameter('draft', Space::STATUS_DRAFT);
+        }
+
+        if ($subsite) {
+            $query->andWhere("{$alias}._subsiteId = :subsite")->setParameter('subsite', $subsite);
+        } else {
+            $query->andWhere("{$alias}._subsiteId IS NULL");
+        }
+
+        return $query;
+    }
+
     /**
      * "Meus locais" (Controller::GET_places): os locais de quem tem a conta no subsite atual, fora da lixeira, com o
      * endereço e os festejos fora da lixeira que têm período em cada um (os que impedem a exclusão).
      *
      * @return list<array{id: int, name: string, status: int, address: string, city: string, uf: string, cep: string, festivities: list<array{id: int, name: string, status: int}>}>
      */
-    static function ofUser(\MapasCulturais\Entities\User $user): array
+    static function ofUser(\MapasCulturais\Entities\User $user, ?string $tab = null, ?int $limit = null, int $offset = 0): array
     {
         $app = App::i();
-        $subsite = $app->getCurrentSubsiteId();
-        $spaces = $app->em->createQuery('SELECT s FROM ' . Space::class . ' s JOIN s.owner a WHERE a.user = :user AND s.status >= :draft AND s._subsiteId ' . ($subsite ? '= :subsite' : 'IS NULL') . ' ORDER BY s.name ASC')
-            ->setParameters(['user' => $user, 'draft' => Space::STATUS_DRAFT] + ($subsite ? ['subsite' => $subsite] : []))
-            ->getResult();
+        $query = self::userQuery('s', $user, $tab)->orderBy('s.name', 'ASC')->addOrderBy('s.id', 'ASC');
+
+        if ($limit !== null) {
+            $query->setMaxResults(max(1, $limit))->setFirstResult(max(0, $offset));
+        }
+
+        $spaces = $query->getQuery()->getResult();
 
         $festivities = [];
         if ($spaces) {

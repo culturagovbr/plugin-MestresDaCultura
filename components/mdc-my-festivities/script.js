@@ -2,15 +2,15 @@ app.component('mdc-my-festivities', {
     template: $TEMPLATES['mdc-my-festivities'],
 
     props: {
-        // Sem a prop, a primeira página de "Meus festejos" que o servidor entrega.
+        // Com a lista, uma só lista paginada; sem ela, as abas de "Meus festejos" que o servidor entrega.
         festivities: {
             type: Array,
-            default: () => $MAPAS.config.mdcMyFestivities?.festivities ?? [],
+            default: null,
         },
 
         more: {
             type: Boolean,
-            default: () => $MAPAS.config.mdcMyFestivities?.more ?? false,
+            default: false,
         },
     },
 
@@ -21,11 +21,25 @@ app.component('mdc-my-festivities', {
     },
 
     data() {
-        return {
-            items: [...this.festivities],
-            hasMore: this.more,
-            loadingMore: false,
-        };
+        const config = $MAPAS.config.mdcMyFestivities ?? {};
+        const tabbed = this.festivities === null;
+        const listOf = (page) => ({ items: [...(page?.festivities ?? [])], more: !!page?.more, loading: false });
+        const lists = tabbed
+            ? Object.fromEntries(Object.entries(config.tabs ?? {}).map(([tab, page]) => [tab, listOf(page)]))
+            : { all: listOf({ festivities: this.festivities, more: this.more }) };
+
+        return { tabbed, lists, counts: { ...(config.counts ?? {}) } };
+    },
+
+    computed: {
+        total() {
+            return Object.values(this.counts).reduce((sum, count) => sum + count, 0);
+        },
+
+        // A primeira aba com festejo.
+        firstTab() {
+            return Object.keys(this.lists).find((tab) => this.counts[tab] > 0) ?? Object.keys(this.lists)[0];
+        },
     },
 
     methods: {
@@ -38,32 +52,42 @@ app.component('mdc-my-festivities', {
             return festivity.updated ? `${this.text('última edição em')} ${new McDate(festivity.updated).date('2-digit year')}` : '';
         },
 
-        // A página seguinte, a partir de quantos já estão na lista.
-        async loadMore() {
-            this.loadingMore = true;
+        labelOf(tab) {
+            return `${this.text(`aba ${tab}`)} (${this.counts[tab] ?? 0})`;
+        },
+
+        // A página seguinte da aba, a partir de quantos já estão nela.
+        async loadMore(tab) {
+            const list = this.lists[tab];
+            list.loading = true;
 
             try {
-                const url = Utils.createUrl('mdc', 'myFestivitiesPage', { offset: this.items.length });
-                const response = await fetch(url, { headers: { Accept: 'application/json' } });
+                const args = tab === 'all' ? { offset: list.items.length } : { offset: list.items.length, tab };
+                const response = await fetch(Utils.createUrl('mdc', 'myFestivitiesPage', args), { headers: { Accept: 'application/json' } });
                 const page = await response.json();
-                const known = new Set(this.items.map((festivity) => festivity.id));
+                const known = new Set(list.items.map((festivity) => festivity.id));
 
-                this.items.push(...page.festivities.filter((festivity) => !known.has(festivity.id)));
-                this.hasMore = page.more;
+                list.items.push(...page.festivities.filter((festivity) => !known.has(festivity.id)));
+                list.more = page.more;
             } catch {
                 this.messages.error(this.text('falha ao carregar'));
             }
 
-            this.loadingMore = false;
+            list.loading = false;
         },
 
         // Exclui o rascunho, pela regra de exclusão de inscrição do core, e o tira da lista.
-        async remove(festivity) {
+        async remove(festivity, tab) {
             try {
                 const registration = new Entity('registration', festivity.id);
                 registration.disableMessages();
                 await registration.delete(true);
-                this.items = this.items.filter((item) => item.id !== festivity.id);
+                this.lists[tab].items = this.lists[tab].items.filter((item) => item.id !== festivity.id);
+
+                if (this.counts[tab]) {
+                    this.counts[tab]--;
+                }
+
                 this.messages.success(this.text('rascunho excluído'));
             } catch {
                 this.messages.error(this.text('erro ao excluir'));

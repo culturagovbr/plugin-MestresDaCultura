@@ -128,8 +128,10 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
+        $tabs = array_keys(FestivityPlace::TABS);
         $app->view->jsObject['config']['mdcPlaces'] = [
-            'places' => FestivityPlace::ofUser($app->user),
+            'tabs' => array_combine($tabs, array_map(fn ($tab) => FestivityPlace::pageOfUser($app->user, $tab), $tabs)),
+            'counts' => FestivityPlace::countsOfUser($app->user),
             'editUrl' => $app->createUrl('mdc', 'editFestivity'),
         ];
 
@@ -148,17 +150,40 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
-        $app->view->jsObject['config']['mdcMyFestivities'] = FestivityList::page($app->user);
+        $tabs = array_keys(FestivityList::TABS);
+        $app->view->jsObject['config']['mdcMyFestivities'] = [
+            'tabs' => array_combine($tabs, array_map(fn ($tab) => FestivityList::page($app->user, 0, $tab), $tabs)),
+            'counts' => FestivityList::counts($app->user),
+        ];
 
         $this->layout = 'panel';
         $this->render('my-festivities');
     }
 
-    // A página seguinte de "Meus festejos", a partir de `offset`.
+    // A página seguinte de uma aba de "Meus locais", a partir de `offset`.
+    function GET_placesPage()
+    {
+        $this->requireAuthentication();
+        $tab = $this->data['tab'] ?? null;
+
+        if (!is_string($tab) || !isset(FestivityPlace::TABS[$tab])) {
+            $this->errorJson(i::__('Aba inválida'), 400);
+        }
+
+        $this->json(FestivityPlace::pageOfUser(App::i()->user, $tab, (int) ($this->data['offset'] ?? 0)));
+    }
+
+    // A página seguinte de "Meus festejos", a partir de `offset`, na aba `tab` ou em todas.
     function GET_myFestivitiesPage()
     {
         $this->requireAuthentication();
-        $this->json(FestivityList::page(App::i()->user, (int) ($this->data['offset'] ?? 0)));
+        $tab = $this->data['tab'] ?? null;
+
+        if ($tab !== null && (!is_string($tab) || !isset(FestivityList::TABS[$tab]))) {
+            $this->errorJson(i::__('Aba inválida'), 400);
+        }
+
+        $this->json(FestivityList::page(App::i()->user, (int) ($this->data['offset'] ?? 0), $tab));
     }
 
     // `/cadastrar-festejo/`: o festejo novo é uma inscrição em rascunho na oportunidade dos festejos; o rascunho vazio

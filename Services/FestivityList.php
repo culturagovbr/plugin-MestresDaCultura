@@ -18,30 +18,52 @@ class FestivityList
     // Festejos por página, como a lista de inscrições do painel do core.
     const PAGE = 20;
 
+    // As abas de "Meus festejos" e a situação da inscrição de cada uma.
+    const TABS = [
+        'draft' => 'r.status = 0',
+        'review' => 'r.status > 0 AND r.status <> 10',
+        'approved' => 'r.status = 10',
+    ];
+
     /** @return array{festivities: list<array<string, mixed>>, more: bool} uma página e se há outra depois */
-    static function page(UserInterface $user, int $offset = 0): array
+    static function page(UserInterface $user, int $offset = 0, ?string $tab = null): array
     {
-        $festivities = self::of($user, self::PAGE + 1, max(0, $offset));
+        $festivities = self::of($user, self::PAGE + 1, max(0, $offset), $tab);
 
         return ['festivities' => array_slice($festivities, 0, self::PAGE), 'more' => count($festivities) > self::PAGE];
     }
 
-    /** @return list<array<string, mixed>> id, title, situation, pending, draft, eventUrl, editUrl e updated */
-    static function of(UserInterface $user, ?int $limit = null, int $offset = 0): array
+    /** @return array<string, int> quantos festejos há em cada aba */
+    static function counts(UserInterface $user): array
     {
-        $festivities = new FestivityOpportunity;
-        $opportunity = $festivities->isConfigured() ? $festivities->get() : null;
+        if (!$opportunity = self::opportunity($user)) {
+            return array_fill_keys(array_keys(self::TABS), 0);
+        }
 
-        if (!$opportunity || $user->is('guest')) {
+        $columns = implode(', ', array_map(fn ($tab, $condition) => "COUNT(*) FILTER (WHERE {$condition}) AS {$tab}", array_keys(self::TABS), self::TABS));
+        $row = App::i()->conn->fetchAssociative(
+            "SELECT {$columns} FROM registration r JOIN agent a ON a.id = r.agent_id
+             WHERE r.opportunity_id = :opportunity AND a.user_id = :user",
+            ['opportunity' => $opportunity->id, 'user' => $user->id]
+        );
+
+        return array_map('intval', $row);
+    }
+
+    /** @return list<array<string, mixed>> id, title, situation, pending, draft, eventUrl, editUrl e updated */
+    static function of(UserInterface $user, ?int $limit = null, int $offset = 0, ?string $tab = null): array
+    {
+        if (!$opportunity = self::opportunity($user)) {
             return [];
         }
 
         $app = App::i();
+        $condition = self::TABS[$tab] ?? 'r.status >= 0';
         $rows = $app->conn->fetchAllAssociative(
-            'SELECT r.id, r.status, r.editable_fields, r.edit_sent_timestamp, COALESCE(r.update_timestamp, r.create_timestamp) AS updated
+            "SELECT r.id, r.status, r.editable_fields, r.edit_sent_timestamp, COALESCE(r.update_timestamp, r.create_timestamp) AS updated
              FROM registration r JOIN agent a ON a.id = r.agent_id
-             WHERE r.opportunity_id = :opportunity AND a.user_id = :user AND r.status >= 0
-             ORDER BY updated DESC, r.id DESC' . ($limit === null ? '' : " LIMIT {$limit} OFFSET {$offset}"),
+             WHERE r.opportunity_id = :opportunity AND a.user_id = :user AND {$condition}
+             ORDER BY updated DESC, r.id DESC" . ($limit === null ? '' : ' LIMIT ' . max(1, $limit) . ' OFFSET ' . max(0, $offset)),
             ['opportunity' => $opportunity->id, 'user' => $user->id]
         );
         $ids = array_map('intval', array_column($rows, 'id'));
@@ -65,6 +87,14 @@ class FestivityList
                 'updated' => $row['updated'],
             ];
         }, $rows);
+    }
+
+    // A oportunidade dos festejos, para quem tem login; sem ela, null.
+    private static function opportunity(UserInterface $user): ?Opportunity
+    {
+        $festivities = new FestivityOpportunity;
+
+        return $festivities->isConfigured() && !$user->is('guest') ? $festivities->get() : null;
     }
 
     // O nome do festejo da inscrição do cadastro, inclusive nas fases seguintes, ou o título genérico.
