@@ -53,7 +53,6 @@ class FestivityProfile
             'place' => implode(', ', array_filter([$event->{FestivityFields::CITY}, $event->{FestivityFields::UF}])),
             'region' => (string) $event->{FestivityFields::REGION},
             'certificateUrl' => $relation && $event->status === Event::STATUS_ENABLED ? App::i()->createUrl('seal', 'sealRelation', [$relation->id]) : null,
-            'editUrl' => $this->editUrlOf($event),
             'inCalendarSince' => $since ? date('d/m/Y', strtotime($since)) : null,
             'masters' => $this->masters($event),
             'economy' => $this->economy((array) $event->{FestivityFields::ECONOMY}),
@@ -144,15 +143,5 @@ class FestivityProfile
         }
 
         return $funding;
-    }
-
-    // A edição pela inscrição, só para quem cadastrou o festejo.
-    private function editUrlOf(Event $event): ?string
-    {
-        $app = App::i();
-        $registration = $app->user->is('guest') ? null : FestivityPublication::registrationOf($event);
-        $owner = $registration ? (int) $app->conn->fetchOne('SELECT a.user_id FROM registration r JOIN agent a ON a.id = r.agent_id WHERE r.id = :id', ['id' => $registration]) : 0;
-
-        return $owner && $owner === $app->user->id ? $app->createUrl('mdc', 'editFestivity', [$registration]) : null;
     }
 }

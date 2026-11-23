@@ -16,7 +16,6 @@ $this->import('
         <li v-if="profile.size" class="mdc-festivity-profile__chip">{{ format('porte', profile.size) }}</li>
         <li v-if="history" class="mdc-festivity-profile__chip">{{ history }}</li>
     </ul>
-    <a v-if="profile.editUrl" class="button button--md button--primary mdc-festivity-profile__edit" :href="profile.editUrl">{{ text('editar festejo') }}</a>
 </div>
 
 <div v-else-if="part === 'main'" class="mdc-festivity-profile mdc-festivity-profile--main col-12">
