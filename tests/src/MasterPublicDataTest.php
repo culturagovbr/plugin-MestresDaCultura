@@ -120,6 +120,7 @@ class MasterPublicDataTest extends TestCase
 
         $this->assertSame('Mestra Maria', $agent->{MasterPublicData::KNOWN_AS});
         $this->assertSame('PE', $agent->{MasterPublicData::UF});
+        $this->assertSame('Nordeste', $agent->{MasterPublicData::REGION});
         $this->assertSame('Olinda, PE', $agent->{MasterPublicData::CITY});
         $this->assertSame('Carnaval, Folia de Reis', $agent->{MasterPublicData::ACTIVITIES});
         $carnaval = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Carnaval' AND tree = 'atuacao' ORDER BY level LIMIT 1");
@@ -196,9 +197,25 @@ class MasterPublicDataTest extends TestCase
         $this->setStatus($registration, 'setStatusToNotApproved');
         $agent = $this->agent($agentId);
 
-        foreach ([MasterPublicData::KNOWN_AS, MasterPublicData::UF, MasterPublicData::CITY, MasterPublicData::ACTIVITIES, MasterPublicData::ACTING] as $key) {
+        foreach ([MasterPublicData::KNOWN_AS, MasterPublicData::UF, MasterPublicData::REGION, MasterPublicData::CITY, MasterPublicData::ACTIVITIES, MasterPublicData::ACTING] as $key) {
             $this->assertEmpty($agent->$key, "{$key} sai com a aprovação");
         }
+    }
+
+    function testTheApprovedWithAStateGetTheRegion()
+    {
+        $registration = $this->registration();
+        $agentId = $registration->owner->id;
+        $this->setStatus($registration, 'setStatusToApproved');
+        $this->app->conn->executeStatement('DELETE FROM agent_meta WHERE object_id = :id AND key = :key', ['id' => $agentId, 'key' => MasterPublicData::REGION]);
+        $other = $this->registration();
+        $this->setStatus($other, 'setStatusToApproved');
+        $this->app->conn->executeStatement('UPDATE agent_meta SET value = :value WHERE object_id = :id AND key = :key', ['id' => $other->owner->id, 'key' => MasterPublicData::REGION, 'value' => 'Sul']);
+
+        $this->assertSame(1, MasterPublicData::fillRegions(), 'Só quem tem UF e não tem região');
+        $region = fn (int $id) => $this->app->conn->fetchOne('SELECT value FROM agent_meta WHERE object_id = ? AND key = ?', [$id, MasterPublicData::REGION]);
+        $this->assertSame(['Nordeste', 'Sul'], [$region($agentId), $region($other->owner->id)]);
+        $this->assertSame(0, MasterPublicData::fillRegions(), 'Rodar de novo não grava nada');
     }
 
     // A mestra não reescreve os dados públicos pelo PATCH, PUT ou POST do próprio agente; o resto da edição segue.
