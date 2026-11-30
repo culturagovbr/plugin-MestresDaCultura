@@ -16,6 +16,15 @@ Adicione `MDC` à lista `plugins` da configuração e defina no ambiente `MDC_OP
 
 Na configuração do subsite dos Mestres, ligue "Filtrar oportunidades do subsite", "Filtrar projetos do subsite" e "Filtrar eventos do subsite" (`filter_subsite_opportunity`, `filter_subsite_project` e `filter_subsite_event`): sem isso, o saasSuperAdmin vê no subsite as oportunidades, os projetos e os eventos dos outros subsites. Agentes ficam sem filtro: mestres e moderadores podem ter se cadastrado por outro subsite.
 
+## Oportunidade das mestras
+
+Criada do zero em cada ambiente, pela importação do arquivo `data/mestres-oportunidade.json`, que traz o formulário e a marca do programa (a fase de moderação com autoaplicação, os campos que a comissão vê, o fluxo contínuo e o resultado publicado vêm dela):
+
+1. Entrar como saasSuperAdmin no subsite dos Mestres e importar o arquivo em "Importar oportunidade", como "Rascunho", com "Limites de vagas" marcado (traz o limite de uma inscrição por pessoa) e vinculada ao projeto do programa.
+2. Pôr o id criado em `MDC_OPPORTUNITY_ID` e reiniciar a aplicação.
+3. Montar a comissão de moderação na fase "Moderação do cadastro", à mão: as pessoas mudam por ambiente.
+4. Publicar a oportunidade.
+
 ## Oportunidade dos festejos
 
 Criada do zero em cada ambiente, pela importação do arquivo `data/festejos-oportunidade.json`, que traz a marca do programa (a fase de moderação com autoaplicação, os campos que a comissão vê, o fluxo contínuo e o resultado publicado vêm dela):
