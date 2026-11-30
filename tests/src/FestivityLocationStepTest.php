@@ -275,6 +275,30 @@ class FestivityLocationStepTest extends TestCase
         $this->assertSame([$territory, ...$new('Informe o Território')], $this->editableFields($corrected), 'Rodar de novo não repete');
     }
 
+    function testThePeriodAndTheAgendaGetTheNewNotes()
+    {
+        $describe = fn (string $name, string $text) => $this->app->conn->executeStatement('UPDATE registration_field_configuration SET description = :text WHERE id = :id', ['text' => $text, 'id' => $this->id($name)]);
+        $description = fn (string $name) => $this->app->conn->fetchOne('SELECT description FROM registration_field_configuration WHERE id = :id', ['id' => $this->id($name)]);
+        $describe('periodo', 'A periodicidade e o mês, ou os meses, de sempre.');
+        $describe('agenda', 'Os períodos em que o festejo acontece, cada um com a data, o horário e o local.');
+
+        $this->assertSame([], $this->runUpdate('mdc: explica o período e a agenda do festejo', $this->opportunity, FestivityOpportunity::CONFIG_KEY));
+
+        $this->assertSame('Indique a periodicidade de realização do festejo.', $description('periodo'));
+        $this->assertSame(
+            "Apresente na Agenda de Festejo a programação composta por data, horário e local de realização do seu Festejo. Se o seu festejo acontece mensalmente, indique a programação de cada mês*.\n\n"
+            . "Mantenha a sua agenda sempre atualizada, isso conta para o engajamento do seu festejo no nosso calendário.\n\n"
+            . '*Você poderá reprogramar ou ajustar a agenda sempre que necessário.',
+            $description('agenda')
+        );
+
+        $describe('periodo', 'Nota escrita pela gestão.');
+        $describe('agenda', '');
+        $this->runUpdate('mdc: explica o período e a agenda do festejo', $this->opportunity, FestivityOpportunity::CONFIG_KEY);
+        $this->assertSame('Nota escrita pela gestão.', $description('periodo'), 'Nota escrita de outro jeito fica');
+        $this->assertStringStartsWith('Apresente na Agenda de Festejo', $description('agenda'), 'Nota vazia ganha o texto');
+    }
+
     function testTheSendRefusesACityOutsideTheRegion()
     {
         $this->split();
