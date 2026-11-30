@@ -289,21 +289,7 @@ class FestivityFields
     // A região sai da UF.
     static function region(string $uf): string
     {
-        $regions = [
-            'Norte' => ['AC', 'AM', 'AP', 'PA', 'RO', 'RR', 'TO'],
-            'Nordeste' => ['AL', 'BA', 'CE', 'MA', 'PB', 'PE', 'PI', 'RN', 'SE'],
-            'Centro-Oeste' => ['DF', 'GO', 'MS', 'MT'],
-            'Sudeste' => ['ES', 'MG', 'RJ', 'SP'],
-            'Sul' => ['PR', 'RS', 'SC'],
-        ];
-
-        foreach ($regions as $region => $ufs) {
-            if (in_array(strtoupper($uf), $ufs, true)) {
-                return $region;
-            }
-        }
-
-        return '';
+        return AddressRegion::of($uf);
     }
 
     /** @return array<string, string> a chave de cada fonte de recursos públicos e o nome dela */
