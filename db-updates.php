@@ -406,6 +406,42 @@ return [
         }
     },
 
+    // Mini-biografia, vídeo e links do portfólio opcionais; o termo da LGPD segue obrigatório. Sem a oportunidade do
+    // programa, fica pendente.
+    'mdc: deixa opcionais a mini-biografia, o vídeo e os links do portfólio' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        // Cada pergunta achada pelo campo do agente que grava.
+        $optional = ['longDescription', '@videos', '@links'];
+        $conn = App::i()->conn;
+        $found = [];
+
+        foreach ($conn->fetchAllAssociative(
+            "SELECT id, config FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = 'agent-owner-field'",
+            ['id' => $opportunity->id]
+        ) as $row) {
+            $entityField = json_decode((string) $row['config'], true)['entityField'] ?? null;
+
+            if (in_array($entityField, $optional, true)) {
+                $found[$entityField][] = (int) $row['id'];
+            }
+        }
+
+        if ($found) {
+            $conn->executeStatement(
+                'UPDATE registration_field_configuration SET required = FALSE WHERE id IN (:ids)',
+                ['ids' => array_merge(...array_values($found))],
+                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+            );
+        }
+
+        foreach (array_diff($optional, array_keys($found)) as $missing) {
+            App::i()->log->warning("mdc: pergunta do portfólio não achada: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
