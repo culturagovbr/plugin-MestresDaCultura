@@ -319,7 +319,7 @@ class RegistrationsSpreadsheet
 
         // O festejo do Calendário pelo nome, e não pelo id.
         if ($field->fieldType === FestivityField::SLUG) {
-            return [FestivityField::class, 'toText'];
+            return FestivityField::toText(...);
         }
 
         if (!$this->program->matches($phase)) {
