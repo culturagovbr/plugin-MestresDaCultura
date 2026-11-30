@@ -37,6 +37,8 @@ app.component('mdc-tree-others', {
             // as duas listas, paginadas no servidor; os tratados só são buscados com a lista aberta
             lists: { pending: list(), decided: list() },
             decidedOpen: false,
+            // textos aninhados da Atuação, só para leitura, da primeira página dos pendentes
+            waiting: [],
         };
     },
 
@@ -111,6 +113,11 @@ app.component('mdc-tree-others', {
                 const { items, metadata } = await this.curation.readPage('curationOthers', query, abort.signal);
 
                 list.items = page === 1 ? items : [...list.items, ...items];
+
+                if (name === 'pending' && page === 1) {
+                    this.waiting = metadata.waiting || [];
+                }
+
                 list.metadata = metadata;
                 list.page = page;
                 list.loading = false;

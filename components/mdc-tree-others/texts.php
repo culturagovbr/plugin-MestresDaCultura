@@ -15,6 +15,8 @@ return [
     'criar botao' => i::__('Criar item…'),
     'associar botao' => i::__('É o mesmo que…'),
     'arquivar botao' => i::__('Arquivar…'),
+    'aguardando' => i::__('Textos abaixo de outro texto ou de "Não identificado" (%s)'),
+    'aguardando dica' => i::__('Só leitura, sem ações aqui: cada um com o caminho onde foi escrito.'),
     'tratados' => i::__('Já tratados (%s)'),
     'tratados busca' => i::__('Já tratados (%s de %s)'),
     'buscar' => i::__('Buscar na fila'),

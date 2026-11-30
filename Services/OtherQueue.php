@@ -245,6 +245,60 @@ class OtherQueue
         return ($parent ?? 0) . '|' . $key;
     }
 
+    /**
+     * Textos da Atuação escritos abaixo de outro texto ou de "Não identificado", só para leitura, agrupados pelo item de
+     * onde a lista parte, pelo caminho e pelo texto comparável; mais citados antes.
+     *
+     * @return array{node: int, path: string, text: string, sent: int, drafts: int}[]
+     */
+    function waiting(): array
+    {
+        if ($this->tree !== Node::TREE_ACTING) {
+            return [];
+        }
+
+        $rows = App::i()->em->getConnection()->fetchAllAssociative(
+            "SELECT r.id AS registration, r.status, m.value
+               FROM registration_meta m
+               JOIN registration r ON r.id = m.object_id
+               JOIN registration_field_configuration f ON m.key = 'field_' || f.id AND f.field_type = :type
+              WHERE m.value LIKE '{%' AND m.value LIKE '%\"more\"%' AND r.status >= :draft",
+            ['type' => ActingField::SLUG, 'draft' => Registration::STATUS_DRAFT]
+        );
+
+        $groups = [];
+
+        foreach ($rows as $row) {
+            $value = ActingField::unserialize($row['value']);
+
+            if (!$value || !ActingField::isValid($value)) {
+                continue;
+            }
+
+            foreach (ActingField::nestedTexts($value) as $nested) {
+                $path = implode(' › ', $nested['path']);
+                $group = &$groups[$nested['node'] . '|' . $path . '|' . TreeText::comparable($nested['text'])];
+                $group['node'] = $nested['node'];
+                $group['path'] = $path;
+                $group['text'] ??= $nested['text'];
+                $group[(int) $row['status'] > Registration::STATUS_DRAFT ? 'sent' : 'drafts'][(int) $row['registration']] = true;
+                unset($group);
+            }
+        }
+
+        $waiting = array_values(array_map(fn (array $group) => [
+            'node' => $group['node'],
+            'path' => $group['path'],
+            'text' => $group['text'],
+            'sent' => count($group['sent'] ?? []),
+            'drafts' => count($group['drafts'] ?? []),
+        ], $groups));
+
+        usort($waiting, fn ($a, $b) => [-($a['sent'] + $a['drafts']), $a['text']] <=> [-($b['sent'] + $b['drafts']), $b['text']]);
+
+        return $waiting;
+    }
+
     /** @return array<array{registration: int, status: int, parent: ?int, text: string}> */
     private function answeredOthers(): array
     {

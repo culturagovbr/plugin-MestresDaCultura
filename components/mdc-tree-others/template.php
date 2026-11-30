@@ -48,6 +48,17 @@ $this->import('
             <button v-if="!lists.pending.loading" type="button" class="button button--large button--primary-outline" @click="loadMore('pending')">{{format('carregar mais', lists.pending.metadata.count - lists.pending.items.length)}}</button>
         </div>
 
+        <details v-if="waiting.length" class="mdc-tree-others__decided">
+            <summary>{{format('aguardando', waiting.length)}}</summary>
+            <p class="mdc-tree-others__hint">{{text('aguardando dica')}}</p>
+            <div class="mdc-tree-others__done-list">
+                <article v-for="entry in waiting" :key="entry.node + '|' + entry.path + '|' + entry.text" class="mdc-tree-others__done">
+                    <p class="mdc-tree-others__text">“{{entry.text}}”</p>
+                    <p class="mdc-tree-others__meta">{{format('escrito em', pathOf(entry.node) + ' › ' + entry.path)}} · {{format('contagem', entry.sent, entry.drafts)}}</p>
+                </article>
+            </div>
+        </details>
+
         <details v-if="totals.decided" class="mdc-tree-others__decided" @toggle="toggleDecided($event.target.open)">
             <summary>{{search && lists.decided.metadata ? format('tratados busca', decisionCounts[''], totals.decided) : format('tratados', totals.decided)}}</summary>
             <template v-if="decidedOpen">

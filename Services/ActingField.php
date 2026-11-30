@@ -198,6 +198,42 @@ class ActingField
         return $snapshot ? self::toText($snapshot) : null;
     }
 
+    /**
+     * Os textos do `more`, com o item de onde a lista parte e os rótulos entre ele e o texto.
+     * @return array{node: int, path: string[], text: string}[]
+     */
+    static function nestedTexts(array $value): array
+    {
+        $more = self::moreOf($value);
+        $others = [];
+
+        foreach ($value['others'] ?? [] as $other) {
+            $others[$other['parent'] ?? 0] ??= $other['text'];
+        }
+
+        $texts = [];
+
+        foreach ($more as $at => $entry) {
+            if (!isset($entry['text']) || !preg_match(self::AT_PATTERN, $at, $match)) {
+                continue;
+            }
+
+            $path = [];
+            $list = 'n' . $match[1];
+
+            foreach (str_split(substr($match[2], 1), 2) as $mark) {
+                $mark = $mark[0];
+                $above = $list === 'n' . $match[1] && $mark === 't' ? ['text' => $others[(int) $match[1]] ?? ''] : ($more[$list] ?? []);
+                $path[] = $mark === 'u' ? i::__('Não identificado') : sprintf(i::__('Outro: %s'), $above['text'] ?? '');
+                $list .= '.' . $mark;
+            }
+
+            $texts[] = ['node' => (int) $match[1], 'path' => $path, 'text' => $entry['text']];
+        }
+
+        return $texts;
+    }
+
     // Confere a estrutura do espelho e do `more`.
     static function isValid(mixed $value): bool
     {
