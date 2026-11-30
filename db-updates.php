@@ -438,8 +438,94 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\RecognitionStep::apply($opportunity) as $missing) {
-            App::i()->log->warning("mdc: etapa de reconhecimento não ajustada: {$missing}");
+        $conn = App::i()->conn;
+        $mark = \MDC\Services\MasterPortfolio::MARK;
+        $rows = $conn->fetchAllAssociativeIndexed(
+            'SELECT id, field_type, title, config, conditional_field, display_order, step_id FROM registration_field_configuration WHERE opportunity_id = :id',
+            ['id' => $opportunity->id]
+        );
+        $marked = [];
+
+        foreach ($rows as $id => $row) {
+            $config = json_decode((string) $row['config'], true);
+
+            if (is_array($config) && is_string($config[$mark] ?? null)) {
+                $marked[$config[$mark]] ??= $id;
+            }
+        }
+
+        // A instituição no lugar da descrição do notório saber, achada pela marca ou pela pergunta de que depende.
+        $missing = [];
+        $knowledge = $marked['knowledge'] ?? null;
+        $dependents = fn (?int $parent) => $parent ? array_keys(array_filter($rows, fn ($row) => $row['conditional_field'] === "field_{$parent}")) : [];
+        $institution = $marked['knowledgeText'] ?? (array_values(array_filter($dependents($knowledge), fn ($id) => in_array($rows[$id]['field_type'], ['text', 'textarea'], true)))[0] ?? null);
+        $institutionTitle = \MapasCulturais\i::__(\MDC\Services\RecognitionStep::INSTITUTION);
+
+        if (!$knowledge || !$institution) {
+            $missing[] = 'knowledgeInstitution';
+        } elseif (trim((string) $rows[$institution]['title']) === 'Descrição curta do reconhecimento') {
+            $config = json_decode((string) $rows[$institution]['config'], true);
+            $conn->executeStatement(
+                "UPDATE registration_field_configuration SET field_type = 'text', title = :title, description = :description, config = :config WHERE id = :id",
+                [
+                    'id' => $institution,
+                    'title' => $institutionTitle,
+                    'description' => \MapasCulturais\i::__('Exemplo: Universidade Federal do Oeste – UFOE ou Instituto Federal do Oeste – IFOE'),
+                    'config' => json_encode([...(is_array($config) ? $config : []), $mark => 'knowledgeText']),
+                ]
+            );
+        } elseif (trim((string) $rows[$institution]['title']) !== $institutionTitle) {
+            $missing[] = 'knowledgeInstitution';
+        }
+
+        // A data logo depois da instituição, com a mesma condição; o que vem depois na etapa desce uma posição.
+        if (!$missing && !isset($marked['knowledgeDate'])) {
+            $order = (int) $rows[$institution]['display_order'] + 1;
+            $where = 'opportunity_id = :opportunity AND step_id = :step AND display_order >= :order';
+            $params = ['opportunity' => $opportunity->id, 'step' => $rows[$institution]['step_id'], 'order' => $order];
+            $conn->executeStatement("UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+            $conn->executeStatement("UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+
+            $conn->executeStatement(
+                "INSERT INTO registration_field_configuration
+                    (id, opportunity_id, title, description, categories, required, field_type, field_options, max_size, display_order,
+                     config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types, step_id)
+                 SELECT nextval('registration_field_configuration_id_seq'), opportunity_id, :title, :description, categories, TRUE, 'date', '[]', NULL, :order,
+                     :config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types, step_id
+                 FROM registration_field_configuration WHERE id = :institution",
+                [
+                    'institution' => $institution,
+                    'title' => \MapasCulturais\i::__(\MDC\Services\RecognitionStep::DATE),
+                    'description' => \MapasCulturais\i::__('Verifique a data no seu comprovante do Notório Saber.'),
+                    'order' => $order,
+                    'config' => json_encode([$mark => 'knowledgeDate']),
+                ]
+            );
+        }
+
+        // Os comprovantes com títulos próprios, achados pela pergunta de que dependem.
+        foreach (['recognized' => 'Comprovação reconhecimento', 'knowledge' => 'Comprovação notório saber'] as $key => $title) {
+            $files = isset($marked[$key]) ? $conn->fetchAllKeyValue(
+                'SELECT id, title FROM registration_file_configuration WHERE opportunity_id = :opportunity AND conditional_field = :parent',
+                ['opportunity' => $opportunity->id, 'parent' => "field_{$marked[$key]}"]
+            ) : [];
+
+            if (count($files) !== 1) {
+                $missing[] = "{$key}File";
+                continue;
+            }
+
+            $id = array_key_first($files);
+
+            if (trim((string) $files[$id]) === 'Anexar documento comprobatório') {
+                $conn->executeStatement('UPDATE registration_file_configuration SET title = :title WHERE id = :id', ['id' => $id, 'title' => \MapasCulturais\i::__($title)]);
+            } elseif (trim((string) $files[$id]) !== \MapasCulturais\i::__($title)) {
+                $missing[] = "{$key}File";
+            }
+        }
+
+        foreach ($missing as $key) {
+            App::i()->log->warning("mdc: etapa de reconhecimento não ajustada: {$key}");
         }
     },
 
@@ -499,7 +585,127 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\MasterFestivityPlace::apply($opportunity) as $missing) {
+        $mark = \MDC\Services\MasterPortfolio::MARK;
+        $place = \MDC\Services\MasterFestivityPlace::class;
+        $brazil = 'Brasil';
+        $other = 'Outro país';
+        $conn = App::i()->conn;
+
+        // No Brasil, "Cidade, UF" na pergunta de município; fora, "País, cidade" no texto.
+        $convertAnswers = function (int $country, int $state, int $city) use ($opportunity, $conn, $brazil, $other) {
+            $ufs = [
+                'Acre' => 'AC', 'Alagoas' => 'AL', 'Amapá' => 'AP', 'Amazonas' => 'AM', 'Bahia' => 'BA', 'Ceará' => 'CE',
+                'Distrito Federal' => 'DF', 'Espírito Santo' => 'ES', 'Goiás' => 'GO', 'Maranhão' => 'MA', 'Mato Grosso' => 'MT',
+                'Mato Grosso do Sul' => 'MS', 'Minas Gerais' => 'MG', 'Pará' => 'PA', 'Paraíba' => 'PB', 'Paraná' => 'PR',
+                'Pernambuco' => 'PE', 'Piauí' => 'PI', 'Rio de Janeiro' => 'RJ', 'Rio Grande do Norte' => 'RN',
+                'Rio Grande do Sul' => 'RS', 'Rondônia' => 'RO', 'Roraima' => 'RR', 'Santa Catarina' => 'SC', 'São Paulo' => 'SP',
+                'Sergipe' => 'SE', 'Tocantins' => 'TO',
+            ];
+            $rows = $conn->fetchAllAssociative(
+                'SELECT m.object_id, m.key, m.value FROM registration_meta m JOIN registration r ON r.id = m.object_id
+                    WHERE r.opportunity_id = :opportunity AND m.key IN (:keys)',
+                ['opportunity' => $opportunity->id, 'keys' => ["field_{$country}", "field_{$state}", "field_{$city}"]],
+                ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
+            );
+            $answers = [];
+
+            foreach ($rows as $row) {
+                $answers[$row['object_id']][$row['key']] = trim((string) $row['value']);
+            }
+
+            $write = function (int $registration, int $field, ?string $value) use ($conn) {
+                $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration, 'key' => "field_{$field}"]);
+
+                if ($value !== null && $value !== '') {
+                    $conn->insert('registration_meta', [
+                        'id' => $conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
+                        'object_id' => $registration, 'key' => "field_{$field}", 'value' => $value,
+                    ]);
+                }
+            };
+
+            foreach ($answers as $registration => $answer) {
+                $countryName = $answer["field_{$country}"] ?? '';
+                $cityName = $answer["field_{$city}"] ?? '';
+
+                if ($countryName === '') {
+                    continue;
+                }
+
+                if (mb_strtolower($countryName) === mb_strtolower($brazil)) {
+                    $uf = $ufs[$answer["field_{$state}"] ?? ''] ?? null;
+                    $write($registration, $country, $brazil);
+                    $write($registration, $state, $uf && $cityName !== '' ? json_encode("{$cityName}, {$uf}") : null);
+                    $write($registration, $city, null);
+                } else {
+                    $write($registration, $country, $other);
+                    $write($registration, $state, null);
+                    $write($registration, $city, implode(', ', array_filter([$countryName, $cityName])));
+                }
+            }
+        };
+
+        // As três perguntas antigas viram país, estado e cidade, e cidade fora do Brasil; devolve o que não achou.
+        $apply = function () use ($opportunity, $conn, $mark, $place, $brazil, $other, $convertAnswers): array {
+            if (!\MDC\Services\MasterAddress::markCity($opportunity)) {
+                return ['city'];
+            }
+
+            $rows = $conn->fetchAllAssociativeIndexed(
+                'SELECT id, field_type, title, config, conditional_field FROM registration_field_configuration WHERE opportunity_id = :id',
+                ['id' => $opportunity->id]
+            );
+            $marked = [];
+
+            foreach ($rows as $id => $row) {
+                $key = json_decode((string) $row['config'], true)[$mark] ?? null;
+
+                if (is_string($key)) {
+                    $marked[$key] ??= $id;
+                }
+            }
+
+            if (isset($marked['festivityCountry'], $marked['festivityPlace'], $marked['festivityAbroad'])) {
+                return [];
+            }
+
+            $festivity = $marked['festivity'] ?? null;
+            $country = $festivity ? (array_keys(array_filter($rows, fn ($row) => $row['field_type'] === 'text'
+                && $row['conditional_field'] === "field_{$festivity}" && trim((string) $row['title']) === 'Onde acontece? País'))[0] ?? null) : null;
+            $state = $marked['festivityState'] ?? null;
+            $city = $marked['festivityCity'] ?? null;
+
+            if (!$country || !$state || !$city) {
+                return array_keys(array_filter(['festivityCountry' => $country, 'festivityPlace' => $state, 'festivityAbroad' => $city], fn ($id) => !$id));
+            }
+
+            $convertAnswers($country, $state, $city);
+
+            $update = fn (int $id, array $values) => $conn->executeStatement(
+                'UPDATE registration_field_configuration SET ' . implode(', ', array_map(fn ($column) => "{$column} = :{$column}", array_keys($values))) . ' WHERE id = :id',
+                ['id' => $id, ...$values],
+                ['required' => \Doctrine\DBAL\ParameterType::BOOLEAN, 'conditional' => \Doctrine\DBAL\ParameterType::BOOLEAN]
+            );
+            $update($country, [
+                'field_type' => 'select', 'title' => \MapasCulturais\i::__($place::COUNTRY), 'description' => '', 'required' => true,
+                'field_options' => json_encode([$brazil, $other]),
+                'config' => json_encode(['viewMode' => 'radio', $mark => 'festivityCountry']),
+            ]);
+            $update($state, [
+                'field_type' => \MDC\Services\MasterAddress::TYPE, 'title' => \MapasCulturais\i::__($place::PLACE), 'description' => '', 'required' => true,
+                'field_options' => '[]', 'conditional' => true, 'conditional_field' => "field_{$country}", 'conditional_value' => $brazil,
+                'config' => json_encode([$mark => 'festivityPlace']),
+            ]);
+            $update($city, [
+                'field_type' => 'text', 'title' => \MapasCulturais\i::__($place::ABROAD), 'description' => '', 'required' => true,
+                'conditional' => true, 'conditional_field' => "field_{$country}", 'conditional_value' => $other,
+                'config' => json_encode([$mark => 'festivityAbroad']),
+            ]);
+
+            return [];
+        };
+
+        foreach ($apply() as $missing) {
             App::i()->log->warning("mdc: lugar do festejo da mestra não ajustado: {$missing}");
         }
     },

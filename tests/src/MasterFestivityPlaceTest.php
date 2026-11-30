@@ -6,7 +6,6 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MDC\Services\AddressRegion;
 use MDC\Services\MasterAddress;
-use MDC\Services\MasterFestivityPlace;
 use MDC\Services\MasterPortfolio;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -20,9 +19,13 @@ use Tests\Traits\UserDirector;
  */
 class MasterFestivityPlaceTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
     use RegistrationDirector;
+    use RunsDbUpdate;
     use UserDirector;
+
+    private const UPDATE = 'mdc: pergunta uma vez onde acontece o festejo da mestra, com a lista de cidades';
 
     private Opportunity $opportunity;
 
@@ -94,7 +97,7 @@ class MasterFestivityPlaceTest extends TestCase
         $brasil = $this->registration(['cidade' => json_encode('Olinda, PE'), 'festejo' => 'Sim', 'pais' => 'brasil', 'estado' => 'Bahia', 'cidadeFestejo' => 'Cachoeira']);
         $fora = $this->registration(['festejo' => 'Sim', 'pais' => 'Portugal', 'cidadeFestejo' => 'Lisboa']);
 
-        $this->assertSame([], MasterFestivityPlace::apply($this->opportunity));
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
 
         $country = $this->field('pais');
         $this->assertSame(['select', 'Onde acontece?', ['Brasil', 'Outro país'], 'festivityCountry'], [$country['field_type'], $country['title'], json_decode($country['field_options'], true), json_decode($country['config'], true)[MasterPortfolio::MARK]]);
@@ -112,7 +115,7 @@ class MasterFestivityPlaceTest extends TestCase
         $this->assertSame(['cidade' => null, 'pais' => 'Outro país', 'estado' => null, 'cidadeFestejo' => 'Portugal, Lisboa'], $this->answers($fora));
 
         $this->app->em->refresh($this->opportunity);
-        $this->assertSame([], MasterFestivityPlace::apply($this->opportunity), 'Rodar de novo não reclama');
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity), 'Rodar de novo não reclama');
         $this->assertSame('Portugal, Lisboa', $this->answers($fora)['cidadeFestejo'], 'Nem converte de novo');
     }
 
@@ -121,7 +124,7 @@ class MasterFestivityPlaceTest extends TestCase
         $this->app->conn->executeStatement("UPDATE registration_field_configuration SET title = 'Em que país?' WHERE id = :id", ['id' => $this->id('pais')]);
         $this->app->em->refresh($this->opportunity);
 
-        $this->assertSame(['festivityCountry'], MasterFestivityPlace::apply($this->opportunity));
+        $this->assertSame(['mdc: lugar do festejo da mestra não ajustado: festivityCountry'], $this->runUpdate(self::UPDATE, $this->opportunity));
         $this->assertSame(['text', 'select'], [$this->field('pais')['field_type'], $this->field('estado')['field_type']]);
     }
 }

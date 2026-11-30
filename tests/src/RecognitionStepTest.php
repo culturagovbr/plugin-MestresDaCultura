@@ -16,7 +16,11 @@ use Tests\Traits\UserDirector;
  */
 class RecognitionStepTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
+    use RunsDbUpdate;
+
+    private const UPDATE = 'mdc: pede instituição e data do notório saber e dá título aos comprovantes';
     use UserDirector;
 
     private Opportunity $opportunity;
@@ -84,23 +88,23 @@ class RecognitionStepTest extends TestCase
 
     function testTheKnowledgeAsksForTheInstitutionAndTheDate()
     {
-        $this->assertSame([], RecognitionStep::apply($this->opportunity));
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
 
         $institution = $this->field($this->id('descricao'));
-        $this->assertSame(['text', RecognitionStep::INSTITUTION, RecognitionStep::INSTITUTION_NOTE, 'knowledgeText'], [$institution['field_type'], $institution['title'], $institution['description'], json_decode($institution['config'], true)[MasterPortfolio::MARK]]);
+        $this->assertSame(['text', RecognitionStep::INSTITUTION, 'Exemplo: Universidade Federal do Oeste – UFOE ou Instituto Federal do Oeste – IFOE', 'knowledgeText'], [$institution['field_type'], $institution['title'], $institution['description'], json_decode($institution['config'], true)[MasterPortfolio::MARK]]);
 
         $date = $this->app->conn->fetchAssociative("SELECT * FROM registration_field_configuration WHERE opportunity_id = :id AND config LIKE '%knowledgeDate%'", ['id' => $this->opportunity->id]);
-        $this->assertSame(['date', RecognitionStep::DATE, RecognitionStep::DATE_NOTE, true, 7], [$date['field_type'], $date['title'], $date['description'], $date['required'], $date['display_order']]);
+        $this->assertSame(['date', RecognitionStep::DATE, 'Verifique a data no seu comprovante do Notório Saber.', true, 7], [$date['field_type'], $date['title'], $date['description'], $date['required'], $date['display_order']]);
         $this->assertSame(["field_{$this->id('notorio')}", 'Sim'], [$date['conditional_field'], $date['conditional_value']]);
         $this->assertSame(8, (int) $this->app->conn->fetchOne('SELECT display_order FROM registration_file_configuration WHERE id = :id', ['id' => $this->files['anexoNotorio']]), 'O comprovante desce para depois da data');
         $this->assertSame(9, (int) $this->field($this->id('depois'))['display_order']);
 
         $titles = $this->app->conn->fetchAllKeyValue('SELECT id, title FROM registration_file_configuration WHERE id IN (:ids)', ['ids' => array_values($this->files)], ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]);
-        $this->assertSame([RecognitionStep::RECOGNITION_FILE, RecognitionStep::KNOWLEDGE_FILE, 'Anexar documento comprobatório'], [$titles[$this->files['anexoReconhecimento']], $titles[$this->files['anexoNotorio']], $titles[$this->files['outroAnexo']]]);
+        $this->assertSame(['Comprovação reconhecimento', 'Comprovação notório saber', 'Anexar documento comprobatório'], [$titles[$this->files['anexoReconhecimento']], $titles[$this->files['anexoNotorio']], $titles[$this->files['outroAnexo']]]);
 
         $this->app->em->refresh($this->opportunity);
         $count = (int) $this->app->conn->fetchOne('SELECT count(*) FROM registration_field_configuration WHERE opportunity_id = :id', ['id' => $this->opportunity->id]);
-        $this->assertSame([], RecognitionStep::apply($this->opportunity), 'Rodar de novo não reclama');
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity), 'Rodar de novo não reclama');
         $this->assertSame($count, (int) $this->app->conn->fetchOne('SELECT count(*) FROM registration_field_configuration WHERE opportunity_id = :id', ['id' => $this->opportunity->id]), 'Nem cria outra data');
     }
 
@@ -109,7 +113,7 @@ class RecognitionStepTest extends TestCase
         $this->app->conn->executeStatement("UPDATE registration_field_configuration SET title = 'Conte como foi' WHERE id = :id", ['id' => $this->id('descricao')]);
         $this->app->em->refresh($this->opportunity);
 
-        $this->assertSame(['knowledgeInstitution'], RecognitionStep::apply($this->opportunity));
+        $this->assertSame(['mdc: etapa de reconhecimento não ajustada: knowledgeInstitution'], $this->runUpdate(self::UPDATE, $this->opportunity));
         $this->assertSame(['textarea', 'Conte como foi'], [$this->field($this->id('descricao'))['field_type'], $this->field($this->id('descricao'))['title']]);
     }
 }
