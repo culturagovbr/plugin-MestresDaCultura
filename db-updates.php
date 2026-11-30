@@ -358,4 +358,10 @@ return [
         $filled = \MDC\Services\AddressRegion::fill($opportunity);
         App::i()->log->info("mdc: região preenchida em {$filled} cadastros");
     },
+
+    // A região no perfil das mestras aprovadas, tirada da UF já publicada.
+    'mdc: publica a região das mestras aprovadas' => function () {
+        $filled = \MDC\Services\MasterPublicData::fillRegions();
+        App::i()->log->info("mdc: região publicada em {$filled} perfis");
+    },
 ];

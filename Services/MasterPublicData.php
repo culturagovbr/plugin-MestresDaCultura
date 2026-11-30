@@ -8,7 +8,7 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 
 /**
- * Dados públicos do programa no agente da mestra aprovada (nome artístico, UF, cidade e atuação), para o perfil e a
+ * Dados públicos do programa no agente da mestra aprovada (nome artístico, UF, região, cidade e atuação), para o perfil e a
  * busca. Vêm do cadastro: entram na aprovação e saem, com o selo, quando ele deixa de estar aprovado.
  */
 class MasterPublicData
@@ -16,6 +16,8 @@ class MasterPublicData
     const KNOWN_AS = 'mdcNomeArtistico';
 
     const UF = 'mdcUf';
+
+    const REGION = 'mdcRegiao';
 
     const CITY = 'mdcCidade';
 
@@ -31,6 +33,7 @@ class MasterPublicData
         return [
             self::KNOWN_AS => ['label' => i::__('Nome artístico na Rede'), 'type' => 'string'],
             self::UF => ['label' => i::__('UF na Rede'), 'type' => 'string'],
+            self::REGION => ['label' => i::__('Região na Rede'), 'type' => 'string'],
             self::CITY => ['label' => i::__('Cidade na Rede'), 'type' => 'string'],
             self::ACTIVITIES => ['label' => i::__('Atividades na Rede'), 'type' => 'string'],
             self::ACTING => ['label' => i::__('Itens da atuação na Rede'), 'type' => 'string'],
@@ -52,13 +55,49 @@ class MasterPublicData
 
             $agent->{self::KNOWN_AS} = MasterProfile::knownAsOf($registration);
             $agent->{self::CITY} = $city;
-            $agent->{self::UF} = preg_match('/,\s*([A-Z]{2})\s*$/', $city, $match) ? $match[1] : '';
+            $uf = preg_match('/,\s*([A-Z]{2})\s*$/', $city, $match) ? $match[1] : '';
+            $agent->{self::UF} = $uf;
+            $agent->{self::REGION} = AddressRegion::of($uf);
             $agent->{self::ACTIVITIES} = implode(', ', MasterProfile::activities($acting ?? []));
             $agent->{self::ACTING} = $ids ? '|' . implode('|', $ids) . '|' : '';
             $agent->save(true);
         } finally {
             $app->enableAccessControl();
         }
+    }
+
+    /**
+     * Grava a região dos agentes que têm a UF publicada e ainda não têm região.
+     *
+     * @return int quantos agentes ganharam a região
+     */
+    static function fillRegions(): int
+    {
+        $conn = App::i()->conn;
+        $rows = $conn->fetchAllKeyValue(
+            'SELECT m.object_id, m.value FROM agent_meta m
+                WHERE m.key = :uf AND m.value <> \'\'
+                AND NOT EXISTS (SELECT 1 FROM agent_meta x WHERE x.object_id = m.object_id AND x.key = :region AND x.value <> \'\')',
+            ['uf' => self::UF, 'region' => self::REGION]
+        );
+        $filled = 0;
+
+        foreach ($rows as $agent => $uf) {
+            if (($region = AddressRegion::of((string) $uf)) === '') {
+                continue;
+            }
+
+            $conn->executeStatement('DELETE FROM agent_meta WHERE object_id = :id AND key = :key', ['id' => $agent, 'key' => self::REGION]);
+            $conn->insert('agent_meta', [
+                'id' => $conn->fetchOne("SELECT nextval('agent_meta_id_seq')"),
+                'object_id' => $agent,
+                'key' => self::REGION,
+                'value' => $region,
+            ]);
+            $filled++;
+        }
+
+        return $filled;
     }
 
     // Apaga os dados públicos do agente; sem dado publicado, não grava.
