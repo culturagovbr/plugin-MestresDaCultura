@@ -234,17 +234,28 @@ final class RegistrationForm
         });
     }
 
-    // Regrava cada campo próprio no envio: o espelho das árvores fica com os nomes desse momento.
+    // Regrava cada campo próprio no envio: o espelho das árvores fica com os nomes desse momento. No programa, as fotos
+    // e os vídeos do perfil ficam também na resposta da inscrição.
     private static function freezeOwnFieldsOnSend(Plugin $plugin): void
     {
-        App::i()->hook('entity(Registration).send:before', function () {
+        $program = $plugin->programOpportunities();
+
+        App::i()->hook('entity(Registration).send:before', function () use ($program) {
             /** @var Registration $this */
             $this->registerFieldsMetadata();
 
+            $fields = [];
+
             foreach (Services\OwnFields::TYPES as $type) {
-                foreach ($type::fieldsOf($this) as $field) {
-                    $this->{$field->fieldName} = $this->{$field->fieldName};
-                }
+                array_push($fields, ...array_values($type::fieldsOf($this)));
+            }
+
+            if ($program->includes($this)) {
+                array_push($fields, ...array_values(Services\AgentMediaView::fieldsOf($this)));
+            }
+
+            foreach ($fields as $field) {
+                $this->{$field->fieldName} = $this->{$field->fieldName};
             }
         });
     }
