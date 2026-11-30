@@ -11,6 +11,7 @@ use Tests\Abstract\TestCase;
 use Tests\Traits\AgentDirector;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RegistrationDirector;
+use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 // A árvore usada aqui é a da carga, que já está no banco de testes.
@@ -18,6 +19,7 @@ class ActingFieldTest extends TestCase
 {
     use OpportunityBuilder,
         RegistrationDirector,
+        RequestFactory,
         OwnFieldRegistration,
         AgentDirector,
         UserDirector;
@@ -324,6 +326,26 @@ class ActingFieldTest extends TestCase
 
         $this->assertSame([['at' => "n{$couro}", 'unidentified' => true]], $registration->$field['more']);
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
+    }
+
+    function testTheDraftSavesAPathThatStillStopsBeforeTheActivity()
+    {
+        [$registration, $field] = $this->registrationWithField();
+        [$segmento, $artesanato] = $this->bruacas();
+
+        $this->app->reset();
+        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$registration->id], [$field => ['nodes' => [$segmento, $artesanato], 'others' => []]]), false);
+
+        $this->assertSame(200, $this->app->response->getStatusCode(), 'O rascunho grava no meio do caminho');
+        $this->assertSame([$segmento, $artesanato], array_column($this->reload($registration)->$field['nodes'], 'id'));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->POST('registration', 'validateEntity', [$registration->id]), false);
+
+        $this->assertStringContainsString(
+            json_encode(ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato'])),
+            (string) $this->app->response->getBody(),
+            'A conferência do envio segue cobrando'
+        );
     }
 
     function testDraftFollowsARenameInTheTree()

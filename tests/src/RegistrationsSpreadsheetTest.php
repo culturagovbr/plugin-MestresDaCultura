@@ -10,6 +10,7 @@ use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
+use MDC\Services\FestivityField;
 use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityShelterField;
@@ -55,6 +56,7 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('anos', FestivityYearsField::SLUG, title: 'Anos com recursos')
                 ->createField('periodo', FestivityPeriodField::SLUG, title: 'Quando costuma acontecer')
                 ->createField('mestres', FestivityMastersField::SLUG, title: 'Mestras e mestres da Rede')
+                ->createField('festejo', FestivityField::SLUG, title: 'Festejo do Calendário')
                 ->createField('galeria', 'agent-owner-field', title: 'Fotos', config: ['entityField' => AgentMediaView::GALLERY])
                 ->done()
             ->save()
@@ -233,6 +235,15 @@ class RegistrationsSpreadsheetTest extends TestCase
         $row = $this->exportedRow($registration, ['mestres' => [$master->id]], "number,{$field}");
 
         $this->assertSame('Celina Pereira (sem o selo)', $row[$field] ?? null, 'Sem o selo, a marca aparece');
+    }
+
+    function testWritesTheFestivityOfTheCalendarAsItCame()
+    {
+        $registration = $this->registration();
+        $field = $this->field('festejo');
+        $row = $this->exportedRow($registration, ['festejo' => 'Festa sem cadastro'], "number,{$field}");
+
+        $this->assertSame('Festa sem cadastro', $row[$field] ?? null, 'O que não é id de festejo sai como veio');
     }
 
     function testWritesTheCheckboxesAsYesOrNoAndTheOwnerAsSent()
