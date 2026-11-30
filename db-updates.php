@@ -746,6 +746,56 @@ return [
         }
     },
 
+    // Cada rede social do portfólio explica o que informar; a nota geral do Instagram ganha a dica dele e nota escrita
+    // de outro jeito fica como está. Sem a oportunidade do programa, fica pendente.
+    'mdc: explica o que informar em cada rede social do portfólio' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        $i = fn (string $text) => \MapasCulturais\i::__($text);
+        $hints = [
+            'instagram' => $i('No Instagram, informe só o nome do perfil, como @seuperfil.'),
+            'twitter' => $i('Informe só o nome do perfil, sem o @, como seuperfil.'),
+            'facebook' => $i('Informe o nome da página ou do perfil, como seuperfil, ou o link facebook.com/seuperfil.'),
+            'vimeo' => $i('Informe só o nome do canal, como seucanal.'),
+            'youtube' => $i('Informe só o nome do canal, como @seucanal.'),
+            'linkedin' => $i('Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.'),
+            'spotify' => $i('Cole o link do artista, do álbum ou da playlist no Spotify.'),
+            'pinterest' => $i('Informe só o nome do perfil, como seuperfil.'),
+            'tiktok' => $i('Informe só o nome do perfil, como @seuperfil.'),
+            'fediverso' => $i('Cole o link completo do perfil, como https://mastodon.social/@seuperfil.'),
+        ];
+        $generalNote = 'Redes sociais: preencha só as que você usa, com o endereço ou o nome de usuário.';
+        $conn = App::i()->conn;
+        $found = [];
+
+        foreach ($conn->fetchAllAssociative(
+            "SELECT id, config, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = 'agent-owner-field'",
+            ['id' => $opportunity->id]
+        ) as $row) {
+            $network = json_decode((string) $row['config'], true)['entityField'] ?? null;
+
+            if (!isset($hints[$network])) {
+                continue;
+            }
+
+            $found[] = $network;
+            $description = trim((string) $row['description']);
+
+            if ($description === '' || $description === $generalNote) {
+                $conn->executeStatement('UPDATE registration_field_configuration SET description = :description WHERE id = :id', [
+                    'id' => $row['id'],
+                    'description' => $description === '' ? $hints[$network] : "{$description} {$hints[$network]}",
+                ]);
+            }
+        }
+
+        foreach (array_diff(array_keys($hints), $found) as $missing) {
+            App::i()->log->warning("mdc: rede social do portfólio não achada: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
