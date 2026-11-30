@@ -64,6 +64,9 @@ class MasterPortfolio
         'telefonePublico' => 'Aceito que meu telefone fique disponível ao público',
     ];
 
+    // O contato privado de cada contato público do perfil.
+    private const PRIVATE_CONTACTS = ['emailPublico' => 'emailPrivado', 'telefonePublico' => 'telefone1'];
+
     function __construct(private FixedOpportunity $opportunity = new FixedOpportunity, private ProgramSeal $seal = new ProgramSeal)
     {
     }
@@ -341,6 +344,57 @@ class MasterPortfolio
         }
 
         return array_values(array_diff([...array_keys(self::QUESTIONS), ...array_keys(self::CONTACTS)], $written, $marked));
+    }
+
+    /**
+     * Põe o contato privado antes do aceite do público, trocando só a ordem entre eles.
+     *
+     * @return list<string> os contatos não reordenados: sem um dos campos, em etapas diferentes ou com outro item no meio
+     */
+    static function putThePrivateContactsFirst(Opportunity $opportunity): array
+    {
+        $missing = [];
+
+        foreach (self::PRIVATE_CONTACTS as $key => $privateKey) {
+            $fields = self::orderedFields($opportunity);
+            $find = fn (string $type, string $entry, string $value) => current(array_filter($fields, fn ($field) => $field->fieldType === $type && (((array) $field->config)[$entry] ?? null) === $value)) ?: null;
+            [$consent, $public, $private] = [$find('checkbox', self::MARK, $key), $find('agent-owner-field', 'entityField', $key), $find('agent-owner-field', 'entityField', $privateKey)];
+
+            if (!$consent || !$private || $consent->step?->id !== $private->step?->id) {
+                $missing[] = $key;
+                continue;
+            }
+
+            if ($private->displayOrder < $consent->displayOrder) {
+                continue;
+            }
+
+            $moved = array_filter([$private, $consent, $public]);
+            $orders = array_map(fn ($field) => $field->displayOrder, $moved);
+            sort($orders);
+
+            // Só move um bloco seguido, sem outro campo ou anexo da etapa no meio.
+            $between = array_filter(
+                [...$opportunity->registrationFieldConfigurations, ...$opportunity->registrationFileConfigurations],
+                fn ($item) => $item->step?->id === $consent->step?->id && !in_array($item, $moved, true)
+                    && $item->displayOrder >= $orders[0] && $item->displayOrder <= end($orders)
+            );
+
+            if ($between || $public?->step?->id !== $consent->step?->id || count(array_unique($orders)) !== count($orders)) {
+                $missing[] = $key;
+                continue;
+            }
+
+            foreach (array_values($moved) as $position => $field) {
+                $field->displayOrder = $orders[$position];
+                App::i()->conn->executeStatement(
+                    'UPDATE registration_field_configuration SET display_order = :order WHERE id = :id',
+                    ['id' => $field->id, 'order' => $orders[$position]]
+                );
+            }
+        }
+
+        return $missing;
     }
 
     /** @return array<string, RegistrationFieldConfiguration> nome do campo => campo, na ordem do formulário */

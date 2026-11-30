@@ -320,4 +320,15 @@ return [
             App::i()->log->warning("mdc: pergunta do portfólio não achada pelo título: {$missing}");
         }
     },
+
+    // O e-mail e o telefone privados antes do aceite do público; sem a oportunidade do programa, fica pendente.
+    'mdc: põe o contato privado antes do aceite do público' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\MasterPortfolio::putThePrivateContactsFirst($opportunity) as $missing) {
+            App::i()->log->warning("mdc: contato não reordenado: {$missing}");
+        }
+    },
 ];
