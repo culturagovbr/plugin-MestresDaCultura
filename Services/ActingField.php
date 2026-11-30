@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use MapasCulturais\App;
 use MapasCulturais\Definitions\Metadata as MetadataDefinition;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
@@ -67,7 +68,8 @@ class ActingField
         return sprintf(i::__('Complete até a Atividade: %s'), implode('; ', $paths));
     }
 
-    // O erro da Atuação no envio: estrutura, item que saiu da árvore (no rascunho) e caminho que não chega à Atividade.
+    // O erro da Atuação: estrutura, item que saiu da árvore (no rascunho) e, fora da gravação, caminho que não chega à
+    // Atividade.
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
         if (!self::isValid($value)) {
@@ -80,9 +82,17 @@ class ActingField
             return self::staleMessage($removed);
         }
 
-        $incomplete = self::incompletePaths($value);
+        $incomplete = self::isSaving() ? [] : self::incompletePaths($value);
 
         return $incomplete ? self::incompleteMessage($incomplete) : null;
+    }
+
+    // A requisição grava a inscrição (PATCH, PUT ou POST em `registration/single`).
+    private static function isSaving(): bool
+    {
+        $controller = App::i()->view->controller ?? null;
+
+        return $controller?->id === 'registration' && $controller->action === 'single';
     }
 
     /**
