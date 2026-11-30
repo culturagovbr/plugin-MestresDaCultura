@@ -39,6 +39,44 @@ final class RegistrationForm
         self::adjustTheProgramAttachments($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
         self::nameTheMasterDataInTheFicha($plugin);
+        self::refuseBrokenSocialLinks($plugin);
+    }
+
+    // No programa, cada rede do perfil recusa link de vídeo, publicação, empresa, pin ou link curto, com o aviso do que
+    // informar.
+    private static function refuseBrokenSocialLinks(Plugin $plugin): void
+    {
+        $program = $plugin->programOpportunities();
+        $rules = [
+            'youtube' => ['~(youtu\.be/|youtube\.com/(watch|shorts/|embed/|live/|playlist|v/))~i', i::__('Informe só o nome do canal, como @seucanal. Link de vídeo vai na pergunta “Coloque aqui um vídeo contando a sua história”.')],
+            'instagram' => ['~instagram\.com/(p|reel|reels|tv|stories)/~i', i::__('Informe só o nome do perfil, como @seuperfil, e não o link de uma publicação.')],
+            'linkedin' => ['~linkedin\.com/(company|school|showcase|posts|feed|pulse)/~i', i::__('Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.')],
+            'pinterest' => ['~pinterest\.[a-z.]+/pin/~i', i::__('Informe só o nome do perfil, como seuperfil, e não o link de um pin.')],
+            'tiktok' => ['~(vm|vt)\.tiktok\.com/~i', i::__('Informe só o nome do perfil, como @seuperfil, e não um link curto.')],
+        ];
+
+        App::i()->hook('<<PATCH|PUT|POST>>(registration.single):data', function (&$data) use ($program, $rules) {
+            $registration = $this->requestedEntity;
+
+            if (!$registration instanceof Registration || !$program->includes($registration)) {
+                return;
+            }
+
+            $errors = [];
+
+            foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
+                [$pattern, $message] = $rules[((array) $field->config)['entityField'] ?? ''] ?? [null, null];
+                $value = $data[$field->fieldName] ?? null;
+
+                if ($field->fieldType === 'agent-owner-field' && $pattern && is_string($value) && preg_match($pattern, $value)) {
+                    $errors[$field->fieldName] = [$message];
+                }
+            }
+
+            if ($errors) {
+                $this->errorJson($errors);
+            }
+        });
     }
 
     // Na ficha da mestra, o bloco dos dados do proponente fala de pessoa: CPF, data de nascimento e raça/cor.
