@@ -937,4 +937,231 @@ return [
         $filled = \MDC\Services\MasterPublicData::fillRegions();
         App::i()->log->info("mdc: região publicada em {$filled} perfis");
     },
+
+    // A etapa da localização fica com o endereço no modelo da Rede, o território e o local; a seção, o período e a
+    // agenda vão para a etapa nova Calendário e Agenda. O território "Outro" vira "Outro (informar)" nas respostas, nos
+    // eventos e nas versões aprovadas. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: separa a localização da agenda no formulário do festejo' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $rows = $conn->fetchAllAssociative(
+            'SELECT id, step_id, display_order, field_type, title, field_options, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY display_order, id',
+            ['id' => $opportunity->id]
+        );
+        $found = [];
+
+        foreach ($rows as $row) {
+            $key = (json_decode((string) $row['config'], true) ?: [])[\MDC\Services\FestivityPublication::EVENT_KEY] ?? null;
+            $name = match (true) {
+                $row['field_type'] === \MDC\Services\FestivityAgendaField::SLUG => 'agenda',
+                $row['field_type'] === \MDC\Services\FestivityPeriodField::SLUG => 'period',
+                $key === \MDC\Services\FestivityFields::TERRITORY => 'territory',
+                $key === \MDC\Services\FestivityFields::VENUE => 'place',
+                default => null,
+            };
+
+            if ($name) {
+                $found[$name] ??= $row;
+            }
+        }
+
+        // A seção é a última antes do período, na etapa dele.
+        foreach ($rows as $row) {
+            if (isset($found['period']) && $row['field_type'] === 'section' && $row['step_id'] === $found['period']['step_id'] && $row['display_order'] < $found['period']['display_order']) {
+                $found['section'] = $row;
+            }
+        }
+
+        if (count($found) !== 5) {
+            $app->log->warning('mdc: formulário do festejo sem a seção, a agenda, o período, o território ou o local; localização não separada');
+            return;
+        }
+
+        ['section' => $section, 'agenda' => $agenda, 'period' => $period, 'territory' => $territory, 'place' => $place] = $found;
+
+        if ($period['step_id'] !== $territory['step_id']) {
+            return;
+        }
+
+        $conn->transactional(function () use ($conn, $opportunity, $section, $agenda, $period, $territory, $place) {
+            $stepId = (int) $territory['step_id'];
+            $step = $conn->fetchAssociative('SELECT name, display_order FROM registration_step WHERE id = :id', ['id' => $stepId]);
+            $params = ['opportunity' => $opportunity->id, 'step' => $stepId];
+            $items = $conn->fetchAllAssociative(
+                "SELECT 'field' AS kind, id, display_order FROM registration_field_configuration WHERE opportunity_id = :opportunity AND step_id = :step
+                 UNION ALL
+                 SELECT 'file' AS kind, id, display_order FROM registration_file_configuration WHERE opportunity_id = :opportunity AND step_id = :step
+                 ORDER BY display_order, kind, id",
+                $params
+            );
+            $first = min(array_column($items, 'display_order'));
+            $later = ['opportunity' => $opportunity->id, 'order' => $step['display_order']];
+            $laterSteps = 'opportunity_id = :opportunity AND step_id IN (SELECT id FROM registration_step WHERE opportunity_id = :opportunity AND display_order > :order)';
+            $laterFirst = $conn->fetchOne(
+                "SELECT min(display_order) FROM (SELECT display_order FROM registration_field_configuration WHERE {$laterSteps}
+                 UNION ALL SELECT display_order FROM registration_file_configuration WHERE {$laterSteps}) AS later",
+                $later
+            );
+
+            $conn->executeStatement(
+                'UPDATE registration_step SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order > :order',
+                ['opportunity' => $opportunity->id, 'order' => $step['display_order']]
+            );
+            $calendar = (int) $conn->fetchOne("SELECT nextval('registration_step_seq')");
+            $conn->executeStatement(
+                "INSERT INTO registration_step (id, name, display_order, opportunity_id, metadata, create_timestamp, update_timestamp)
+                 VALUES (:id, :name, :order, :opportunity, '{}', NOW(), NOW())",
+                ['id' => $calendar, 'name' => \MapasCulturais\i::__('Calendário e Agenda'), 'order' => $step['display_order'] + 1, 'opportunity' => $opportunity->id]
+            );
+
+            if ($step['name'] === 'Localização e agenda') {
+                $conn->executeStatement('UPDATE registration_step SET name = :name WHERE id = :id', ['id' => $stepId, 'name' => \MapasCulturais\i::__('Localização')]);
+            }
+
+            // Pergunta nova na etapa, com as categorias, faixas e tipos de proponente do território.
+            $create = function (string $title, string $type, bool $required, array $options = [], array $config = [], ?int $maxSize = null, ?array $condition = null) use ($conn, $territory): int {
+                $id = (int) $conn->fetchOne("SELECT nextval('registration_field_configuration_id_seq')");
+                $conn->executeStatement(
+                    "INSERT INTO registration_field_configuration
+                        (id, opportunity_id, step_id, title, description, categories, required, field_type, field_options, max_size,
+                         display_order, config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types)
+                     SELECT :id, opportunity_id, step_id, :title, '', categories, :required, :type, :options, :max_size,
+                         0, :config, :conditional, :conditional_field, :conditional_value, registration_ranges, proponent_types
+                     FROM registration_field_configuration WHERE id = :territory",
+                    [
+                        'id' => $id,
+                        'territory' => $territory['id'],
+                        'title' => $title,
+                        'required' => $required,
+                        'type' => $type,
+                        'options' => json_encode($options, JSON_UNESCAPED_UNICODE),
+                        'max_size' => $maxSize,
+                        'config' => json_encode($config, JSON_UNESCAPED_UNICODE),
+                        'conditional' => (bool) $condition,
+                        'conditional_field' => $condition[0] ?? null,
+                        'conditional_value' => $condition[1] ?? null,
+                    ],
+                    ['required' => \Doctrine\DBAL\ParameterType::BOOLEAN, 'conditional' => \Doctrine\DBAL\ParameterType::BOOLEAN]
+                );
+
+                return $id;
+            };
+
+            $block = [\MDC\Services\Moderation::BLOCK => 'endereco'];
+            $toInform = 'Outro (informar)';
+            $newSection = $create(\MapasCulturais\i::__('Onde acontece o seu Festejo'), 'section', false);
+            $country = $create(\MapasCulturais\i::__('País'), 'select', true, ['Brasil', $toInform], ['viewMode' => 'select'] + $block);
+            $countryOther = $create(\MapasCulturais\i::__('Informe o país'), 'text', true, maxSize: 56, condition: ["field_{$country}", $toInform]);
+            $region = $create(\MapasCulturais\i::__('Região'), 'select', true, \MDC\Services\AddressRegion::REGIONS, [\MDC\Services\AddressRegion::MARK => \MDC\Services\AddressRegion::REGION] + $block, condition: ["field_{$country}", 'Brasil']);
+            $city = $create(\MapasCulturais\i::__('Estado e cidade'), \MDC\Services\MasterAddress::TYPE, true, config: [\MDC\Services\AddressRegion::MARK => \MDC\Services\MasterAddress::CITY] + $block, condition: ["field_{$country}", 'Brasil']);
+            $territoryOther = $create(\MapasCulturais\i::__('Informe o Território'), 'text', true, maxSize: 255, condition: ["field_{$territory['id']}", $toInform]);
+
+            $options = array_map(fn ($option) => $option === 'Outro' ? $toInform : $option, json_decode((string) $territory['field_options'], true) ?: []);
+            $conn->executeStatement('UPDATE registration_field_configuration SET field_options = :options WHERE id = :id', [
+                'id' => $territory['id'],
+                'options' => json_encode($options, JSON_UNESCAPED_UNICODE),
+            ]);
+
+            // título antigo => título novo; pergunta com outro título fica como está.
+            foreach ([
+                [$territory, 'Território em que o festejo é realizado', \MapasCulturais\i::__('Território')],
+                [$place, 'Onde o festejo é realizado', \MapasCulturais\i::__('Local de realização do Festejo')],
+                [$section, 'Quando e onde acontece', \MapasCulturais\i::__('Calendário e Agenda')],
+            ] as [$row, $old, $new]) {
+                if (trim((string) $row['title']) === $old) {
+                    $conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $row['id'], 'title' => $new]);
+                }
+            }
+
+            // Posições seguidas: a Localização, depois o Calendário e Agenda; as etapas seguintes descem.
+            $calendarIds = [$section['id'], $period['id'], $agenda['id']];
+            $others = array_filter($items, fn ($item) => $item['kind'] === 'file' || !in_array($item['id'], [...$calendarIds, $territory['id'], $place['id']]));
+            $fields = fn (int ...$ids) => array_map(fn ($id) => ['kind' => 'field', 'id' => $id], $ids);
+            $location = [...$fields($newSection, $country, $countryOther, $region, $city, (int) $territory['id'], $territoryOther, (int) $place['id']), ...$others];
+            $shift = $laterFirst === null || $laterFirst === false ? 0 : $first + count($location) + count($calendarIds) - (int) $laterFirst;
+
+            if ($shift > 0) {
+                $shifted = ['opportunity' => $opportunity->id, 'order' => $step['display_order'] + 1, 'shift' => $shift];
+                $conn->executeStatement("UPDATE registration_field_configuration SET display_order = display_order + :shift WHERE {$laterSteps}", $shifted);
+                $conn->executeStatement("UPDATE registration_file_configuration SET display_order = display_order + :shift WHERE {$laterSteps}", $shifted);
+            }
+
+            $position = $first;
+
+            foreach ([[$stepId, $location], [$calendar, $fields(...$calendarIds)]] as [$target, $list]) {
+                foreach ($list as $item) {
+                    $table = $item['kind'] === 'file' ? 'registration_file_configuration' : 'registration_field_configuration';
+                    $conn->executeStatement("UPDATE {$table} SET step_id = :step, display_order = :order WHERE id = :id", ['id' => $item['id'], 'step' => $target, 'order' => $position++]);
+                }
+            }
+
+            $territoryName = "field_{$territory['id']}";
+            $conn->executeStatement('UPDATE registration_meta SET value = :new WHERE key = :key AND value = :old', ['key' => $territoryName, 'old' => 'Outro', 'new' => $toInform]);
+            $conn->executeStatement('UPDATE event_meta SET value = :new WHERE key = :key AND value = :old', ['key' => \MDC\Services\FestivityFields::TERRITORY, 'old' => 'Outro', 'new' => $toInform]);
+
+            $versions = $conn->fetchAllKeyValue(
+                'SELECT m.id, m.value FROM registration_meta m JOIN registration r ON r.id = m.object_id WHERE r.opportunity_id = :opportunity AND m.key = :key',
+                ['opportunity' => $opportunity->id, 'key' => \MDC\Services\FestivityPublication::APPROVED]
+            );
+
+            foreach ($versions as $id => $value) {
+                $version = json_decode((string) $value, true);
+                $before = $version;
+
+                if (($version['fields'][\MDC\Services\FestivityFields::TERRITORY] ?? null) === 'Outro') {
+                    $version['fields'][\MDC\Services\FestivityFields::TERRITORY] = $toInform;
+                }
+
+                if (($version['answers'][$territoryName] ?? null) === 'Outro') {
+                    $version['answers'][$territoryName] = $toInform;
+                }
+
+                if ($version !== $before) {
+                    $conn->executeStatement('UPDATE registration_meta SET value = :value WHERE id = :id', ['id' => $id, 'value' => json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]);
+                }
+            }
+
+            // A atualização aberta do festejo aprovado ganha o endereço; onde o território está aberto, o "Informe".
+            $open = $conn->fetchAllAssociative(
+                "SELECT id, status, editable_fields FROM registration
+                 WHERE opportunity_id = :opportunity AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')",
+                ['opportunity' => $opportunity->id]
+            );
+
+            foreach ($open as $row) {
+                $editable = json_decode((string) $row['editable_fields'], true);
+
+                if (!is_array($editable)) {
+                    continue;
+                }
+
+                $editable = array_values($editable);
+                $added = (int) $row['status'] === \MapasCulturais\Entities\Registration::STATUS_APPROVED
+                    ? ["field_{$country}", "field_{$countryOther}", "field_{$region}", "field_{$city}"]
+                    : [];
+
+                if (in_array($territoryName, $editable, true)) {
+                    $added[] = "field_{$territoryOther}";
+                }
+
+                $merged = array_values(array_unique([...$editable, ...$added]));
+
+                if ($merged !== $editable) {
+                    $conn->executeStatement('UPDATE registration SET editable_fields = :fields WHERE id = :id', ['id' => $row['id'], 'fields' => json_encode($merged)]);
+                }
+            }
+
+            $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+            $visible["field_{$country}"] = 'true';
+            $visible["field_{$city}"] = 'true';
+            $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                'id' => $opportunity->id,
+                'fields' => json_encode($visible, JSON_UNESCAPED_UNICODE),
+            ]);
+        });
+    },
 ];

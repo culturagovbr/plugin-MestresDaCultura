@@ -151,8 +151,8 @@ class FestivityFields
             self::AGENDA_SUMMARY => ['label' => i::__('Primeiro período da agenda'), 'type' => 'string'],
             self::TERRITORY => ['label' => i::__('Território'), 'type' => 'select', 'options' => $list([
                 'Urbano', 'Rural', 'Comunidade Quilombola', 'Território Indígena', 'Território Tradicional de Matriz Africana',
-                'Periferia Urbana', 'Outro',
-            ])],
+                'Periferia Urbana',
+            ]) + ['Outro (informar)' => i::__('Outro')]],
             self::LAW => ['label' => i::__('Reconhecido por legislação própria')] + $yesNo,
             self::ECONOMY => ['label' => i::__('Atividades da economia criativa'), 'options' => $list(self::economyValues($trees['economy']))] + $multiselect,
             self::OTHER_ECONOMY => ['label' => i::__('Outra atividade da economia criativa'), 'type' => 'string'],

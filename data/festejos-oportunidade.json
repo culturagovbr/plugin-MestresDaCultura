@@ -799,7 +799,7 @@
               "Território Indígena",
               "Território Tradicional de Matriz Africana",
               "Periferia Urbana",
-              "Outro"
+              "Outro (informar)"
             ],
             "config": {
               "mdcEventKey": "mdcFestejoTerritorio"
