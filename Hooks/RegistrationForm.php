@@ -38,6 +38,31 @@ final class RegistrationForm
         self::filterStatesByRegion($plugin);
         self::adjustTheProgramAttachments($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
+        self::nameTheMasterDataInTheFicha($plugin);
+    }
+
+    // Na ficha da mestra, o bloco dos dados do proponente fala de pessoa: CPF, data de nascimento e raça/cor.
+    private static function nameTheMasterDataInTheFicha(Plugin $plugin): void
+    {
+        $program = $plugin->programOpportunities();
+
+        App::i()->hook('view.render(registration/single):after', function ($template, &$html) use ($program) {
+            $registration = $this->controller->requestedEntity ?? null;
+
+            if (!$registration instanceof Registration || !$program->includes($registration) || $program->isFestivityOpportunity($registration->opportunity)) {
+                return;
+            }
+
+            $labels = [
+                i::__('CPF ou CNPJ') => i::__('CPF'),
+                i::__('Data de nascimento ou fundação') => i::__('Data de nascimento'),
+                i::__('Raça') => i::__('Raça/Cor'),
+            ];
+
+            foreach ($labels as $from => $to) {
+                $html = str_replace("<strong> {$from}: </strong>", "<strong> {$to}: </strong>", $html);
+            }
+        });
     }
 
     // No programa, o campo de links do agente grava só os links (Services\AgentLinks); os vídeos do agente ficam.
