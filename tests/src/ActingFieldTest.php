@@ -185,6 +185,20 @@ class ActingFieldTest extends TestCase
         $this->assertSame([], ActingField::removedFromTree(['nodes' => $this->snapshotOf($this->bruacas()), 'others' => []]));
     }
 
+    function testPointsOutTheTextsWrittenBelowADisabledNode()
+    {
+        $ids = $this->bruacas();
+        $this->curation('UPDATE mdc_tree_node SET status = ? WHERE id = ?', [Node::STATUS_TRASH, $ids[1]]);
+
+        $value = [
+            'nodes' => $this->snapshotOf(array_slice($ids, 0, 3)),
+            'others' => [['parent' => $ids[1], 'text' => 'Couro de bode']],
+            'more' => [['at' => "n{$ids[1]}.t", 'text' => 'Bainha']],
+        ];
+
+        $this->assertSame(['Artesanato', 'Couro', 'Outro: Couro de bode', 'Outro: Bainha'], ActingField::removedFromTree($value));
+    }
+
     function testShowsTheAnswerInOneCardPerSegmentBuiltOnlyFromTheSnapshot()
     {
         $value = [
@@ -287,6 +301,28 @@ class ActingFieldTest extends TestCase
         $registration = $this->answer($registration, $field, ['nodes' => $ids, 'others' => []]);
 
         $this->assertSame(['nodes' => $this->snapshotOf($ids), 'others' => []], $registration->$field);
+        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
+    }
+
+    function testSendingRequiresEveryPathToReachTheActivity()
+    {
+        [$registration, $field] = $this->registrationWithField();
+        [$segmento, $artesanato, $couro] = $this->bruacas();
+
+        $registration = $this->answer($registration, $field, ['nodes' => [$segmento, $artesanato, $couro], 'others' => []]);
+
+        $this->assertContains(
+            ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato › Couro']),
+            $registration->getSendValidationErrors()[$field] ?? []
+        );
+
+        $registration = $this->answer($registration, $field, [
+            'nodes' => [$segmento, $artesanato, $couro],
+            'others' => [],
+            'more' => [['at' => "n{$couro}", 'unidentified' => 1], ['at' => "n{$artesanato}.t", 'text' => '   ']],
+        ]);
+
+        $this->assertSame([['at' => "n{$couro}", 'unidentified' => true]], $registration->$field['more']);
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
