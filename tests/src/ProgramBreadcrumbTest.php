@@ -55,7 +55,7 @@ class ProgramBreadcrumbTest extends TestCase
     {
         $path = ProgramBreadcrumb::master('Mestra Maria do Maracatu');
 
-        $this->assertSame(['Início', 'Mestras e Mestres', 'Mestra Maria do Maracatu'], array_column($path, 'label'));
+        $this->assertSame(['Início', 'Rede Nacional de Mestras e Mestres', 'Mestra Maria do Maracatu'], array_column($path, 'label'));
         $this->assertSame([$this->app->createUrl('site', 'index'), $this->app->createUrl('mdc', 'masters')], array_column(array_slice($path, 0, 2), 'url'));
         $this->assertArrayNotHasKey('url', $path[2], 'O perfil é a página atual');
     }
