@@ -3,7 +3,6 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
-use MDC\Services\AddressQuestions;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
@@ -14,7 +13,9 @@ use Tests\Traits\UserDirector;
  */
 class AddressQuestionsTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
+    use RunsDbUpdate;
     use UserDirector;
 
     private function opportunity(string $cityTitle = 'Qual Cidade você vive?'): Opportunity
@@ -41,6 +42,8 @@ class AddressQuestionsTest extends TestCase
             ->getInstance();
     }
 
+    private const UPDATE = 'mdc: renomeia a seção de endereço para Onde você vive';
+
     /** @return array<string,string> identificador => título gravado */
     private function titles(Opportunity $opportunity, array $names): array
     {
@@ -58,7 +61,7 @@ class AddressQuestionsTest extends TestCase
     {
         $opportunity = $this->opportunity();
 
-        $this->assertSame([], AddressQuestions::rename($opportunity));
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $opportunity));
         $this->assertSame([
             'secao' => 'Onde você vive',
             'pais' => 'País',
@@ -69,14 +72,14 @@ class AddressQuestionsTest extends TestCase
         ], $this->titles($opportunity, ['secao', 'pais', 'outroPais', 'cidade', 'territorio', 'outraSecao']));
 
         $this->app->em->refresh($opportunity);
-        $this->assertSame([], AddressQuestions::rename($opportunity), 'Rodar de novo não acha nada a trocar nem a reclamar');
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $opportunity), 'Rodar de novo não acha nada a trocar nem a reclamar');
     }
 
     function testAQuestionRenamedByHandStaysAsItIs()
     {
         $opportunity = $this->opportunity('Município onde mora');
 
-        $this->assertSame(['municipio'], AddressQuestions::rename($opportunity));
+        $this->assertSame(['mdc: pergunta de endereço não renomeada: municipio'], $this->runUpdate(self::UPDATE, $opportunity));
         $this->assertSame(['cidade' => 'Município onde mora', 'pais' => 'País'], $this->titles($opportunity, ['cidade', 'pais']));
     }
 }

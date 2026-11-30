@@ -338,8 +338,27 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\AddressQuestions::rename($opportunity) as $missing) {
-            App::i()->log->warning("mdc: pergunta de endereço não renomeada: {$missing}");
+        // chave => [tipo, título antigo, título novo]; a pergunta que já tem outro título fica como está.
+        $renames = [
+            'secao' => ['section', 'Endereço', 'Onde você vive'],
+            'pais' => ['select', 'Qual País você vive?', 'País'],
+            'municipio' => ['municipio', 'Qual Cidade você vive?', 'Estado e cidade'],
+            'territorio' => ['select', 'Qual Território você vive?', 'Território'],
+        ];
+
+        foreach ($renames as $key => [$type, $old, $new]) {
+            $fields = array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === $type);
+            $titles = array_map(fn ($field) => trim((string) $field->title), $fields);
+            $found = array_keys($titles, $old, true);
+
+            if (count($found) !== 1) {
+                if (!in_array($new, $titles, true)) {
+                    App::i()->log->warning("mdc: pergunta de endereço não renomeada: {$key}");
+                }
+                continue;
+            }
+
+            App::i()->conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $fields[$found[0]]->id, 'title' => $new]);
         }
     },
 
@@ -365,8 +384,50 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\SocialMarkers::requireAll($opportunity) as $missing) {
-            App::i()->log->warning("mdc: pergunta de marcador social não achada: {$missing}");
+        $conn = App::i()->conn;
+        $byEntityField = [];
+
+        foreach ($conn->fetchAllAssociative(
+            'SELECT id, field_type, config, conditional, conditional_field FROM registration_field_configuration WHERE opportunity_id = :id',
+            ['id' => $opportunity->id]
+        ) as $row) {
+            $config = json_decode((string) $row['config'], true);
+
+            if ($row['field_type'] === 'agent-owner-field' && is_array($config) && isset($config['entityField'])) {
+                $byEntityField[$config['entityField']] ??= $row;
+            }
+        }
+
+        $ids = [];
+        $missing = [];
+
+        // Pergunta que grava o campo do agente.
+        foreach (['genero', 'orientacaoSexual', 'raca'] as $key) {
+            isset($byEntityField[$key]) ? $ids[] = (int) $byEntityField[$key]['id'] : $missing[] = $key;
+        }
+
+        // Pergunta de sim ou não de que o campo do agente depende.
+        foreach (['pessoaDeficiente', 'comunidadesTradicional'] as $key) {
+            $parent = $byEntityField[$key]['conditional_field'] ?? '';
+
+            if (!($byEntityField[$key]['conditional'] ?? false) || !preg_match('/^field_(\d+)$/', (string) $parent, $match)) {
+                $missing[] = $key;
+                continue;
+            }
+
+            $ids[] = (int) $match[1];
+        }
+
+        if ($ids) {
+            $conn->executeStatement(
+                'UPDATE registration_field_configuration SET required = TRUE WHERE opportunity_id = :opportunity AND id IN (:ids) AND required = FALSE',
+                ['opportunity' => $opportunity->id, 'ids' => $ids],
+                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+            );
+        }
+
+        foreach ($missing as $key) {
+            App::i()->log->warning("mdc: pergunta de marcador social não achada: {$key}");
         }
     },
 
@@ -389,8 +450,45 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\PrizesStep::apply($opportunity) as $missing) {
-            App::i()->log->warning("mdc: etapa de premiações não ajustada: {$missing}");
+        $conn = App::i()->conn;
+        $rows = $conn->fetchAllAssociativeIndexed(
+            'SELECT id, config, description FROM registration_field_configuration WHERE opportunity_id = :id',
+            ['id' => $opportunity->id]
+        );
+        $update = fn (int $id, string $description) => $conn->executeStatement(
+            'UPDATE registration_field_configuration SET description = :description WHERE id = :id',
+            ['id' => $id, 'description' => $description]
+        );
+        $missing = [];
+
+        // Os editais estadual e municipal, pelas marcas do portfólio; nota escrita de outro jeito fica como está.
+        foreach (['stateCall', 'cityCall'] as $key) {
+            $found = array_keys(array_filter($rows, fn ($row) => (json_decode((string) $row['config'], true)[\MDC\Services\MasterPortfolio::MARK] ?? null) === $key));
+            $note = \MapasCulturais\i::__('Exemplo: Edital de Mestres da Cultura – 2009.');
+
+            if (count($found) !== 1) {
+                $missing[] = $key;
+            } elseif (trim((string) $rows[$found[0]]['description']) === '') {
+                $update($found[0], $note);
+            } elseif (trim((string) $rows[$found[0]]['description']) !== $note) {
+                $missing[] = $key;
+            }
+        }
+
+        // A legenda do benefício social, pela frase de hoje.
+        $socialOld = 'gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS).';
+        $socialNew = 'gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS), como por exemplo: Bolsa Família, BPC, entre outros.';
+        $old = array_keys(array_filter($rows, fn ($row) => str_ends_with(trim((string) $row['description']), $socialOld)));
+        $new = array_filter($rows, fn ($row) => str_ends_with(trim((string) $row['description']), $socialNew));
+
+        if (count($old) === 1) {
+            $update($old[0], substr(trim((string) $rows[$old[0]]['description']), 0, -strlen($socialOld)) . $socialNew);
+        } elseif (!$new) {
+            $missing[] = 'socialLegend';
+        }
+
+        foreach ($missing as $key) {
+            App::i()->log->warning("mdc: etapa de premiações não ajustada: {$key}");
         }
     },
 

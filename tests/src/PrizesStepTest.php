@@ -4,7 +4,6 @@ namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
 use MDC\Services\MasterPortfolio;
-use MDC\Services\PrizesStep;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
@@ -16,7 +15,13 @@ use Tests\Traits\UserDirector;
  */
 class PrizesStepTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
+    use RunsDbUpdate;
+
+    private const UPDATE = 'mdc: dá exemplo aos editais e completa a legenda do benefício social';
+
+    private const CALL_NOTE = 'Exemplo: Edital de Mestres da Cultura – 2009.';
     use UserDirector;
 
     private const SOCIAL = 'Previdenciário: trata-se do recebimento de aposentadorias. Social: trata-se do recebimento de benefícios gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS).';
@@ -73,16 +78,16 @@ class PrizesStepTest extends TestCase
 
     function testTheCallsGetTheExampleAndTheSocialLegendTheComplement()
     {
-        $this->assertSame([], PrizesStep::apply($this->opportunity));
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
         $this->assertSame([
-            'estadoEdital' => PrizesStep::CALL_NOTE,
-            'municipioEdital' => PrizesStep::CALL_NOTE,
+            'estadoEdital' => self::CALL_NOTE,
+            'municipioEdital' => self::CALL_NOTE,
             'tipo' => 'Previdenciário: trata-se do recebimento de aposentadorias. Social: trata-se do recebimento de benefícios gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS), como por exemplo: Bolsa Família, BPC, entre outros.',
             'outra' => '',
         ], $this->descriptions(['estadoEdital', 'municipioEdital', 'tipo', 'outra']));
 
         $this->app->em->refresh($this->opportunity);
-        $this->assertSame([], PrizesStep::apply($this->opportunity), 'Rodar de novo não reclama nem repete o complemento');
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity), 'Rodar de novo não reclama nem repete o complemento');
         $this->assertStringEndsWith('BPC, entre outros.', $this->descriptions(['tipo'])['tipo']);
     }
 
@@ -92,7 +97,7 @@ class PrizesStepTest extends TestCase
         $this->describe('tipo', 'Legenda própria');
         $this->app->em->refresh($this->opportunity);
 
-        $this->assertSame(['stateCall', 'socialLegend'], PrizesStep::apply($this->opportunity));
-        $this->assertSame(['estadoEdital' => 'Nota própria', 'tipo' => 'Legenda própria', 'municipioEdital' => PrizesStep::CALL_NOTE], $this->descriptions(['estadoEdital', 'tipo', 'municipioEdital']));
+        $this->assertSame(['mdc: etapa de premiações não ajustada: stateCall', 'mdc: etapa de premiações não ajustada: socialLegend'], $this->runUpdate(self::UPDATE, $this->opportunity));
+        $this->assertSame(['estadoEdital' => 'Nota própria', 'tipo' => 'Legenda própria', 'municipioEdital' => self::CALL_NOTE], $this->descriptions(['estadoEdital', 'tipo', 'municipioEdital']));
     }
 }

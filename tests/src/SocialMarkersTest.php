@@ -3,7 +3,6 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
-use MDC\Services\SocialMarkers;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
@@ -14,7 +13,11 @@ use Tests\Traits\UserDirector;
  */
 class SocialMarkersTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
+    use RunsDbUpdate;
+
+    private const UPDATE = 'mdc: torna obrigatórias as perguntas dos marcadores sociais';
     use UserDirector;
 
     private Opportunity $opportunity;
@@ -63,12 +66,12 @@ class SocialMarkersTest extends TestCase
 
     function testTheMarkersBecomeRequired()
     {
-        $this->assertSame([], SocialMarkers::requireAll($this->opportunity));
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
         $this->assertSame(
             ['genero' => true, 'orientacao' => true, 'raca' => true, 'pcd' => true, 'povos' => true, 'outra' => false, 'deficiencia' => false],
             $this->required(['genero', 'orientacao', 'raca', 'pcd', 'povos', 'outra', 'deficiencia'])
         );
-        $this->assertSame([], SocialMarkers::requireAll($this->opportunity), 'Rodar de novo não reclama');
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity), 'Rodar de novo não reclama');
     }
 
     function testAMissingMarkerIsReported()
@@ -77,7 +80,7 @@ class SocialMarkersTest extends TestCase
         $this->app->conn->executeStatement('DELETE FROM registration_field_configuration WHERE id = :id', ['id' => $id]);
         $this->app->em->refresh($this->opportunity);
 
-        $this->assertSame(['comunidadesTradicional'], SocialMarkers::requireAll($this->opportunity));
+        $this->assertSame(['mdc: pergunta de marcador social não achada: comunidadesTradicional'], $this->runUpdate(self::UPDATE, $this->opportunity));
         $this->assertSame(['povos' => false, 'genero' => true], $this->required(['povos', 'genero']));
     }
 }
