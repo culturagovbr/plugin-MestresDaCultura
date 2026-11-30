@@ -148,23 +148,43 @@ class MasterPortfolio
         }
     }
 
-    /** @return array<string, list<string>> o segmento e o que foi marcado dentro dele, na ordem da resposta */
+    /**
+     * @return array<string, list<string>> o segmento e o que foi marcado dentro dele, na ordem da resposta, e depois os
+     *     textos escritos; sem o "Não identificado" e sem o "Outro" geral
+     */
     private static function actingBySegment(?array $acting): array
     {
         $nodes = array_column($acting['nodes'] ?? [], null, 'id');
         $segments = [];
 
-        foreach ($nodes as $node) {
-            $root = $node;
+        $root_of = function (int $id) use ($nodes): array {
+            $root = $nodes[$id];
 
             while (isset($nodes[$root['parent'] ?? 0])) {
                 $root = $nodes[$root['parent']];
             }
 
+            return $root;
+        };
+
+        foreach ($nodes as $node) {
+            $root = $root_of($node['id']);
             $segments[$root['name']] ??= [];
 
             if ($root['id'] !== $node['id']) {
                 $segments[$root['name']][] = $node['name'];
+            }
+        }
+
+        $texts = [
+            ...array_map(fn ($other) => [$other['parent'] ?? null, $other['text']], $acting['others'] ?? []),
+            ...array_map(fn ($entry) => [(int) substr(strtok($entry['at'], '.'), 1), $entry['text']],
+                array_filter($acting['more'] ?? [], fn ($entry) => isset($entry['text']))),
+        ];
+
+        foreach ($texts as [$id, $text]) {
+            if (isset($nodes[$id])) {
+                $segments[$root_of($id)['name']][] = $text;
             }
         }
 
