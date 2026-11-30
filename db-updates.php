@@ -370,6 +370,18 @@ return [
         }
     },
 
+    // No notório saber, instituição e data no lugar da descrição; os comprovantes com títulos próprios. Sem a
+    // oportunidade do programa, fica pendente.
+    'mdc: pede instituição e data do notório saber e dá título aos comprovantes' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\RecognitionStep::apply($opportunity) as $missing) {
+            App::i()->log->warning("mdc: etapa de reconhecimento não ajustada: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();

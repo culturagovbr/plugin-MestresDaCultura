@@ -35,7 +35,8 @@ class MasterPortfolio
         'recognized' => ['Reconhecimento pela comunidade', 'Você tem reconhecimento formal pela sua comunidade como mestre/mestra?'],
         'recognizedYears' => ['Reconhecimento pela comunidade', 'Há quantos anos é reconhecido(a)?'],
         'knowledge' => ['Notório saber', 'Já foi titulado(a) ou certificado(a) com notório saber?'],
-        'knowledgeText' => ['Notório saber', 'Descrição curta do reconhecimento'],
+        'knowledgeText' => ['Notório saber', RecognitionStep::INSTITUTION],
+        'knowledgeDate' => ['Notório saber', RecognitionStep::DATE],
         'minc' => ['Premiações', 'Você já foi premiado(a) em algum edital do Ministério da Cultura?'],
         'mincCalls' => ['Premiações', 'Em qual edital?'],
         'state' => ['Premiações', self::STATE_PRIZE],
@@ -188,6 +189,7 @@ class MasterPortfolio
         if ($yes('knowledge')) {
             $blocks[] = ['title' => i::__('Notório saber'), 'lines' => array_values(array_filter([
                 i::__('Título ou certificado de notório saber.'), $get('knowledgeText'),
+                ($date = \DateTime::createFromFormat('!Y-m-d', $get('knowledgeDate'))) ? sprintf(i::__('Em %s.'), $date->format('d/m/Y')) : '',
             ]))];
         }
 
