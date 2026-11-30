@@ -1164,4 +1164,42 @@ return [
             ]);
         });
     },
+
+    // As notas do período e da agenda do festejo, em parágrafos; nota escrita de outro jeito fica como está. Sem a
+    // oportunidade dos festejos, fica pendente.
+    'mdc: explica o período e a agenda do festejo' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        // tipo => [nota antiga, nota nova]
+        $notes = [
+            \MDC\Services\FestivityPeriodField::SLUG => [
+                'A periodicidade e o mês, ou os meses, de sempre.',
+                \MapasCulturais\i::__('Indique a periodicidade de realização do festejo.'),
+            ],
+            \MDC\Services\FestivityAgendaField::SLUG => [
+                'Os períodos em que o festejo acontece, cada um com a data, o horário e o local.',
+                \MapasCulturais\i::__("Apresente na Agenda de Festejo a programação composta por data, horário e local de realização do seu Festejo. Se o seu festejo acontece mensalmente, indique a programação de cada mês*.\n\nMantenha a sua agenda sempre atualizada, isso conta para o engajamento do seu festejo no nosso calendário.\n\n*Você poderá reprogramar ou ajustar a agenda sempre que necessário."),
+            ],
+        ];
+
+        foreach ($notes as $type => [$old, $new]) {
+            $rows = $conn->fetchAllAssociative(
+                'SELECT id, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
+                ['id' => $opportunity->id, 'type' => $type]
+            );
+
+            if (!$rows) {
+                App::i()->log->warning("mdc: pergunta {$type} do festejo não achada");
+            }
+
+            foreach ($rows as $row) {
+                if (in_array(trim((string) $row['description']), ['', $old], true)) {
+                    $conn->executeStatement('UPDATE registration_field_configuration SET description = :description WHERE id = :id', ['id' => $row['id'], 'description' => $new]);
+                }
+            }
+        }
+    },
 ];
