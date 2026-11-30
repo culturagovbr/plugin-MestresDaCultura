@@ -20,6 +20,7 @@ class ProgramFields
         FestivityPublication::EVENT_KEY => 'vai para a página do festejo',
         'mdcRole' => 'ID do painel',
         Moderation::BLOCK => 'reabre junto na correção',
+        AddressRegion::MARK => 'filtra os estados pela região',
     ];
 
     // Tipos próprios que existem uma vez só no formulário.

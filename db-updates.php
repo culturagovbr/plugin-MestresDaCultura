@@ -342,4 +342,20 @@ return [
             App::i()->log->warning("mdc: pergunta de endereço não renomeada: {$missing}");
         }
     },
+
+    // A região antes de Estado e cidade, preenchida pela UF nos cadastros que já têm cidade; sem a oportunidade do
+    // programa, fica pendente.
+    'mdc: cria a pergunta da região no formulário das mestras' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        if (!\MDC\Services\AddressRegion::create($opportunity)) {
+            App::i()->log->warning('mdc: pergunta da região não criada: o formulário não tem a de município');
+            return;
+        }
+
+        $filled = \MDC\Services\AddressRegion::fill($opportunity);
+        App::i()->log->info("mdc: região preenchida em {$filled} cadastros");
+    },
 ];
