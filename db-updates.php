@@ -331,4 +331,15 @@ return [
             App::i()->log->warning("mdc: contato não reordenado: {$missing}");
         }
     },
+
+    // A seção de endereço passa a "Onde você vive"; sem a oportunidade do programa, fica pendente.
+    'mdc: renomeia a seção de endereço para Onde você vive' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\AddressQuestions::rename($opportunity) as $missing) {
+            App::i()->log->warning("mdc: pergunta de endereço não renomeada: {$missing}");
+        }
+    },
 ];

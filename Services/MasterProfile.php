@@ -102,7 +102,7 @@ class MasterProfile
         return null;
     }
 
-    // A cidade do campo "Qual Cidade você vive?", gravada como "Olinda, PE".
+    // A cidade do campo de município, gravada como "Olinda, PE".
     static function cityOf(Registration $registration): string
     {
         foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
