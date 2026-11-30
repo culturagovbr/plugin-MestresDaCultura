@@ -1,5 +1,5 @@
-// Nos anexos do formulário das mestras, o arquivo escolhido aparece no lugar do título do arquivo, e os comprovantes
-// trazem o próprio texto no botão.
+// Nos anexos dos formulários do programa, o arquivo escolhido aparece no lugar do título do arquivo, e os comprovantes
+// das mestras trazem o próprio texto no botão.
 (function () {
     const component = app.component('entity-file');
 
@@ -17,7 +17,7 @@
 
     component.mixins = [...(component.mixins ?? []), {
         computed: {
-            // A configuração dos anexos do formulário das mestras; null fora dele.
+            // A configuração dos anexos dos formulários do programa; null fora deles.
             mdcFiles() {
                 return this.groupName?.startsWith('rfc_') ? ($MAPAS.config.mdcRegistrationFiles ?? null) : null;
             },

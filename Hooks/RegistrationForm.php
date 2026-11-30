@@ -36,7 +36,7 @@ final class RegistrationForm
         self::showAgeInForm($plugin);
         self::prefillThePublicContacts($plugin);
         self::filterStatesByRegion($plugin);
-        self::adjustTheMasterAttachments($plugin);
+        self::adjustTheProgramAttachments($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
     }
 
@@ -280,9 +280,10 @@ final class RegistrationForm
         });
     }
 
-    // Nos anexos do formulário das mestras, a janela de envio mostra o arquivo escolhido no lugar do título, e os
-    // comprovantes pedem o anexo pelo botão (registration-files.js).
-    private static function adjustTheMasterAttachments(Plugin $plugin): void
+    // Nos formulários do programa, a janela de envio dos anexos mostra o arquivo escolhido no lugar do título, os
+    // comprovantes das mestras pedem o anexo pelo botão (registration-files.js) e a nota de cada pergunta e anexo abre
+    // pelo "?" (registration-help.js).
+    private static function adjustTheProgramAttachments(Plugin $plugin): void
     {
         $app = App::i();
         $program = $plugin->programOpportunities();
@@ -291,11 +292,12 @@ final class RegistrationForm
             $registration = $this->controller->requestedEntity ?? null;
 
             if (!Plugin::isTheme() || $this->controller->id !== 'registration' || !$registration instanceof Registration
-                || !$program->includes($registration) || $program->isFestivityOpportunity($registration->opportunity)) {
+                || !$program->includes($registration)) {
                 return;
             }
 
             $button = i::__('Clique aqui para anexar o seu comprovante');
+            $this->jsObject['config']['mdcFieldHelp'] = ['label' => i::__('Ver explicação')];
             $this->jsObject['config']['mdcRegistrationFiles'] = [
                 'chosen' => i::__('Arquivo escolhido:'),
                 'buttons' => array_fill_keys(Services\RecognitionStep::proofGroups($registration->opportunity), $button),
@@ -305,6 +307,11 @@ final class RegistrationForm
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'entity-file' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-files', 'js/registration-files.js', ['entity-file']);
+            }
+
+            // Depois dos dois componentes que o script ajusta.
+            if (in_array($component, ['entity-field', 'entity-file'], true) && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-registration-help', 'js/registration-help.js', ['entity-field', 'entity-file', 'mdc-registration-files']);
             }
         }, 1000);
     }
