@@ -12,9 +12,9 @@ use MDC\Services\FixedOpportunity;
 trait RunsDbUpdate
 {
     /** @return list<string> os avisos que a atualização deixou no log */
-    private function runUpdate(string $name, Opportunity $opportunity): array
+    private function runUpdate(string $name, Opportunity $opportunity, string $configKey = FixedOpportunity::CONFIG_KEY): array
     {
-        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $this->app->config[$configKey] = $opportunity->id;
         $log = $this->captureLog();
         $updates = include dirname((new \ReflectionClass(\MDC\Plugin::class))->getFileName()) . '/db-updates.php';
 
