@@ -359,6 +359,17 @@ return [
         App::i()->log->info("mdc: região preenchida em {$filled} cadastros");
     },
 
+    // As perguntas dos marcadores sociais obrigatórias; sem a oportunidade do programa, fica pendente.
+    'mdc: torna obrigatórias as perguntas dos marcadores sociais' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\SocialMarkers::requireAll($opportunity) as $missing) {
+            App::i()->log->warning("mdc: pergunta de marcador social não achada: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
