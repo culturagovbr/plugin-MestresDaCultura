@@ -12,7 +12,7 @@ $this->import('
     <h1 class="mdc-master-profile__title">{{ profile.knownAs || profile.name }}</h1>
     <p v-if="summary" class="mdc-master-profile__summary">{{ summary }}</p>
     <p class="mdc-master-profile__since">{{ format('na rede desde', profile.since) }}</p>
-    <span class="mdc-master-profile__badge"><mc-icon name="circle-checked"></mc-icon> {{ text('selo') }}</span>
+    <span class="mdc-master-profile__badge"><mc-icon name="circle-checked"></mc-icon> {{ profile.sealName }}</span>
 </div>
 
 <section v-else-if="part === 'certificate'" class="mdc-master-profile mdc-master-profile--certificate col-12">

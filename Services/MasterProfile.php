@@ -8,7 +8,7 @@ use MapasCulturais\Entities\Registration;
 
 /**
  * Perfil público do mestre aprovado, sobre a página de agente do core: o que vem da inscrição aprovada (atuação,
- * cidade) e do selo (desde quando integra a Rede, o certificado).
+ * cidade) e do selo (o nome, desde quando integra a Rede, o certificado).
  */
 class MasterProfile
 {
@@ -20,7 +20,7 @@ class MasterProfile
     }
 
     /**
-     * @return ?array{name: string, knownAs: string, activities: string[], city: string, since: string, certificateUrl: string, actingHtml: string}
+     * @return ?array{name: string, knownAs: string, activities: string[], city: string, since: string, sealName: string, certificateUrl: string, actingHtml: string}
      */
     function of(Agent $agent): ?array
     {
@@ -59,6 +59,7 @@ class MasterProfile
             'activities' => $acting ? array_slice(self::activities($acting), 0, self::HEADER_ACTIVITIES) : [],
             'city' => $city,
             'since' => $relation->createTimestamp->format('d/m/Y'),
+            'sealName' => (string) $relation->seal->name,
             'certificateUrl' => $relation->singleUrl,
             // A atuação sem os textos de "Outro".
             'actingHtml' => $acting ? ActingField::toHtml(['nodes' => $acting['nodes'] ?? [], 'others' => []]) : '',
