@@ -9,6 +9,7 @@ use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
+use MDC\Services\AddressRegion;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityList;
 use MDC\Services\FestivityOpportunity;
@@ -96,6 +97,7 @@ class Controller extends \MapasCulturais\Controller
         $app->view->jsObject['config']['mdcMasters'] = [
             'sealId' => (new ProgramSeal)->configuredId(),
             'formUrl' => $app->createUrl('mdc', 'index'),
+            'regions' => AddressRegion::STATES,
         ];
         $this->render('masters');
     }

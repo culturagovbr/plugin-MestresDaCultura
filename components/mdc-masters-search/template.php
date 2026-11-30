@@ -18,10 +18,17 @@ $this->import('
         <search-filter :pseudo-query="pseudoQuery" position="list">
             <div class="mdc-masters-search__fields">
                 <label class="field">
+                    <span class="field__title"><?php i::_e('Região') ?></span>
+                    <select v-model="region">
+                        <option value=""><?php i::_e('Todas') ?></option>
+                        <option v-for="(states, name) in regions" :key="name" :value="name">{{ name }}</option>
+                    </select>
+                </label>
+                <label class="field">
                     <span class="field__title"><?php i::_e('Estado (UF)') ?></span>
                     <select v-model="uf">
                         <option value=""><?php i::_e('Todos') ?></option>
-                        <option v-for="option in ufs" :key="option" :value="option">{{ option }}</option>
+                        <option v-for="option in regionUfs" :key="option" :value="option">{{ option }}</option>
                     </select>
                 </label>
                 <label class="field">

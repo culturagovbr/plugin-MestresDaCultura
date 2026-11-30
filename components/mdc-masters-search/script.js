@@ -12,6 +12,8 @@ app.component('mdc-masters-search', {
     data() {
         return {
             formUrl: $MAPAS.config.mdcMasters?.formUrl,
+            regions: $MAPAS.config.mdcMasters?.regions ?? {},
+            region: '',
             uf: '',
             city: '',
             segment: '',
@@ -43,16 +45,24 @@ app.component('mdc-masters-search', {
             return this.tree;
         },
 
+        // As UFs da região escolhida, ou todas.
+        regionUfs() {
+            return this.region ? this.ufs.filter((uf) => (this.regions[this.region] ?? []).includes(uf)) : this.ufs;
+        },
+
         typologies() {
             return this.tree.find((node) => node.id === this.segment)?.children ?? [];
         },
 
-        // Só quem tem o selo do programa (MDC\Services\MasterPublicData grava UF, cidade e atuação na aprovação).
+        // Só quem tem o selo do programa (MDC\Services\MasterPublicData grava UF, região, cidade e atuação na aprovação).
         query() {
             const query = Utils.parsePseudoQuery({ '@keyword': this.pseudoQuery['@keyword'] || undefined });
             const acting = this.typology || this.segment;
 
             query['@seals'] = String($MAPAS.config.mdcMasters?.sealId ?? 0);
+            if (this.region) {
+                query.mdcRegiao = `EQ(${this.region})`;
+            }
             if (this.uf) {
                 query.mdcUf = `EQ(${this.uf})`;
             }
@@ -68,6 +78,13 @@ app.component('mdc-masters-search', {
     },
 
     watch: {
+        // A UF de fora da região sai do filtro.
+        region() {
+            if (this.uf && !this.regionUfs.includes(this.uf)) {
+                this.uf = '';
+            }
+        },
+
         segment() {
             this.typology = '';
         },
@@ -89,6 +106,7 @@ app.component('mdc-masters-search', {
         },
 
         clear() {
+            this.region = '';
             this.uf = '';
             this.city = '';
             this.segment = '';
