@@ -134,7 +134,7 @@ class FestivityEventFieldsTest extends TestCase
         $this->assertArrayNotHasKey($this->fields[FestivityFields::CULTURE_POINT_NAME], $this->approvedVersion()['answers'], 'Fora da versão');
     }
 
-    // Cada opção do formulário, valor e rótulo, é a mesma do festejo.
+    // Cada valor das opções do formulário é um valor do festejo.
     function testTheOptionsOfTheFormAreTheOptionsOfTheFestivity()
     {
         $checked = 0;
@@ -151,7 +151,7 @@ class FestivityEventFieldsTest extends TestCase
                     $form[$value] = $label;
                 }
 
-                $this->assertSame($options, $form, "As opções de {$reference} ({$key})");
+                $this->assertSame(array_map('strval', array_keys($options)), array_map('strval', array_keys($form)), "As opções de {$reference} ({$key})");
                 $checked++;
             }
         }

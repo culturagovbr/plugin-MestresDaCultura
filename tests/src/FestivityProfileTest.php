@@ -63,6 +63,7 @@ class FestivityProfileTest extends TestCase
         $event->{FestivityFields::INSTITUTION} = 'Associação Filhas do Recôncavo';
         $event->{FestivityFields::CNPJ} = '11.222.333/0001-81';
         $event->{FestivityFields::SIZE} = 'Médio';
+        $event->{FestivityFields::TERRITORY} = 'Outro (informar)';
         $event->{FestivityFields::ECONOMY} = ['Música: DJ'];
         $event->mdcFestejoRouanet = 'Sim';
         $event->mdcFestejoRouanetAnos = '2023, 2024';
@@ -83,6 +84,7 @@ class FestivityProfileTest extends TestCase
         $this->assertSame('samba.santabarbara@example.com', $profile['email'], 'O e-mail do festejo vai, e não o do perfil');
         $this->assertSame('Associação Filhas do Recôncavo', $profile['institution']);
         $this->assertSame('Médio: de 501 a 5.000 pessoas', $profile['size']);
+        $this->assertSame('Outro', $profile['territory'], 'O rótulo do território');
         $this->assertSame([['segment' => 'Música', 'items' => ['DJ']]], $profile['economy']);
         $this->assertSame([['label' => 'Lei Rouanet', 'years' => '2023, 2024']], $profile['funding']);
         $this->assertNotEmpty($profile['certificateUrl'], 'Publicado, tem o certificado');
