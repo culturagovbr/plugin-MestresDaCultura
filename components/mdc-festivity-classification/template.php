@@ -13,8 +13,6 @@ $this->import('
 ');
 ?>
 <div class="mdc-festivity-classification mdc-festivity-choices" role="group" :aria-label="fieldLabel || undefined">
-    <p class="mdc-festivity-choices__hint">{{text('como')}}</p>
-
     <mc-loading :condition="loading">{{text('carregando')}}</mc-loading>
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>

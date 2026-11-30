@@ -862,6 +862,76 @@ return [
         }
     },
 
+    // A pergunta da classificação do festejo explica segmentos e tipologias; nota escrita de outro jeito fica como está.
+    // Sem a oportunidade dos festejos, fica pendente.
+    'mdc: explica a classificação do festejo na pergunta' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $rows = $conn->fetchAllAssociative(
+            'SELECT id, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
+            ['id' => $opportunity->id, 'type' => \MDC\Services\FestivityClassificationField::SLUG]
+        );
+
+        if (!$rows) {
+            App::i()->log->warning('mdc: pergunta da classificação do festejo não achada');
+            return;
+        }
+
+        foreach ($rows as $row) {
+            if (trim((string) $row['description']) === '') {
+                $conn->executeStatement('UPDATE registration_field_configuration SET description = :description WHERE id = :id', [
+                    'id' => $row['id'],
+                    'description' => \MapasCulturais\i::__('O Festejo será classificado em Segmentos e Tipologias. Selecione o segmento do seu festejo. Após selecionar um dos segmentos, você poderá classificar o seu Festejo em até duas Tipologias. Caso não identifique a opção que melhor se enquadre, você poderá indicar a melhor tipologia no campo "Outra tipologia". A sua proposta passará pela etapa de moderação da equipe do Calendário dos Festejos, para fins de padronização.'),
+                ]);
+            }
+        }
+    },
+
+    // A pergunta de onde o festejo é realizado vai para a etapa da localização, logo antes do território; as perguntas
+    // são achadas pela marca do evento. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: leva o tipo de local do festejo para a etapa de localização' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $marked = [];
+
+        foreach ($conn->fetchAllAssociative(
+            'SELECT id, step_id, display_order, config FROM registration_field_configuration WHERE opportunity_id = :id',
+            ['id' => $opportunity->id]
+        ) as $row) {
+            $key = json_decode((string) $row['config'], true)['mdcEventKey'] ?? null;
+
+            if (in_array($key, ['mdcFestejoTipoLocal', 'mdcFestejoTerritorio'], true)) {
+                $marked[$key] = $row;
+            }
+        }
+
+        if (count($marked) !== 2) {
+            App::i()->log->warning('mdc: perguntas do local e do território do festejo não achadas');
+            return;
+        }
+
+        ['mdcFestejoTipoLocal' => $place, 'mdcFestejoTerritorio' => $territory] = $marked;
+
+        if ($place['step_id'] === $territory['step_id']) {
+            return;
+        }
+
+        $params = ['opportunity' => $opportunity->id, 'step' => $territory['step_id'], 'order' => $territory['display_order']];
+        $where = 'opportunity_id = :opportunity AND step_id = :step AND display_order >= :order';
+        $conn->executeStatement("UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+        $conn->executeStatement("UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+        $conn->executeStatement(
+            'UPDATE registration_field_configuration SET step_id = :step, display_order = :order WHERE id = :id',
+            ['id' => $place['id'], 'step' => $territory['step_id'], 'order' => $territory['display_order']]
+        );
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
