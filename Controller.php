@@ -93,7 +93,10 @@ class Controller extends \MapasCulturais\Controller
             $app->pass();
         }
 
-        $app->view->jsObject['config']['mdcMasters'] = ['sealId' => (new ProgramSeal)->configuredId()];
+        $app->view->jsObject['config']['mdcMasters'] = [
+            'sealId' => (new ProgramSeal)->configuredId(),
+            'formUrl' => $app->createUrl('mdc', 'index'),
+        ];
         $this->render('masters');
     }
 

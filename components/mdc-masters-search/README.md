@@ -4,7 +4,7 @@ Busca pública de Mestras e Mestres (`/mestras-e-mestres/`, F5-04), dentro do `s
 
 - Os filtros leem os dados públicos que o plugin grava no agente na aprovação (`MDC\Services\MasterPublicData`); a busca por nome também procura o nome artístico.
 - A UF pode vir no endereço (`?uf=PE`), como no mapa da home.
-- O selo vem de `$MAPAS.config.mdcMasters.sealId`, posto pela rota `mdc/masters`.
+- O selo e o endereço do cadastro (`sealId`, `formUrl`) vêm de `$MAPAS.config.mdcMasters`, posto pela rota `mdc/masters`.
 - O visual fica no tema MestresDaCultura (`_mdc-masters-search.scss`).
 
 ## Propriedades

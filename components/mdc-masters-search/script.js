@@ -11,6 +11,7 @@ app.component('mdc-masters-search', {
 
     data() {
         return {
+            formUrl: $MAPAS.config.mdcMasters?.formUrl,
             uf: '',
             city: '',
             segment: '',

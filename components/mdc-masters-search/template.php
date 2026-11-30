@@ -49,6 +49,10 @@ $this->import('
     </div>
 
     <div class="col-8">
+        <div class="mdc-masters-search__top">
+            <p class="mdc-masters-search__intro"><?php i::_e('Cadastre-se na Rede Nacional e gere seu portfólio automaticamente.') ?></p>
+            <a class="button button--primary" :href="formUrl"><?php i::_e('Fazer meu cadastro') ?></a>
+        </div>
         <mc-entities :key="JSON.stringify(query)" type="agent" :select="select" :query="query" order="name ASC" :limit="12">
             <template #header="{entities}">
                 <p v-if="!entities.loading" class="mdc-masters-search__count" role="status">
