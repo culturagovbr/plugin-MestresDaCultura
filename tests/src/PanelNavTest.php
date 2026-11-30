@@ -132,7 +132,7 @@ class PanelNavTest extends TestCase
         // logado; a Administração do core aparece conforme o papel.
         $this->assertSame(['panel-menu', 'mdc-mestres', 'mdc-festejos', 'more', 'user'], array_values(array_diff(array_keys($nav), ['admin'])));
         $this->assertSame(['', ['Painel de Controle']], [$nav['panel-menu']['label'], array_column($nav['panel-menu']['items'], 'label')]);
-        $this->assertSame(['Cadastro de Mestres e Mestras'], array_column($nav['mdc-mestres']['items'], 'label'), 'Sem "Criar": a mestra tem um cadastro só');
+        $this->assertSame(['Cadastro de Mestras e Mestres'], array_column($nav['mdc-mestres']['items'], 'label'), 'Sem "Criar": a mestra tem um cadastro só');
         $this->assertSame(['Cadastrar festejo', 'Meus festejos', 'Meus locais'], array_column($nav['mdc-festejos']['items'], 'label'));
         $this->assertSame('Minha conta', $nav['more']['label'] ?? null);
         $this->assertSame(['Conta e Privacidade'], array_column($nav['more']['items'] ?? [], 'label'), 'Sem "Meus aplicativos", que o subsite não usa');
