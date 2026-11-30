@@ -78,7 +78,7 @@ class FestivityVocabularyTest extends TestCase
         $site = $this->app->siteName;
 
         $this->assertSame("Ficha do festejo - {$site}", PageTitles::of('registration', 'view', festivity: true));
-        $this->assertSame("Formulário do festejo - {$site}", PageTitles::of('registration', 'edit', festivity: true));
+        $this->assertSame("Formulário de cadastro - {$site}", PageTitles::of('registration', 'edit', festivity: true));
         $this->assertSame("Moderação do festejo - {$site}", PageTitles::of('registration', 'evaluation', festivity: true));
         $this->assertSame("Ficha do cadastro - {$site}", PageTitles::of('registration', 'view'), 'O cadastro das mestras segue igual');
     }
