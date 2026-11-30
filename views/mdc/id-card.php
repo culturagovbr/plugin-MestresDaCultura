@@ -41,7 +41,7 @@ $profile = rtrim((string) preg_replace('#^https?://(www\.)?#i', '', $card['profi
                 <?= $signature('logo-footer') ?>
 
                 <div class="mdc-id-card__person">
-                    <p class="mdc-id-card__kicker"><?php i::_e('REDE DE MESTRAS E MESTRES') ?></p>
+                    <p class="mdc-id-card__kicker"><?php i::_e('REDE NACIONAL DE MESTRAS E MESTRES') ?></p>
                     <p class="mdc-id-card__name<?= $size ?>"><?= $e($card['name']) ?></p>
                     <?php if ($card['activities']): ?><p class="mdc-id-card__activities"><?= $e(implode(' · ', $card['activities'])) ?></p><?php endif ?>
                     <?php if ($card['city']): ?><p class="mdc-id-card__city"><?= $e($card['city']) ?></p><?php endif ?>

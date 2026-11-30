@@ -23,7 +23,7 @@ $this->import('
                 <div class="error-footer">
                     <div class="message-error">
                         <p class="text"><?= empty($festivity)
-                            ? i::__('O cadastro na Rede de Mestras e Mestres não está aberto neste momento. Tente novamente mais tarde.')
+                            ? i::__('O cadastro na Rede Nacional de Mestras e Mestres não está aberto neste momento. Tente novamente mais tarde.')
                             : i::__('O cadastro de festejos no Calendário não está aberto neste momento. Tente novamente mais tarde.') ?></p>
                         <p class="text"><?= sprintf(i::__('Se precisar de ajuda, escreva para %s.'), '<a href="mailto:suporte.mapa@cultura.gov.br">suporte.mapa@cultura.gov.br</a>') ?></p>
                     </div>

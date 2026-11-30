@@ -37,12 +37,12 @@ class ProgramMails
     static function titles(): array
     {
         return [
-            self::STARTED => i::__('[Rede de Mestras e Mestres] Seu cadastro foi iniciado'),
-            self::SENT => i::__('[Rede de Mestras e Mestres] Recebemos o seu cadastro'),
-            Moderation::MAIL_RETURNED => i::__('[Rede de Mestras e Mestres] Seu cadastro está pendente'),
-            Moderation::MAIL_RESENT => i::__('[Rede de Mestras e Mestres] Cadastro corrigido para nova análise'),
-            Moderation::MAIL_CORRECTION_RECEIVED => i::__('[Rede de Mestras e Mestres] Recebemos a sua correção'),
-            Moderation::MAIL_APPROVED => i::__('[Rede de Mestras e Mestres] Seu cadastro foi aprovado'),
+            self::STARTED => i::__('[Rede Nacional de Mestras e Mestres] Seu cadastro foi iniciado'),
+            self::SENT => i::__('[Rede Nacional de Mestras e Mestres] Recebemos o seu cadastro'),
+            Moderation::MAIL_RETURNED => i::__('[Rede Nacional de Mestras e Mestres] Seu cadastro está pendente'),
+            Moderation::MAIL_RESENT => i::__('[Rede Nacional de Mestras e Mestres] Cadastro corrigido para nova análise'),
+            Moderation::MAIL_CORRECTION_RECEIVED => i::__('[Rede Nacional de Mestras e Mestres] Recebemos a sua correção'),
+            Moderation::MAIL_APPROVED => i::__('[Rede Nacional de Mestras e Mestres] Seu cadastro foi aprovado'),
             'mdc_festejo_iniciado' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo foi iniciado'),
             'mdc_festejo_enviado' => i::__('[Calendário de Festejos Populares] Recebemos o cadastro do seu festejo'),
             'mdc_festejo_pendente' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo está pendente'),
@@ -85,7 +85,7 @@ class ProgramMails
                 : i::__('Recebemos a correção do seu cadastro, que volta para a moderação. <a href="%s">Acompanhe o seu cadastro</a>.'),
             Moderation::MAIL_APPROVED => $festivity
                 ? i::__('O cadastro do seu festejo no Calendário de Festejos Populares foi aprovado. <a href="%s">Veja o cadastro</a>.')
-                : i::__('Seu cadastro na Rede de Mestras e Mestres foi aprovado. <a href="%s">Veja o seu cadastro</a>.'),
+                : i::__('Seu cadastro na Rede Nacional de Mestras e Mestres foi aprovado. <a href="%s">Veja o seu cadastro</a>.'),
         };
     }
 }
