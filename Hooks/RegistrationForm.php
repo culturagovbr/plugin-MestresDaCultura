@@ -33,6 +33,7 @@ final class RegistrationForm
         self::speakOfTheFestivity($plugin);
         self::markFormSections($plugin);
         self::showAgeInForm($plugin);
+        self::prefillThePublicContacts($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
     }
 
@@ -304,6 +305,16 @@ final class RegistrationForm
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'registration-actions' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-exit', 'js/registration-exit.js', ['registration-actions']);
+            }
+        }, 1000);
+    }
+
+    // O contato público aceito vem preenchido com o privado (registration-contacts.js).
+    private static function prefillThePublicContacts(Plugin $plugin): void
+    {
+        App::i()->hook('Theme::enqueueComponentScript', function ($result, string $component) {
+            if ($component === 'registration-form' && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-registration-contacts', 'js/registration-contacts.js', ['registration-form']);
             }
         }, 1000);
     }
