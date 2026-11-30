@@ -282,7 +282,7 @@ final class RegistrationForm
 
     // Nos formulários do programa, a janela de envio dos anexos mostra o arquivo escolhido no lugar do título, os
     // comprovantes das mestras pedem o anexo pelo botão (registration-files.js) e a nota de cada pergunta e anexo abre
-    // pelo "?" (registration-help.js).
+    // pelo "?" (registration-help-field.js e registration-help-file.js).
     private static function adjustTheProgramAttachments(Plugin $plugin): void
     {
         $app = App::i();
@@ -307,11 +307,11 @@ final class RegistrationForm
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'entity-file' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-files', 'js/registration-files.js', ['entity-file']);
+                $this->enqueueScript('components', 'mdc-registration-help-file', 'js/registration-help-file.js', ['entity-file', 'mdc-registration-files']);
             }
 
-            // Depois dos dois componentes que o script ajusta.
-            if (in_array($component, ['entity-field', 'entity-file'], true) && Plugin::isTheme()) {
-                $this->enqueueScript('components', 'mdc-registration-help', 'js/registration-help.js', ['entity-field', 'entity-file', 'mdc-registration-files']);
+            if ($component === 'entity-field' && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-registration-help-field', 'js/registration-help-field.js', ['entity-field']);
             }
         }, 1000);
     }
