@@ -382,6 +382,18 @@ return [
         }
     },
 
+    // O exemplo nos editais estadual e municipal e o complemento da legenda do benefício social; sem a oportunidade do
+    // programa, fica pendente.
+    'mdc: dá exemplo aos editais e completa a legenda do benefício social' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\PrizesStep::apply($opportunity) as $missing) {
+            App::i()->log->warning("mdc: etapa de premiações não ajustada: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
