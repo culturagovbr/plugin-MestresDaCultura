@@ -35,14 +35,10 @@ $this->import('
                 </label>
             </template>
             <template #content>
-                <mdc-acting-list v-if="isChecked(segment)" :parent="segment"></mdc-acting-list>
+                <mdc-acting-list v-if="isChecked(segment)" :at="'n' + segment.id" :level="2" :label="segment.name" :items="segment.children"></mdc-acting-list>
                 <p v-else class="mdc-acting-field__empty">{{format('fechado', segment.children.length)}}</p>
             </template>
         </mc-accordion>
 
-        <div class="field">
-            <label :for="'mdc-acting-general-' + uid">{{text('outro geral')}}</label>
-            <input type="text" :id="'mdc-acting-general-' + uid" :value="otherOf(null)" :placeholder="text('outro geral ajuda')" :maxlength="otherMaxLength" :disabled="disabled" @change="setOther(null, $event.target.value)">
-        </div>
     </template>
 </div>

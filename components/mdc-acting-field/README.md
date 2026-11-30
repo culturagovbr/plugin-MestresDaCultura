@@ -1,12 +1,14 @@
 # Componente `<mdc-acting-field>`
 
-Campo da pergunta "Atuação Cultural" do cadastro: a árvore Segmento › Tipologia › Subtipologia › Atividade, com seleção múltipla e um "Outro" em texto livre em cada lista. É o campo do tipo `mdc-atuacao` (`MDC\Services\ActingField`).
+Campo da pergunta "Atuação Cultural" do cadastro: a árvore Segmento › Tipologia › Subtipologia › Atividade, com seleção múltipla. Toda lista tem um campo aberto, e a Subtipologia e a Atividade têm também "Não identificado". Cada caminho vai até a Atividade. É o campo do tipo `mdc-atuacao` (`MDC\Services\ActingField`).
 
 - Não é usado direto nas telas: o plugin o injeta no `<entity-field>` pelo gancho `template(<<*>>.<<*>>.entity-field-label):after` quando o campo é do tipo `mdc-atuacao`. Rótulo, descrição, obrigatoriedade e erros continuam vindo do `<entity-field>`.
 - A árvore vem da rota `GET mdc/tree`, só quando o campo aparece.
 - Marcar um item marca os pais; desmarcar leva o que está abaixo dele e os "Outro" de dentro.
-- Um segmento por `<mc-accordion>`, aberto quando marcado; cada nível abaixo é um `<mdc-acting-list>`.
-- A resposta é um espelho do que foi escolhido, para não depender da árvore viva: `{nodes: [{id, parent, name}], others: [{parent, text}]}`, ou `null` quando não há nada marcado (é o que faz a obrigatoriedade do core funcionar). `parent: null` em `others` é o "Não encontrou sua atuação na lista?". Os nomes gravados vêm sempre do servidor.
+- Abaixo de todo item marcado, de todo texto preenchido e de todo "Não identificado" marcado abre a lista do nível seguinte, até a Atividade.
+- "Não identificado" fica sozinho na lista: marcado, tira os itens e o texto dela; marcar um item ou escrever o texto o tira.
+- Um segmento por `<mc-accordion>`, aberto quando marcado; cada nível abaixo é um `<mdc-acting-list>`, com título e "?" que abre a explicação do nível.
+- A resposta é um espelho do que foi escolhido, para não depender da árvore viva: `{nodes: [{id, parent, name}], others: [{parent, text}], more: [{at, text} | {at, unidentified: true}]}`, ou `null` quando não há nada marcado (é o que faz a obrigatoriedade do core funcionar). `more` guarda o "Não identificado" e os textos abaixo de texto ou de "Não identificado" (formato em `ActingField`). `parent: null` em `others` é o "Outro" geral antigo: o formulário não o oferece mais, só o mostra no "Selecionados" para ser removido. Os nomes gravados vêm sempre do servidor.
 - **Rascunho** segue a árvore atual: nomes atualizados; o que a curadoria tirou da lista é desmarcado ao abrir, com o que estava abaixo, e um aviso diz o que saiu; item mudado de lugar continua marcado, com o caminho novo.
 - **Inscrição enviada** mostra o espelho gravado, mesmo que a árvore tenha mudado depois.
 - O visual fica no tema MestresDaCultura (`_mdc-acting-field.scss`, `_check-row.scss`, `_subtipologia-box.scss`).
