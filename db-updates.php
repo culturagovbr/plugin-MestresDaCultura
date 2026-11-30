@@ -796,6 +796,72 @@ return [
         }
     },
 
+    // Nas inscrições enviadas do programa com a resposta de fotos ou vídeos vazia, a resposta passa a ter as fotos e os
+    // vídeos do perfil. Sem a oportunidade das mestras, fica pendente.
+    'mdc: guarda nas inscrições enviadas os vídeos e as fotos do perfil' => function () {
+        if (!(new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $app->disableAccessControl();
+
+        try {
+            foreach ((new \MDC\Services\ProgramOpportunities)->configured() as $program) {
+                if (!$opportunity = $program->get()) {
+                    continue;
+                }
+
+                $fields = $conn->fetchAllKeyValue(
+                    "SELECT id, config::json->>'entityField' FROM registration_field_configuration
+                        WHERE opportunity_id = :id AND field_type = 'agent-owner-field' AND config::json->>'entityField' IN ('@gallery', '@videos')",
+                    ['id' => $opportunity->id]
+                );
+
+                if (!$fields) {
+                    continue;
+                }
+
+                $registrations = $conn->fetchAllKeyValue('SELECT id, agent_id FROM registration WHERE opportunity_id = :id AND status > 0', ['id' => $opportunity->id]);
+
+                foreach ($registrations as $registration => $agentId) {
+                    if (!$agent = $app->repo('Agent')->find($agentId)) {
+                        continue;
+                    }
+
+                    foreach ($fields as $fieldId => $entityField) {
+                        $key = "field_{$fieldId}";
+                        $answer = trim((string) $conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration, 'key' => $key]));
+
+                        if (!in_array($answer, ['', '[]', 'null'], true)) {
+                            continue;
+                        }
+
+                        // No formato que o campo do agente grava na resposta.
+                        $items = $entityField === '@videos'
+                            ? array_map(fn ($video) => ['id' => $video->id, 'title' => $video->title, 'value' => $video->value, 'group' => $video->group], $agent->getMetaLists('videos') ?: [])
+                            : array_map(fn ($file) => ['id' => $file->id, 'name' => $file->name, 'url' => $file->url, 'description' => $file->description], $agent->getFiles('gallery') ?: []);
+
+                        if (!$items) {
+                            continue;
+                        }
+
+                        $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration, 'key' => $key]);
+                        $conn->insert('registration_meta', [
+                            'id' => $conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
+                            'object_id' => $registration,
+                            'key' => $key,
+                            'value' => json_encode(array_values($items)),
+                        ]);
+                    }
+                }
+            }
+        } finally {
+            $app->enableAccessControl();
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();
