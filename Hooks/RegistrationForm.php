@@ -23,6 +23,7 @@ final class RegistrationForm
         self::renderFieldComponents($plugin);
         self::validateOwnFields($plugin);
         self::validatePrizeIdOnSend($plugin);
+        self::validateRegionOnSend($plugin);
         self::validateFestivityFieldsOnSend($plugin);
         self::freezeOwnFieldsOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
@@ -34,6 +35,7 @@ final class RegistrationForm
         self::markFormSections($plugin);
         self::showAgeInForm($plugin);
         self::prefillThePublicContacts($plugin);
+        self::filterStatesByRegion($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
     }
 
@@ -116,6 +118,17 @@ final class RegistrationForm
                         $errors[$field->fieldName][] = $message;
                     }
                 }
+            }
+        });
+    }
+
+    // No envio, a cidade é da região escolhida (Services\AddressRegion).
+    private static function validateRegionOnSend(Plugin $plugin): void
+    {
+        App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
+            /** @var Registration $this */
+            if ([$field, $message] = Services\AddressRegion::errorOf($this) ?? [null, null]) {
+                $errors[$field][] = $message;
             }
         });
     }
@@ -305,6 +318,17 @@ final class RegistrationForm
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'registration-actions' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-exit', 'js/registration-exit.js', ['registration-actions']);
+            }
+        }, 1000);
+    }
+
+    // Os estados filtrados pela região escolhida (select-municipio-region.js).
+    private static function filterStatesByRegion(Plugin $plugin): void
+    {
+        App::i()->hook('Theme::enqueueComponentScript', function ($result, string $component) {
+            if ($component === 'select-municipio' && Plugin::isTheme()) {
+                $this->jsObject['config']['mdcAddressRegions'] = Services\AddressRegion::STATES;
+                $this->enqueueScript('components', 'mdc-select-municipio-region', 'js/select-municipio-region.js', ['select-municipio']);
             }
         }, 1000);
     }
