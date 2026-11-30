@@ -48,7 +48,7 @@ class ProgramVocabulary
         'Inscrição realizada em' => 'Festejo cadastrado em',
         'Inscrição sem data de envio.' => 'Festejo sem data de envio.',
         'Fase de inscrições' => 'Fase de cadastro do festejo',
-        'Formulário de inscrição' => 'Formulário do festejo',
+        'Formulário de inscrição' => 'Formulário de cadastro',
         'Informações da inscrição' => 'Informações do festejo',
         'Os dados da sua inscrição serão salvos automaticamente a cada {{resultTime}} segundos.' => 'Os dados do festejo serão salvos automaticamente a cada {{resultTime}} segundos.',
         'Ops! Encontramos erros no preenchimento da inscrição' => 'Ops! Encontramos erros no preenchimento do festejo',

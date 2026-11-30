@@ -40,7 +40,7 @@ class PageTitles
                 default => null,
             },
             'registration.single', 'registration.view' => $program ? ($festivity ? i::__('Ficha do festejo') : i::__('Ficha do cadastro')) : i::__('Inscrição'),
-            'registration.edit', 'registration.registrationEdit' => $program ? ($festivity ? i::__('Formulário do festejo') : i::__('Formulário de cadastro')) : i::__('Inscrição'),
+            'registration.edit', 'registration.registrationEdit' => $program ? i::__('Formulário de cadastro') : i::__('Inscrição'),
             'registration.evaluation' => $program ? ($festivity ? i::__('Moderação do festejo') : i::__('Moderação do cadastro')) : i::__('Avaliação'),
             'panel.mdc-tree-curation' => CurationTrees::of(CurationTrees::requested($data['tree'] ?? null))['title'],
             'site.error' => match ((int) ($data['code'] ?? 0)) {
