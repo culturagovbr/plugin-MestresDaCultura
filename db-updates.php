@@ -394,6 +394,18 @@ return [
         }
     },
 
+    // O festejo da mestra pergunta "Onde acontece?" uma vez, com estado e cidade pela pergunta de município do core;
+    // a cidade da mestra recebe a marca antes. Sem a oportunidade do programa, fica pendente.
+    'mdc: pergunta uma vez onde acontece o festejo da mestra, com a lista de cidades' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        foreach (\MDC\Services\MasterFestivityPlace::apply($opportunity) as $missing) {
+            App::i()->log->warning("mdc: lugar do festejo da mestra não ajustado: {$missing}");
+        }
+    },
+
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $filled = \MDC\Services\MasterPublicData::fillRegions();

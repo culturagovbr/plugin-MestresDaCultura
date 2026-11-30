@@ -51,8 +51,9 @@ class MasterPortfolio
         'festivity' => ['Festejo popular', 'Você organiza algum festejo popular?'],
         'festivityName' => ['Festejo popular', 'Qual o nome do festejo popular?'],
         'festivityYears' => ['Festejo popular', 'Há quantos anos você realiza o festejo?'],
-        'festivityState' => ['Festejo popular', 'Onde acontece? Estado'],
-        'festivityCity' => ['Festejo popular', 'Onde acontece? Cidade'],
+        'festivityCountry' => ['Festejo popular', MasterFestivityPlace::COUNTRY],
+        'festivityPlace' => ['Festejo popular', MasterFestivityPlace::PLACE],
+        'festivityAbroad' => ['Festejo popular', MasterFestivityPlace::ABROAD],
     ];
 
     private const STATE_PRIZE = 'Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?';
@@ -109,7 +110,7 @@ class MasterPortfolio
 
             return [
                 'name' => $profile['knownAs'] ?: $profile['name'],
-                'city' => MasterProfile::cityOf($registration),
+                'city' => MasterAddress::cityOf($registration),
                 'since' => $profile['since'],
                 'activities' => array_slice(MasterProfile::activities(MasterProfile::actingOf($registration) ?? []), 0, MasterProfile::HEADER_ACTIVITIES),
                 'photo' => $agent->avatar?->url,
@@ -242,7 +243,7 @@ class MasterPortfolio
             $years = (int) self::answer($answers, 'festivityYears');
             $lines[] = $line(
                 $name,
-                implode(', ', array_filter([self::answer($answers, 'festivityCity'), self::answer($answers, 'festivityState')])),
+                self::answer($answers, 'festivityPlace') ?: self::answer($answers, 'festivityAbroad'),
                 $years > 0 ? sprintf(i::__('realiza há %s'), self::years($years)) : ''
             );
         }
