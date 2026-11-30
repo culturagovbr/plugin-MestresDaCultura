@@ -50,7 +50,7 @@ class MasterPublicData
         try {
             $registration->opportunity->registerRegistrationMetadata();
             $acting = MasterProfile::actingOf($registration);
-            $city = MasterProfile::cityOf($registration);
+            $city = MasterAddress::cityOf($registration);
             $ids = array_column($acting['nodes'] ?? [], 'id');
 
             $agent->{self::KNOWN_AS} = MasterProfile::knownAsOf($registration);

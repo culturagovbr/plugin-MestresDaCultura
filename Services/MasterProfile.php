@@ -46,7 +46,7 @@ class MasterProfile
             // Registra os campos do formulário como metadados da inscrição.
             $opportunity->registerRegistrationMetadata();
             $acting = $registration ? self::actingOf($registration) : null;
-            $city = $registration ? self::cityOf($registration) : '';
+            $city = $registration ? MasterAddress::cityOf($registration) : '';
             $knownAs = (string) $agent->{MasterPublicData::KNOWN_AS};
             $festivities = FestivityField::festivitiesOf($agent, $registration);
         } finally {
@@ -100,18 +100,6 @@ class MasterProfile
         }
 
         return null;
-    }
-
-    // A cidade do campo de município, gravada como "Olinda, PE".
-    static function cityOf(Registration $registration): string
-    {
-        foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
-            if ($field->fieldType === 'municipio' && is_string($registration->{$field->fieldName})) {
-                return $registration->{$field->fieldName};
-            }
-        }
-
-        return '';
     }
 
     // O nome artístico enviado: a resposta do campo ou, sem ela, a cópia do perfil feita no envio.

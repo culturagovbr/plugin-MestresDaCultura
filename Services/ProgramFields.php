@@ -20,7 +20,13 @@ class ProgramFields
         FestivityPublication::EVENT_KEY => 'vai para a página do festejo',
         'mdcRole' => 'ID do painel',
         Moderation::BLOCK => 'reabre junto na correção',
-        AddressRegion::MARK => 'filtra os estados pela região',
+        AddressRegion::MARK => 'endereço da mestra',
+    ];
+
+    // O motivo de cada valor da marca de endereço.
+    const ADDRESS_REASONS = [
+        AddressRegion::REGION => 'filtra os estados pela região',
+        MasterAddress::CITY => 'cidade do perfil',
     ];
 
     // Tipos próprios que existem uma vez só no formulário.
@@ -35,9 +41,6 @@ class ProgramFields
         FestivityMastersField::SLUG,
         FestivityPeriodField::SLUG,
     ];
-
-    // A cidade do perfil, no formulário das mestras.
-    const CITY_TYPE = 'municipio';
 
     // O campo do perfil que grava a lista inteira de links.
     const LINKS = '@links';
@@ -54,8 +57,10 @@ class ProgramFields
         }
 
         foreach (self::MARKS as $mark => $reason) {
-            if ((((array) $field->config)[$mark] ?? null) !== null) {
-                return i::__($reason);
+            $value = ((array) $field->config)[$mark] ?? null;
+
+            if ($value !== null) {
+                return i::__($mark === AddressRegion::MARK ? (self::ADDRESS_REASONS[$value] ?? $reason) : $reason);
             }
         }
 
@@ -63,8 +68,8 @@ class ProgramFields
             return i::__('tipo próprio do programa');
         }
 
-        if ($field->fieldType === self::CITY_TYPE && !$this->program->isFestivityOpportunity($field->owner)) {
-            return i::__('cidade do perfil');
+        if (!$this->program->isFestivityOpportunity($field->owner) && MasterAddress::isCity($field)) {
+            return i::__(self::ADDRESS_REASONS[MasterAddress::CITY]);
         }
 
         return null;
@@ -116,7 +121,6 @@ class ProgramFields
         }
 
         $isUnique = fn (RegistrationFieldConfiguration $other) => in_array($other->fieldType, self::UNIQUE_TYPES, true)
-            || ($other->fieldType === self::CITY_TYPE && !$this->program->isFestivityOpportunity($other->owner))
             || (((array) $other->config)['entityField'] ?? null) === self::LINKS;
 
         if (!$isUnique($field) || ($field->id && !$this->changedKind($field))) {

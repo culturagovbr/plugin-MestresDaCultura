@@ -140,13 +140,12 @@ class AddressRegion
     // O erro de envio quando a cidade não é da região escolhida; null sem as duas respostas.
     static function errorOf(Registration $registration): ?array
     {
-        $region = $city = null;
+        $region = null;
+        $city = MasterAddress::cityFieldOf($registration->opportunity);
 
         foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
             if ((((array) $field->config)[self::MARK] ?? null) === self::REGION) {
                 $region = $field;
-            } elseif ($field->fieldType === ProgramFields::CITY_TYPE) {
-                $city = $field;
             }
         }
 
@@ -160,25 +159,23 @@ class AddressRegion
         return $chosen !== '' && $uf !== '' && self::of($uf) !== $chosen ? [$region->fieldName, self::mismatch()] : null;
     }
 
-    /** @return array{?int, ?int} o id da pergunta da região e o da de município, lidos no banco */
+    /** @return array{?int, ?int} o id da pergunta da região e o da cidade da mestra, lidos no banco */
     private static function fieldIds(Opportunity $opportunity): array
     {
         $rows = App::i()->conn->fetchAllAssociative(
-            'SELECT id, field_type, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY id',
+            'SELECT id, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY id',
             ['id' => $opportunity->id]
         );
-        $region = $city = null;
+        $region = null;
 
         foreach ($rows as $row) {
             $config = json_decode((string) $row['config'], true);
 
             if (is_array($config) && ($config[self::MARK] ?? null) === self::REGION) {
                 $region ??= (int) $row['id'];
-            } elseif ($row['field_type'] === ProgramFields::CITY_TYPE) {
-                $city ??= (int) $row['id'];
             }
         }
 
-        return [$region, $city];
+        return [$region, MasterAddress::cityIdOf($opportunity)];
     }
 }

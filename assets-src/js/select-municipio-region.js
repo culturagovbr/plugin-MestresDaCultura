@@ -1,4 +1,4 @@
-// Na lista de estados do formulário, só os da região escolhida; a cidade de fora da região é limpa.
+// Na lista de estados da cidade da mestra, só os da região escolhida; a cidade de fora da região é limpa.
 (function () {
     const component = app.component('select-municipio');
 
@@ -34,11 +34,13 @@
 
     component.mixins = [...(component.mixins ?? []), {
         computed: {
-            // A resposta da pergunta da região, achada pela marca na configuração.
+            // A resposta da pergunta da região, só na pergunta da cidade da mestra; as duas achadas pela marca.
             mdcRegion() {
-                const field = ($MAPAS.config.registrationForm?.fields ?? []).find((item) => item.config?.mdcAddress === 'region');
+                const fields = $MAPAS.config.registrationForm?.fields ?? [];
+                const city = fields.find((item) => item.fieldName === this.prop)?.config?.mdcAddress === 'city';
+                const region = fields.find((item) => item.config?.mdcAddress === 'region');
 
-                return field ? this.entity[field.fieldName] : null;
+                return city && region ? this.entity[region.fieldName] : null;
             },
         },
 

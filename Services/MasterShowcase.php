@@ -100,12 +100,10 @@ class MasterShowcase
             return null;
         }
 
-        $fields = ['acting' => '', 'city' => ''];
+        $fields = ['acting' => '', 'city' => MasterAddress::cityFieldOf($opportunity)?->fieldName ?? ''];
         foreach ($opportunity->registrationFieldConfigurations as $field) {
             if ($field->fieldType === ActingField::SLUG && !$fields['acting']) {
                 $fields['acting'] = $field->fieldName;
-            } elseif ($field->fieldType === 'municipio' && !$fields['city']) {
-                $fields['city'] = $field->fieldName;
             }
         }
 
