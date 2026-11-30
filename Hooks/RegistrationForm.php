@@ -127,7 +127,8 @@ final class RegistrationForm
     {
         App::i()->hook('entity(Registration).sendValidationErrors', function (&$errors) {
             /** @var Registration $this */
-            if ([$field, $message] = Services\AddressRegion::errorOf($this) ?? [null, null]) {
+            if ($error = Services\AddressRegion::errorOf($this)) {
+                [$field, $message] = $error;
                 $errors[$field][] = $message;
             }
         });

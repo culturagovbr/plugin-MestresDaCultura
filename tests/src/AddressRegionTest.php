@@ -141,5 +141,6 @@ class AddressRegionTest extends TestCase
         $right->registerFieldsMetadata();
         $this->assertSame([AddressRegion::mismatch()], $wrong->getSendValidationErrors()["field_{$region}"] ?? null);
         $this->assertArrayNotHasKey("field_{$region}", $right->getSendValidationErrors());
+        $this->assertArrayNotHasKey('', $right->getSendValidationErrors(), 'Sem erro vazio quando a cidade é da região');
     }
 }
