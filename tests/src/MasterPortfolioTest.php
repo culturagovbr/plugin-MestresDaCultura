@@ -68,8 +68,9 @@ class MasterPortfolioTest extends TestCase
                     ->createField('nova', 'text', title: 'Pergunta nova')
                     ->createField('secao3', 'section', title: 'Notório saber')
                     ->createField('notorio', 'select', title: 'Já foi titulado(a) ou certificado(a) com notório saber?', options: ['Sim', 'Não'])
-                    ->createField('notorioTexto', 'textarea', title: 'Descrição curta do reconhecimento', field_condition: 'notorio:Sim')
-                    ->createField('notorioOutro', 'text', title: 'Descrição curta do reconhecimento')
+                    ->createField('notorioTexto', 'text', title: 'Qual o nome da Instituição de Ensino Superior que o/a titulou ou certificou com o Notório Saber?', field_condition: 'notorio:Sim')
+                    ->createField('notorioData', 'date', title: 'Informe a data da sua titulação ou certificação.', field_condition: 'notorio:Sim')
+                    ->createField('notorioOutro', 'text', title: 'Qual o nome da Instituição de Ensino Superior que o/a titulou ou certificou com o Notório Saber?')
                 ->createStep('Etapa 3', 3)
                     ->createField('secao4', 'section', title: 'Premiações')
                     ->createField('id', 'text', title: 'Informe o seu ID')
@@ -294,10 +295,10 @@ class MasterPortfolioTest extends TestCase
 
     function testTheListedAnswersOfTheTrajectory()
     {
-        $registration = $this->approved(['reconhecida' => 'Não', 'estado' => 'Não', 'municipio' => 'Não', 'festejo' => 'Não', 'notorio' => 'Sim', 'notorioTexto' => 'Doutora da tradição', 'notorioOutro' => 'Segunda descrição']);
+        $registration = $this->approved(['reconhecida' => 'Não', 'estado' => 'Não', 'municipio' => 'Não', 'festejo' => 'Não', 'notorio' => 'Sim', 'notorioTexto' => 'Universidade Federal do Oeste – UFOE', 'notorioData' => '2020-05-10', 'notorioOutro' => 'Segunda descrição']);
 
         $this->assertSame(
-            [['title' => 'Notório saber', 'lines' => ['Título ou certificado de notório saber.', 'Doutora da tradição']]],
+            [['title' => 'Notório saber', 'lines' => ['Título ou certificado de notório saber.', 'Universidade Federal do Oeste – UFOE', 'Em 10/05/2020.']]],
             (new MasterPortfolio)->of($this->app->user, $registration)['milestones'],
             'Só o que foi respondido com "Sim", e a primeira pergunta de título repetido'
         );
