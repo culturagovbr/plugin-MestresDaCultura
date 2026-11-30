@@ -303,6 +303,54 @@ class MasterPortfolioTest extends TestCase
         );
     }
 
+    function testThePrivateContactMovesBeforeTheConsent()
+    {
+        $id = fn (string $name) => (int) substr($this->opportunityBuilder->getFieldName($name), 6);
+        $this->app->conn->executeStatement(
+            "UPDATE registration_field_configuration SET field_type = 'agent-owner-field', config = :config WHERE id = :id",
+            ['id' => $id('emailPrivado'), 'config' => json_encode(['entityField' => 'emailPrivado'])]
+        );
+        // A ordem do formulário: o público antes do privado.
+        foreach (['aceiteEmail', 'email', 'emailPrivado', 'aceiteTelefone', 'telefone'] as $position => $name) {
+            $this->app->conn->executeStatement('UPDATE registration_field_configuration SET display_order = :order WHERE id = :id', ['order' => $position + 1, 'id' => $id($name)]);
+        }
+        $refresh = fn () => array_map(fn ($field) => $this->app->em->refresh($field), $this->opportunity->registrationFieldConfigurations);
+        $order = fn () => array_map('intval', $this->app->conn->fetchFirstColumn(
+            'SELECT id FROM registration_field_configuration WHERE id IN (:ids) ORDER BY display_order',
+            ['ids' => array_map($id, ['aceiteEmail', 'email', 'emailPrivado', 'aceiteTelefone', 'telefone'])],
+            ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+        ));
+        $expected = array_map($id, ['emailPrivado', 'aceiteEmail', 'email', 'aceiteTelefone', 'telefone']);
+
+        $refresh();
+        $this->assertSame(['telefonePublico'], MasterPortfolio::putThePrivateContactsFirst($this->opportunity), 'Sem o telefone privado, nada se move nele');
+        $this->assertSame($expected, $order());
+
+        $refresh();
+        MasterPortfolio::putThePrivateContactsFirst($this->opportunity);
+        $this->assertSame($expected, $order(), 'Rodar de novo não muda a ordem');
+    }
+
+    function testAContactWithAnotherItemInTheMiddleStaysAsItIs()
+    {
+        $id = fn (string $name) => (int) substr($this->opportunityBuilder->getFieldName($name), 6);
+        $this->app->conn->executeStatement(
+            "UPDATE registration_field_configuration SET field_type = 'agent-owner-field', config = :config WHERE id = :id",
+            ['id' => $id('emailPrivado'), 'config' => json_encode(['entityField' => 'emailPrivado'])]
+        );
+        // A raça entre o e-mail público e o privado.
+        foreach (['aceiteEmail', 'email', 'raca', 'emailPrivado'] as $position => $name) {
+            $this->app->conn->executeStatement('UPDATE registration_field_configuration SET display_order = :order WHERE id = :id', ['order' => $position + 1, 'id' => $id($name)]);
+        }
+        array_map(fn ($field) => $this->app->em->refresh($field), $this->opportunity->registrationFieldConfigurations);
+
+        $this->assertContains('emailPublico', MasterPortfolio::putThePrivateContactsFirst($this->opportunity));
+        $this->assertSame([1, 2, 3, 4], array_map(
+            fn ($name) => (int) $this->app->conn->fetchOne('SELECT display_order FROM registration_field_configuration WHERE id = :id', ['id' => $id($name)]),
+            ['aceiteEmail', 'email', 'raca', 'emailPrivado']
+        ), 'Nada se move');
+    }
+
     function testARenamedOrMovedQuestionStaysInThePortfolioAndMarkingRunsOnce()
     {
         $field = (int) substr($this->opportunityBuilder->getFieldName('anos'), 6);
