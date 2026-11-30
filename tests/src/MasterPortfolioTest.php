@@ -6,6 +6,8 @@ use MapasCulturais\Entities\MetaList;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MDC\Services\ActingField;
+use MDC\Services\AddressRegion;
+use MDC\Services\MasterAddress;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\MasterPortfolio;
 use MDC\Services\MasterPublicData;
@@ -59,7 +61,7 @@ class MasterPortfolioTest extends TestCase
                     ->createField('emailPrivado', 'text', title: 'E-mail (privado)')
                     ->createField('aceiteTelefone', 'checkbox', title: 'Aceito que meu telefone fique disponível ao público')
                     ->createField('telefone', 'agent-owner-field', title: 'Telefone (público)', field_condition: 'aceiteTelefone:1', config: ['entityField' => 'telefonePublico'])
-                    ->createField('cidade', 'municipio', title: 'Qual Cidade você vive?')
+                    ->createField('cidade', 'municipio', title: 'Qual Cidade você vive?', config: [AddressRegion::MARK => MasterAddress::CITY])
                     ->createField('raca', 'text', title: 'Raça/Cor')
                 ->createStep('Etapa 2', 2)
                     ->createField('secao2', 'section', title: 'Reconhecimento pela comunidade')
@@ -87,8 +89,9 @@ class MasterPortfolioTest extends TestCase
                     ->createField('festejo', 'select', title: 'Você organiza algum festejo popular?', options: ['Sim', 'Não'])
                     ->createField('festejoNome', 'text', title: 'Qual o nome do festejo popular?', field_condition: 'festejo:Sim')
                     ->createField('festejoAnos', 'number', title: 'Há quantos anos você realiza o festejo?', field_condition: 'festejo:Sim')
-                    ->createField('festejoEstado', 'text', title: 'Onde acontece? Estado', field_condition: 'festejo:Sim')
-                    ->createField('festejoCidade', 'text', title: 'Onde acontece? Cidade', field_condition: 'festejo:Sim')
+                    ->createField('festejoPais', 'select', title: 'Onde acontece?', field_condition: 'festejo:Sim', options: ['Brasil', 'Outro país'])
+                    ->createField('festejoLugar', 'municipio', title: 'Estado e cidade', field_condition: 'festejoPais:Brasil')
+                    ->createField('festejoFora', 'text', title: 'Informe o país e a cidade', field_condition: 'festejoPais:Outro país')
                 ->done()
             ->save()
             ->refresh()
@@ -135,7 +138,7 @@ class MasterPortfolioTest extends TestCase
             'cidade' => 'Cunha, SP', 'reconhecida' => 'Sim', 'anos' => 30, 'notorio' => 'Não', 'notorioTexto' => 'Texto que não vale',
             'estado' => 'Sim', 'estadoEdital' => 'Mestres do Ceará 2019', 'municipio' => 'Sim', 'municipioEdital' => 'Saberes de Cunha 2021',
             'aceiteEmail' => true, 'email' => 'publico@example.com', 'aceiteTelefone' => false, 'telefone' => self::PRIVATE_VALUES[3],
-            'festejo' => 'Sim', 'festejoNome' => 'Festa do 13 de Maio', 'festejoAnos' => 35, 'festejoEstado' => 'São Paulo', 'festejoCidade' => 'Cunha',
+            'festejo' => 'Sim', 'festejoNome' => 'Festa do 13 de Maio', 'festejoAnos' => 35, 'festejoPais' => 'Brasil', 'festejoLugar' => 'Cunha, SP', 'festejoFora' => 'Portugal, Lisboa',
             'atuacao' => ['nodes' => [['id' => 1, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => 4, 'parent' => 1, 'name' => 'Artesanato']], 'others' => [['parent' => 1, 'text' => 'Outro livre']]],
         ];
 
@@ -175,7 +178,7 @@ class MasterPortfolioTest extends TestCase
         $this->assertSame([
             ['title' => 'Reconhecimento pela comunidade', 'lines' => ['Reconhecimento formal da comunidade há 30 anos.']],
             ['title' => 'Prêmios', 'lines' => ['Mestres do Ceará 2019', 'Saberes de Cunha 2021 (município)']],
-            ['title' => 'Festejos', 'lines' => ['Festa do 13 de Maio (Cunha, São Paulo), realiza há 35 anos']],
+            ['title' => 'Festejos', 'lines' => ['Festa do 13 de Maio (Cunha, SP), realiza há 35 anos']],
         ], $portfolio['milestones'], 'Cada edital no prêmio dele, e só os blocos com resposta');
         $this->assertSame(['publico@example.com'], $portfolio['contacts'], 'Só o contato aceito');
         $this->assertSame([['title' => 'Minha história', 'url' => 'https://example.com/video']], $portfolio['links'], 'Só endereços http');

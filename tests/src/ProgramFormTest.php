@@ -128,7 +128,9 @@ class ProgramFormTest extends TestCase
 
         $this->assertSame(400, $this->post('index', [], $base + ['fieldType' => ActingField::SLUG]), 'Segunda atuação é recusada');
         $this->assertSame(200, $this->post('index', [], $base + ['fieldType' => 'municipio']), 'Primeira cidade passa');
-        $this->assertSame(400, $this->post('index', [], $base + ['fieldType' => 'municipio']), 'Segunda cidade é recusada');
+        $this->assertSame(200, $this->post('index', [], $base + ['fieldType' => 'municipio', 'config' => ['mdcAddress' => 'city']]), 'Segunda cidade passa, como a do festejo');
+        $second = json_decode((string) $this->app->response->getBody(), true);
+        $this->assertSame([], $this->configOf($second['id']), 'Sem a marca de cidade da mestra');
     }
 
     function testTheTypeOfAProgramQuestionStaysAndTheTextChanges()
