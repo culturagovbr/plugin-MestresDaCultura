@@ -119,4 +119,18 @@ class CorrectionValidationTest extends TestCase
         $returned = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $invalid])->getSendValidationErrors();
         $this->assertArrayNotHasKey($acting, $returned, 'Na correção, o campo não reaberto não trava o reenvio');
     }
+
+    function testInTheCorrectionTheReopenedActingMustReachTheActivity()
+    {
+        $opportunity = $this->createOpportunity();
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $acting = $this->field('atuacao');
+        $short = ['nodes' => [1, 4], 'others' => []];
+
+        $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $short])->getSendValidationErrors();
+        $this->assertContains(ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato']), $reopened[$acting] ?? [], 'Reaberta, a Atuação vai até a Atividade');
+
+        $kept = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $short])->getSendValidationErrors();
+        $this->assertArrayNotHasKey($acting, $kept, 'Não reaberta, a Atuação antiga não é cobrada');
+    }
 }

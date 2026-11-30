@@ -78,6 +78,14 @@ class ActingFieldDepthTest extends TestCase
         );
     }
 
+    function testListsTheNestedTextsWithTheItemAndThePathAboveThem()
+    {
+        $this->assertSame([
+            ['node' => 1, 'path' => ['Outro: Renda'], 'text' => 'Bilro'],
+            ['node' => 20, 'path' => ['Não identificado'], 'text' => 'Pote'],
+        ], ActingField::nestedTexts($this->complete()));
+    }
+
     function testShowsTextsAndUnidentifiedOnTheirPaths()
     {
         $this->assertSame(
