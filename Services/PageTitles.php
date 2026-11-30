@@ -20,7 +20,7 @@ class PageTitles
         $program = ProgramVocabulary::appliesTo(App::i()->user);
 
         $title = match ("{$controller}.{$action}") {
-            'mdc.masters' => i::__('Mestras e Mestres'),
+            'mdc.masters' => i::__('Rede Nacional de Mestras e Mestres'),
             'mdc.festivities' => i::__('Festejos Populares'),
             'mdc.festivity' => i::__('Cadastrar festejo'),
             'mdc.editFestivity' => i::__('Editar festejo'),

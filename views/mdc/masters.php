@@ -18,10 +18,10 @@ $this->import('
 
 $this->breadcrumb = [
     ['label' => i::__('Início'), 'url' => $app->createUrl('site', 'index')],
-    ['label' => i::__('Mestras e Mestres')],
+    ['label' => i::__('Rede Nacional de Mestras e Mestres')],
 ];
 ?>
-<search page-title="<?= htmlspecialchars(i::__('Mestras e Mestres')) ?>" entity-type="agent" :initial-pseudo-query="{}">
+<search page-title="<?= htmlspecialchars(i::__('Rede Nacional de Mestras e Mestres')) ?>" entity-type="agent" :initial-pseudo-query="{}">
     <template #default="{pseudoQuery}">
         <?php // As abas da busca do core, em que o filtro se apoia. ?>
         <mc-tabs class="search__tabs">

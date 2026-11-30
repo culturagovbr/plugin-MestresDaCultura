@@ -88,7 +88,7 @@ class ProgramBreadcrumb
 
         return [
             ['label' => i::__('Início'), 'url' => $app->createUrl('site', 'index')],
-            ['label' => i::__('Mestras e Mestres'), 'url' => $app->createUrl('mdc', 'masters')],
+            ['label' => i::__('Rede Nacional de Mestras e Mestres'), 'url' => $app->createUrl('mdc', 'masters')],
             ['label' => $name],
         ];
     }
