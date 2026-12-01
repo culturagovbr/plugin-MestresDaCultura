@@ -70,9 +70,11 @@
     {
       "isFirstPhase": true,
       "isDataCollection": "1",
-      "statusLabels": [
-        true
-      ],
+      "statusLabels": {
+        "0": "Rascunho",
+        "1": "Em análise",
+        "10": "Aprovado"
+      },
       "registrationFrom": "2026-08-23 13:05:00",
       "registrationTo": "2111-01-01 00:00:00",
       "publishTimestamp": null,
