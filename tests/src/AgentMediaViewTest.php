@@ -44,18 +44,22 @@ class AgentMediaViewTest extends TestCase
         );
     }
 
-    function testShowsTheVideosLikeTheLinksOfTheV1()
+    function testShowsTheVideosWithTheThumbnailAndTheTitleLikeTheOwnerScreen()
     {
         $videos = [
-            ['title' => 'Minha história', 'value' => 'https://www.youtube.com/watch?v=abc'],
+            ['title' => 'Minha história', 'value' => 'https://www.youtube.com/watch?v=abc&t=10'],
             ['title' => '', 'value' => 'https://vimeo.com/123'],
+            ['title' => 'Curto', 'value' => 'https://youtu.be/xyz'],
+            ['title' => 'Outro site', 'value' => 'https://www.tiktok.com/@mestra/video/1'],
         ];
 
         $this->assertSame(
-            '<div class="mdc-media-view">'
-            . '<div><b>Minha história:</b> <a href="https://www.youtube.com/watch?v=abc" target="_blank" rel="noopener noreferrer">https://www.youtube.com/watch?v=abc</a></div>'
-            . '<div><a href="https://vimeo.com/123" target="_blank" rel="noopener noreferrer">https://vimeo.com/123</a></div>'
-            . '</div>',
+            '<div class="mdc-media-view mdc-media-view--videos">'
+            . '<a class="mdc-media-view__video" href="https://www.youtube.com/watch?v=abc&amp;t=10" target="_blank" rel="noopener noreferrer"><img src="https://img.youtube.com/vi/abc/0.jpg" alt="Minha história"><span>Minha história</span></a>'
+            . '<a class="mdc-media-view__video" href="https://vimeo.com/123" target="_blank" rel="noopener noreferrer"><img src="https://vumbnail.com/123.jpg" alt=""></a>'
+            . '<a class="mdc-media-view__video" href="https://youtu.be/xyz" target="_blank" rel="noopener noreferrer"><img src="https://img.youtube.com/vi/xyz/0.jpg" alt="Curto"><span>Curto</span></a>'
+            . '</div>'
+            . '<div class="mdc-media-view"><div><b>Outro site:</b> <a href="https://www.tiktok.com/@mestra/video/1" target="_blank" rel="noopener noreferrer">https://www.tiktok.com/@mestra/video/1</a></div></div>',
             AgentMediaView::toHtml($this->field(AgentMediaView::VIDEOS), $videos)
         );
     }
@@ -83,7 +87,7 @@ class AgentMediaViewTest extends TestCase
         $videos = [(object) ['title' => 'Minha história', 'value' => 'https://vimeo.com/123']];
 
         $this->assertStringContainsString("<img src=\"{$roda->url}\" alt=\"{$roda->name}\">", AgentMediaView::toHtml($this->field(AgentMediaView::GALLERY), $photos, $owner));
-        $this->assertStringContainsString('<b>Minha história:</b>', AgentMediaView::toHtml($this->field(AgentMediaView::VIDEOS), $videos));
+        $this->assertStringContainsString('<span>Minha história</span>', AgentMediaView::toHtml($this->field(AgentMediaView::VIDEOS), $videos));
     }
 
     function testShowsNothingWhenThereIsNothingToShow()
