@@ -31,6 +31,32 @@ final class Moderation
         self::showModerationAndPublication($plugin);
         self::simplifyTheModerationForm($plugin);
         self::showTheChangeToTheModerator($plugin);
+        self::warnTheOwnerOfTheReleasedFields($plugin);
+    }
+
+    // No formulário da atualização do festejo, o aviso de que só os campos liberados para a moderação mudam, e os que
+    // deixaram de ser liberados aparecem bloqueados.
+    private static function warnTheOwnerOfTheReleasedFields(Plugin $plugin): void
+    {
+        App::i()->hook('mapas.printJsObject:before', function () {
+            $registration = $this->controller->requestedEntity ?? null;
+
+            if (Plugin::isTheme() && $this->controller->id === 'registration' && $this->controller->action === 'registrationEdit'
+                && $registration instanceof Registration && isset($this->jsObject['requestedEntity'])) {
+                $this->jsObject['requestedEntity']['editableFields'] = Services\FestivityUpdate::writable($registration);
+            }
+        });
+
+        App::i()->hook('template(registration.registrationEdit.opportunity-header):after', function () {
+            $registration = $this->controller->requestedEntity ?? null;
+
+            if (!Plugin::isTheme() || !$registration instanceof Registration || Services\FestivityUpdate::situationOf($registration) !== Services\FestivityUpdate::OPEN) {
+                return;
+            }
+
+            $text = i::__('Nesta atualização, só os campos liberados para a moderação podem ser alterados; os demais ficam bloqueados.');
+            echo '<div class="mdc-festivity-change mdc-festivity-change--owner" v-pre role="note"><p class="mdc-festivity-change__fields">' . htmlspecialchars($text, ENT_QUOTES) . '</p></div>';
+        });
     }
 
     // Na avaliação do festejo já aprovado, a faixa acima da ficha com as datas e os campos alterados
@@ -252,7 +278,8 @@ final class Moderation
         App::i()->hook('entity(Registration).<<validationErrors|sendValidationErrors>>', $onlyReopened, 100);
     }
 
-    // Na correção aberta, o PUT e o POST gravam só os campos reabertos, como o PATCH do core; o anexo, só o reaberto.
+    // Na correção aberta, o PUT, o PATCH e o POST gravam só os campos reabertos e o anexo só o reaberto; no festejo
+    // já aprovado, só os que seguem liberados para a comissão (Services\FestivityUpdate::writable).
     private static function writeOnlyTheReopenedFields(Plugin $plugin): void
     {
         $app = App::i();
@@ -260,10 +287,10 @@ final class Moderation
         $isOpen = fn (mixed $registration, $user = null): bool => $registration instanceof Registration && $registration->status > 0
             && $plugin->programOpportunities()->includes($registration) && $registration->canUser('sendEditableFields', $user);
 
-        $app->hook('PUT(registration.single):data, POST(registration.index):data', function (&$data) use ($isOpen) {
+        $app->hook('PUT(registration.single):data, PATCH(registration.single):data, POST(registration.index):data', function (&$data) use ($isOpen) {
             /** @var \MapasCulturais\Controllers\Registration $this */
             if ($isOpen($this->requestedEntity)) {
-                $data = array_intersect_key($data, array_flip((array) $this->requestedEntity->editableFields));
+                $data = array_intersect_key($data, array_flip([...Services\FestivityUpdate::writable($this->requestedEntity), 'editableFields']));
             }
         });
 
@@ -273,7 +300,7 @@ final class Moderation
             $registration = $this->requestedEntity;
 
             if ($registration instanceof Registration && $registration->status > 0 && $plugin->programOpportunities()->includes($registration)) {
-                $open = $isOpen($registration) ? (array) $registration->editableFields : [];
+                $open = $isOpen($registration) ? Services\FestivityUpdate::writable($registration) : [];
                 $this->postData = array_intersect_key($this->postData, array_flip($open));
             }
         });
@@ -282,7 +309,7 @@ final class Moderation
         $isClosed = function (RegistrationFile $file, $user = null) use ($app, $isOpen): bool {
             $groups = array_filter([$file->group, $app->em->getUnitOfWork()->getOriginalEntityData($file)['group'] ?? null]);
 
-            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, (array) $file->owner->editableFields);
+            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, Services\FestivityUpdate::writable($file->owner));
         };
 
         $app->hook('can(RegistrationFile.<<modify|remove>>)', function ($user, &$result) use ($isClosed) {
