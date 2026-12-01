@@ -6,7 +6,7 @@ use MapasCulturais\i;
 
 /**
  * Lista de avaliações do programa, do gestor e do moderador: os textos da moderação, sem as colunas que o programa não
- * usa e com a data de envio de cada parecer.
+ * usa, com a data de envio de cada parecer e, nos festejos, se o cadastro é novo ou alteração de um aprovado.
  */
 class EvaluationsTable
 {
@@ -14,6 +14,9 @@ class EvaluationsTable
     const SENT = 'sentTimestampString';
 
     const SLUG = 'evaluationSentTimestamp';
+
+    /** Nos festejos, o tipo do cadastro em cada inscrição da API da lista (ver `markChanges`). */
+    const CHANGE = 'mdcChangeString';
 
     /** Os identificadores da tabela nas telas de todas as avaliações e das avaliações de um avaliador. */
     const TABLES = ['allEvaluationsTable', 'userEvaluationsTable'];
@@ -47,6 +50,7 @@ class EvaluationsTable
         unset($header);
 
         self::addColumn($headers);
+
     }
 
     // Logo depois do resultado do avaliador; no fim, se a coluna não vier.
@@ -65,5 +69,24 @@ class EvaluationsTable
             }
         }
         unset($evaluation);
+    }
+
+    /** Propriedade só de leitura da inscrição, que leva o tipo do cadastro da API à lista. */
+    static function changeProperty(): array
+    {
+        return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Tipo')];
+    }
+
+    // Nos festejos, cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (FestivityChange).
+    static function markChanges(array &$registrations): void
+    {
+        $changes = FestivityChange::isChange(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $registrations));
+
+        foreach ($registrations as &$registration) {
+            if (is_array($registration) && isset($registration['id'])) {
+                $registration[self::CHANGE] = ($changes[(int) $registration['id']] ?? false) ? i::__('Alteração de cadastro aprovado') : i::__('Cadastro novo');
+            }
+        }
+        unset($registration);
     }
 }

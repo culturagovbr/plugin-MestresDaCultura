@@ -30,6 +30,38 @@ final class Moderation
         self::writeOnlyTheReopenedFields($plugin);
         self::showModerationAndPublication($plugin);
         self::simplifyTheModerationForm($plugin);
+        self::showTheChangeToTheModerator($plugin);
+    }
+
+    // Na avaliação do festejo já aprovado, a faixa acima da ficha com as datas e os campos alterados
+    // (Services\FestivityChange).
+    private static function showTheChangeToTheModerator(Plugin $plugin): void
+    {
+        App::i()->hook('template(registration.evaluation.registration-evaluation-view):before', function ($entity = null) {
+            $change = Plugin::isTheme() && $entity instanceof Registration ? Services\FestivityChange::of($entity) : null;
+
+            if (!$change) {
+                return;
+            }
+
+            $dates = array_filter([
+                i::__('Cadastrado em') => $change['registeredAt'],
+                i::__('Aprovado em') => $change['approvedAt'],
+                i::__('Alteração enviada em') => $change['sentAt'],
+            ]);
+            $changed = $change['changed'] ? i::__('Campos alterados: ') . implode(', ', $change['changed']) : i::__('Nenhum campo da ficha foi alterado.');
+            $html = fn (string $text) => htmlspecialchars($text, ENT_QUOTES);
+
+            echo '<div class="mdc-festivity-change" v-pre role="note">';
+            echo '<strong class="mdc-festivity-change__title">' . $html(i::__('Alteração de cadastro aprovado')) . '</strong>';
+            echo '<ul class="mdc-festivity-change__dates">';
+
+            foreach ($dates as $label => $date) {
+                echo '<li>' . $html($label) . ' <b>' . $html($date) . '</b></li>';
+            }
+
+            echo '</ul><p class="mdc-festivity-change__fields">' . $html($changed) . '</p></div>';
+        });
     }
 
     // Na avaliação de cadastro do programa, o parecer de cada item fica só com Válida, Inválida e a justificativa
