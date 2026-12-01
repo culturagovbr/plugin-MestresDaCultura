@@ -107,7 +107,8 @@ class FestivityImportFileTest extends TestCase
 
     private function lawAttachment(Opportunity $opportunity): RegistrationFileConfiguration
     {
-        $found = array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->title === 'Arquivo da lei');
+        $titles = ['Arquivo da lei', 'Reconhecimento legislação'];
+        $found = array_filter($opportunity->registrationFileConfigurations, fn ($file) => in_array($file->title, $titles, true));
         $this->assertCount(1, $found, 'Um anexo da lei');
 
         return array_values($found)[0];
@@ -139,7 +140,7 @@ class FestivityImportFileTest extends TestCase
         );
         $this->assertSame(
             [
-                ...array_fill_keys($reference('Arquivo da lei'), FestivityFields::LAW_FILE),
+                ...array_fill_keys([...$reference('Arquivo da lei'), ...$reference('Reconhecimento legislação')], FestivityFields::LAW_FILE),
                 ...array_fill_keys($reference('Foto principal'), 'avatar'),
                 ...array_fill_keys($reference('Portfólio do festejo'), 'downloads'),
             ],
