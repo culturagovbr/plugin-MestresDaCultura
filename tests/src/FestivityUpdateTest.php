@@ -287,4 +287,73 @@ class FestivityUpdateTest extends TestCase
 
         $this->assertEqualsCanonicalizing([$this->document, $this->name], (array) $this->app->view->jsObject['requestedEntity']['editableFields']);
     }
+
+    // Grava a configuração da atualização na fase de moderação dos festejos.
+    private function configureUpdate(array $values): void
+    {
+        $phase = $this->registration()->opportunity->evaluationMethodConfiguration->id;
+
+        foreach ($values as $key => $value) {
+            $this->app->conn->executeStatement('DELETE FROM evaluationmethodconfiguration_meta WHERE object_id = ? AND key = ?', [$phase, $key]);
+
+            if ($value !== null) {
+                $this->app->conn->insert('evaluationmethodconfiguration_meta', [
+                    'id' => $this->app->conn->fetchOne("SELECT nextval('evaluationmethodconfiguration_meta_id_seq')"),
+                    'object_id' => $phase,
+                    'key' => $key,
+                    'value' => $value,
+                ]);
+            }
+        }
+
+        $this->app->em->clear();
+    }
+
+    function testTheManagementClosesTheUpdate()
+    {
+        $this->configureUpdate([FestivityUpdate::OPEN_KEY => '0']);
+
+        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()));
+        $this->assertSame(409, $this->openAs($this->registration()->owner->user));
+        $this->assertSame(['situation' => FestivityUpdate::CLOSED, 'opensAt' => null, 'closedAt' => null], array_intersect_key($this->noticeFor($this->registration()->owner->user)['update'] ?? [], array_flip(['situation', 'opensAt', 'closedAt'])));
+    }
+
+    function testTheUpdateFollowsThePeriodOfTheManagement()
+    {
+        $owner = $this->registration()->owner->user;
+
+        $this->configureUpdate([FestivityUpdate::FROM_KEY => '2099-03-01 08:00', FestivityUpdate::UNTIL_KEY => null]);
+        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()), 'Antes do início');
+        $this->assertSame('01/03/2099 às 08:00', $this->noticeFor($owner)['update']['opensAt'] ?? null);
+
+        $this->configureUpdate([FestivityUpdate::FROM_KEY => '2020-01-01 00:00', FestivityUpdate::UNTIL_KEY => '2021-06-30 18:00']);
+        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()), 'Depois do fim');
+        $this->assertSame('30/06/2021 às 18:00', $this->noticeFor($owner)['update']['closedAt'] ?? null);
+
+        $this->configureUpdate([FestivityUpdate::UNTIL_KEY => '2099-12-31 23:59']);
+        $this->assertSame(FestivityUpdate::AVAILABLE, FestivityUpdate::situationOf($this->registration()), 'Dentro do período');
+        $this->open();
+    }
+
+    function testAnUpdateAlreadyOpenGoesOnAfterTheClosing()
+    {
+        $this->open();
+        $this->configureUpdate([FestivityUpdate::OPEN_KEY => '0']);
+
+        $this->assertSame(FestivityUpdate::OPEN, FestivityUpdate::situationOf($this->registration()));
+        $this->fill($this->festivityName, self::UPDATED);
+        $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
+    }
+
+    function testThePeriodCannotEndBeforeItStarts()
+    {
+        $phase = $this->registration()->opportunity->evaluationMethodConfiguration;
+        $phase->{FestivityUpdate::FROM_KEY} = '2026-12-10 10:00';
+        $phase->{FestivityUpdate::UNTIL_KEY} = '2026-12-01 10:00';
+        $this->assertArrayHasKey(FestivityUpdate::UNTIL_KEY, $phase->validationErrors);
+
+        $phase->{FestivityUpdate::UNTIL_KEY} = '2026-12-20 10:00';
+        $this->assertArrayNotHasKey(FestivityUpdate::UNTIL_KEY, $phase->validationErrors);
+        $this->assertTrue((bool) $phase->{FestivityUpdate::OPEN_KEY}, 'Começa liberada');
+    }
 }
