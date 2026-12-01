@@ -43,8 +43,8 @@ final class RegistrationForm
         self::refuseBrokenSocialLinks($plugin);
     }
 
-    // No programa, cada rede do perfil recusa link de vídeo, publicação, empresa, pin ou link curto, com o aviso do que
-    // informar.
+    // No programa, cada rede do perfil (mestras) e do festejo recusa link de vídeo, publicação, empresa, pin ou link
+    // curto, com o aviso do que informar.
     private static function refuseBrokenSocialLinks(Plugin $plugin): void
     {
         $program = $plugin->programOpportunities();
@@ -56,7 +56,9 @@ final class RegistrationForm
             'tiktok' => ['~(vm|vt)\.tiktok\.com/~i', i::__('Informe só o nome do perfil, como @seuperfil, e não um link curto.')],
         ];
 
-        App::i()->hook('<<PATCH|PUT|POST>>(registration.single):data', function (&$data) use ($program, $rules) {
+        $festivityVideo = i::__('Informe só o nome do canal, como @seucanal, e não o link de um vídeo.');
+
+        App::i()->hook('<<PATCH|PUT|POST>>(registration.single):data', function (&$data) use ($program, $rules, $festivityVideo) {
             $registration = $this->requestedEntity;
 
             if (!$registration instanceof Registration || !$program->includes($registration)) {
@@ -66,11 +68,12 @@ final class RegistrationForm
             $errors = [];
 
             foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
-                [$pattern, $message] = $rules[((array) $field->config)['entityField'] ?? ''] ?? [null, null];
+                $network = Services\SocialLink::networkOf($field);
+                [$pattern, $message] = $rules[$network ?? ''] ?? [null, null];
                 $value = $data[$field->fieldName] ?? null;
 
-                if ($field->fieldType === 'agent-owner-field' && $pattern && is_string($value) && preg_match($pattern, $value)) {
-                    $errors[$field->fieldName] = [$message];
+                if ($pattern && is_string($value) && preg_match($pattern, $value)) {
+                    $errors[$field->fieldName] = [$field->fieldType === 'text' && $network === 'youtube' ? $festivityVideo : $message];
                 }
             }
 
