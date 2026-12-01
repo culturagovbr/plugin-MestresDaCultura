@@ -63,10 +63,12 @@ class AgentMediaView
         return $html === '' ? '' : "<div class=\"mdc-media-view mdc-media-view--gallery\">{$html}</div>";
     }
 
-    // Um vídeo por linha, com a mesma marcação que o v1 usa para `@links`.
+    // Vídeos do YouTube e do Vimeo em miniatura com o título, como na galeria do dono; os outros, um por linha, com a
+    // marcação que o v1 usa para `@links`.
     private static function videos(array $videos): string
     {
-        $html = '';
+        $thumbs = '';
+        $lines = '';
 
         foreach ($videos as $video) {
             $value = trim((string) ($video['value'] ?? ''));
@@ -77,8 +79,20 @@ class AgentMediaView
 
             $title = trim((string) ($video['title'] ?? ''));
             $url = self::linkable($value);
+            $thumbnail = $url === null ? null : self::thumbnail($url);
 
-            $html .= '<div>'
+            if ($thumbnail !== null) {
+                $thumbs .= sprintf(
+                    '<a class="mdc-media-view__video" href="%s" target="_blank" rel="noopener noreferrer"><img src="%s" alt="%s">%s</a>',
+                    self::escape($url),
+                    self::escape($thumbnail),
+                    self::escape($title),
+                    $title === '' ? '' : '<span>' . self::escape($title) . '</span>'
+                );
+                continue;
+            }
+
+            $lines .= '<div>'
                 . ($title === '' ? '' : '<b>' . self::escape($title) . ':</b> ')
                 . ($url === null
                     ? self::escape($value)
@@ -86,7 +100,22 @@ class AgentMediaView
                 . '</div>';
         }
 
-        return $html === '' ? '' : "<div class=\"mdc-media-view\">{$html}</div>";
+        return ($thumbs === '' ? '' : "<div class=\"mdc-media-view mdc-media-view--videos\">{$thumbs}</div>")
+            . ($lines === '' ? '' : "<div class=\"mdc-media-view\">{$lines}</div>");
+    }
+
+    // A miniatura do vídeo do YouTube ou do Vimeo, com os mesmos endereços da galeria de vídeos do core.
+    private static function thumbnail(string $url): ?string
+    {
+        if (preg_match('~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/|v/)|youtu\.be/)([\w-]{3,})~i', $url, $match)) {
+            return "https://img.youtube.com/vi/{$match[1]}/0.jpg";
+        }
+
+        if (preg_match('~vimeo\.com/(?:channels/(?:\w+/)?|groups/[^/]+/videos/|album/\d+/video/|video/)?(\d+)~i', $url, $match)) {
+            return "https://vumbnail.com/{$match[1]}.jpg";
+        }
+
+        return null;
     }
 
     // Fotos da galeria de quem se inscreveu (`$ownerId`) para a planilha: "nome: endereço", separados por " | ".

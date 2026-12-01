@@ -3,7 +3,8 @@
 $photo-line: #E4E4E4;
 
 .mdc-media-view {
-    &--gallery {
+    &--gallery,
+    &--videos {
         display: flex;
         flex-wrap: wrap;
         gap: 0.5rem;
@@ -23,6 +24,29 @@ $photo-line: #E4E4E4;
             width: 100%;
             height: 100%;
             object-fit: cover;
+        }
+    }
+
+    &__video {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+        width: 10rem;
+        color: inherit;
+        text-decoration: none;
+
+        img {
+            display: block;
+            width: 100%;
+            height: 6rem;
+            object-fit: cover;
+            border: 1px solid $photo-line;
+            border-radius: 6px;
+        }
+
+        span {
+            font-size: 0.875rem;
+            line-height: 1.3;
         }
     }
 }
