@@ -53,7 +53,7 @@ class RegistrationsSpreadsheet
             return;
         }
 
-        // Tira o projeto, a situação da publicação e o nome do festejo, que o formulário já traz.
+        // Tira o projeto, a situação da publicação, o nome e a cidade do festejo, que o formulário já traz.
         unset($header['projectName'], $header[RegistrationsTable::PUBLICATION], $header[RegistrationsTable::FESTIVITY], $header[RegistrationsTable::CITY]);
 
         for ($phase = $opportunity; $phase; $phase = $phase->previousPhase) {
@@ -67,7 +67,7 @@ class RegistrationsSpreadsheet
 
     /**
      * Nos festejos: os campos na ordem do formulário, cada pergunta repetida por tipo de realizador numa coluna só, o
-     * "Outro" com o nome da opção, a cidade depois do número e o "Número do festejo".
+     * "Outro" com o nome da opção e o "Número do festejo".
      *
      * @param array<string,string> $header coluna => título
      */
@@ -121,10 +121,6 @@ class RegistrationsSpreadsheet
 
         foreach ($header as $key => $title) {
             $before[$key] = $key === 'number' ? i::__('Número do festejo') : $title;
-
-            if ($key === 'number') {
-                $before[RegistrationsTable::CITY] = i::__('Cidade');
-            }
         }
 
         $header = $before + $columns;
@@ -220,8 +216,7 @@ class RegistrationsSpreadsheet
     }
 
     /**
-     * A situação da moderação, como na lista da gestão, e, nos festejos, a cidade e as respostas das perguntas
-     * juntadas.
+     * A situação da moderação, como na lista da gestão, e, nos festejos, as respostas das perguntas juntadas.
      *
      * @param array<array<string,mixed>> $rows
      */
@@ -241,9 +236,6 @@ class RegistrationsSpreadsheet
             ['ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER]
         );
-        $cities = $festivity && $this->program->registrationPhaseOf($opportunity) instanceof FestivityOpportunity
-            ? FestivityList::summaries($opportunity, $ids)
-            : [];
 
         foreach ($rows as &$row) {
             $id = (int) ($row['id'] ?? 0);
@@ -252,10 +244,6 @@ class RegistrationsSpreadsheet
             if ($state) {
                 $fields = json_decode((string) $state['editable_fields'], true);
                 $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
-            }
-
-            if (isset($cities[$id])) {
-                $row[RegistrationsTable::CITY] = $cities[$id]['city'];
             }
 
             foreach ($this->merged as $kept => $others) {

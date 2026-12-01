@@ -116,19 +116,21 @@ class FestivityList
 
     /**
      * @param int[] $ids
-     * @return array<int, array{name: string, city: string}> o nome e a cidade do primeiro período de cada inscrição
+     * @return array<int, array{name: string, city: string}> o nome e a cidade respondida em "Estado e cidade" de cada
+     *     inscrição; vazia sem resposta
      */
     static function summaries(Opportunity $opportunity, array $ids): array
     {
         $names = self::names($opportunity, $ids);
-        $agenda = array_values(array_map(fn ($field) => $field->fieldName, array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityAgendaField::SLUG)));
-        $agendas = $ids && $agenda ? App::i()->conn->fetchAllKeyValue(
+        $city = MasterAddress::cityIdOf($opportunity);
+        $cities = $ids && $city ? App::i()->conn->fetchAllKeyValue(
             'SELECT object_id, value FROM registration_meta WHERE key = :key AND object_id IN (:ids)',
-            ['key' => $agenda[0], 'ids' => $ids],
+            ['key' => "field_{$city}", 'ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER]
         ) : [];
+        $text = fn (?string $value) => is_string($decoded = json_decode((string) $value, true)) ? $decoded : (string) $value;
 
-        return array_combine($ids, array_map(fn (int $id) => ['name' => $names[$id] ?? '', 'city' => FestivityAgendaField::cityOf((array) FestivityAgendaField::unserialize($agendas[$id] ?? null))], $ids));
+        return array_combine($ids, array_map(fn (int $id) => ['name' => $names[$id] ?? '', 'city' => $text($cities[$id] ?? null)], $ids));
     }
 
     /**

@@ -173,16 +173,6 @@ class FestivityAgendaField
         }, array_values(array_filter((array) ($value['periodos'] ?? []), fn ($period) => !self::periodError($period, $places))));
     }
 
-    // A cidade e a UF do primeiro período pela data: "Cachoeira/BA".
-    static function cityOf(array $value): string
-    {
-        $periods = (array) ($value['periodos'] ?? []);
-        usort($periods, fn ($a, $b) => ($a['inicio'] ?? '') <=> ($b['inicio'] ?? ''));
-        $place = array_column((array) ($value['locais'] ?? []), null, 'chave')[$periods[0]['local'] ?? ''] ?? [];
-
-        return implode('/', array_filter([$place['cidade'] ?? null, $place['uf'] ?? null]));
-    }
-
     // A resposta numa linha só, para a célula da planilha de inscrições.
     static function toCell(array $value): string
     {
