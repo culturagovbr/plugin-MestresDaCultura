@@ -6,7 +6,7 @@ use MapasCulturais\Entities\Opportunity;
 
 /**
  * A etapa de reconhecimento do formulário das mestras: os títulos da instituição e da data do notório saber e os grupos
- * dos comprovantes, achados pela pergunta de que dependem.
+ * dos comprovantes, das mestras e da lei do festejo, achados pela pergunta de que dependem.
  */
 class RecognitionStep
 {
@@ -14,13 +14,16 @@ class RecognitionStep
 
     const DATE = 'Informe a data da sua titulação ou certificação.';
 
-    /** @return list<string> os grupos dos comprovantes de reconhecimento e de notório saber ("rfc_41") */
+    /** @return list<string> os grupos dos comprovantes de reconhecimento, de notório saber e da lei do festejo ("rfc_41") */
     static function proofGroups(Opportunity $opportunity): array
     {
         $parents = [];
 
         foreach ($opportunity->registrationFieldConfigurations as $field) {
-            if (in_array(((array) $field->config)[MasterPortfolio::MARK] ?? null, ['recognized', 'knowledge'], true)) {
+            $config = (array) $field->config;
+
+            if (in_array($config[MasterPortfolio::MARK] ?? null, ['recognized', 'knowledge'], true)
+                || ($config[FestivityPublication::EVENT_KEY] ?? null) === FestivityFields::LAW) {
                 $parents[] = $field->fieldName;
             }
         }

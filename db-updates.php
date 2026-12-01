@@ -1254,4 +1254,34 @@ return [
             throw $e;
         }
     },
+
+    // O anexo que depende da pergunta da lei do festejo passa a se chamar Reconhecimento legislação; título trocado à
+    // mão fica como está. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: dá ao anexo da lei do festejo o título Reconhecimento legislação' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $title = \MapasCulturais\i::__('Reconhecimento legislação');
+        $files = $conn->fetchAllKeyValue(
+            "SELECT a.id, a.title FROM registration_file_configuration a
+             JOIN registration_field_configuration f ON a.conditional_field = 'field_' || f.id AND f.opportunity_id = a.opportunity_id
+             WHERE a.opportunity_id = :id AND f.config::jsonb ->> :key = :law",
+            ['id' => $opportunity->id, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'law' => \MDC\Services\FestivityFields::LAW]
+        );
+
+        if (!$files) {
+            App::i()->log->warning('mdc: anexo da lei do festejo não achado');
+            return;
+        }
+
+        foreach ($files as $id => $current) {
+            if (trim((string) $current) === 'Arquivo da lei') {
+                $conn->executeStatement('UPDATE registration_file_configuration SET title = :title WHERE id = :id', ['id' => $id, 'title' => $title]);
+            } elseif (trim((string) $current) !== $title) {
+                App::i()->log->warning('mdc: anexo da lei do festejo com outro título; título mantido');
+            }
+        }
+    },
 ];
