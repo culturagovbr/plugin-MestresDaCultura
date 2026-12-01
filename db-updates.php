@@ -1393,4 +1393,27 @@ return [
             }
         });
     },
+
+    // A pergunta "A instituição é Ponto de Cultura?" sai da pessoa jurídica com fins lucrativos e do órgão público.
+    // Sem a oportunidade dos festejos, fica pendente.
+    'mdc: tira a pergunta do Ponto de Cultura da pessoa jurídica com fins lucrativos e do órgão público' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $key = \MDC\Services\FestivityPublication::EVENT_KEY;
+        App::i()->conn->executeStatement(
+            "DELETE FROM registration_field_configuration p
+             USING registration_field_configuration t
+             WHERE p.opportunity_id = :id AND t.opportunity_id = :id AND p.conditional_field = 'field_' || t.id
+               AND p.config::jsonb ->> :key = :point AND t.config::jsonb ->> :key = :producer
+               AND p.conditional_value IN ('Pessoa Jurídica com fins lucrativos', 'Órgão Público')",
+            [
+                'id' => $opportunity->id,
+                'key' => $key,
+                'point' => \MDC\Services\FestivityFields::INSTITUTION_IS_POINT,
+                'producer' => \MDC\Services\FestivityFields::PRODUCER,
+            ]
+        );
+    },
 ];
