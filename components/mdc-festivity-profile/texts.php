@@ -26,6 +26,6 @@ return [
     'reconhecimento' => i::__('Reconhecimento'),
     'lei propria' => i::__('Reconhecido por lei própria.'),
     'ver lei' => i::__('Ver a lei'),
-    'recursos' => i::__('Recursos públicos'),
+    'recursos' => i::__('Fontes de Fomento'),
     'fonte anos' => i::__('%s (%s)'),
 ];

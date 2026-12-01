@@ -1320,4 +1320,77 @@ return [
             }
         }
     },
+
+    // A seção das fontes de fomento do festejo passa a se chamar Fontes de Fomento e pergunta primeiro se o festejo
+    // conta ou já contou com fomento público; as perguntas de cada fonte só aparecem no "Sim". Título trocado à mão fica
+    // como está. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: pergunta antes das fontes de fomento do festejo se ele conta ou já contou com fomento público' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $rows = $conn->fetchAllAssociative(
+            'SELECT id, step_id, display_order, field_type, title, conditional, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY display_order, id',
+            ['id' => $opportunity->id]
+        );
+        $keys = array_keys(\MDC\Services\FestivityFields::fundingSources());
+        $sources = array_values(array_filter($rows, fn ($row) => in_array((json_decode((string) $row['config'], true) ?: [])[\MDC\Services\FestivityPublication::EVENT_KEY] ?? null, $keys, true)));
+
+        if (count($sources) !== count($keys)) {
+            $app->log->warning('mdc: perguntas das fontes de fomento do festejo não achadas');
+            return;
+        }
+
+        if (array_filter($sources, fn ($row) => $row['conditional'])) {
+            return;
+        }
+
+        $first = $sources[0];
+        $section = null;
+
+        // A seção é a última antes da primeira fonte, na etapa dela.
+        foreach ($rows as $row) {
+            if ($row['field_type'] === 'section' && $row['step_id'] === $first['step_id'] && $row['display_order'] < $first['display_order']) {
+                $section = $row;
+            }
+        }
+
+        $conn->transactional(function () use ($conn, $opportunity, $sources, $first, $section) {
+            if ($section && trim((string) $section['title']) === 'Recursos públicos') {
+                $conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $section['id'], 'title' => \MapasCulturais\i::__('Fontes de Fomento')]);
+            }
+
+            // A pergunta entra na posição da primeira fonte; o que vem depois desce uma posição.
+            $order = (int) $first['display_order'];
+            $params = ['opportunity' => $opportunity->id, 'order' => $order];
+            $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $params);
+            $conn->executeStatement('UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $params);
+
+            $id = (int) $conn->fetchOne("SELECT nextval('registration_field_configuration_id_seq')");
+            $conn->executeStatement(
+                "INSERT INTO registration_field_configuration
+                    (id, opportunity_id, step_id, title, description, categories, required, field_type, field_options, max_size,
+                     display_order, config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types)
+                 SELECT :id, opportunity_id, step_id, :title, '', categories, TRUE, 'select', :options, NULL,
+                     :order, '{}', FALSE, NULL, NULL, registration_ranges, proponent_types
+                 FROM registration_field_configuration WHERE id = :first",
+                [
+                    'id' => $id,
+                    'first' => $first['id'],
+                    'title' => \MapasCulturais\i::__('O festejo conta ou já contou com fomento público?'),
+                    'options' => json_encode(['Sim', 'Não'], JSON_UNESCAPED_UNICODE),
+                    'order' => $order,
+                ]
+            );
+
+            foreach ($sources as $source) {
+                $conn->executeStatement(
+                    "UPDATE registration_field_configuration SET conditional = TRUE, conditional_field = :field, conditional_value = 'Sim' WHERE id = :id",
+                    ['id' => $source['id'], 'field' => "field_{$id}"]
+                );
+            }
+        });
+    },
 ];
