@@ -39,6 +39,7 @@ class AgentMediaFreezeTest extends TestCase
                 ->setRegistrationPeriod(new Open)
                 ->createStep('portfolio')
                 ->createField('videos', 'agent-owner-field', title: 'Vídeo', config: ['entityField' => '@videos'])
+                ->createField('links', 'agent-owner-field', title: 'Demais links', config: ['entityField' => '@links'])
                 ->done()
             ->save()
             ->refresh()
@@ -87,6 +88,25 @@ class AgentMediaFreezeTest extends TestCase
         $this->assertSame([$video->id], array_column($this->app->conn->fetchAllAssociative(
             "SELECT id FROM metalist WHERE object_id = :agent AND grp = 'videos'", ['agent' => $registration->owner->id]
         ), 'id'), 'O vídeo do perfil fica o mesmo, sem cópia');
+    }
+
+    function testTheSendingLeavesInTheLinksOnlyFilledAddressesThatAreNotVideos()
+    {
+        $registration = $this->registration();
+        $name = $this->opportunityBuilder->getFieldName('links', $this->opportunity);
+        $registration->{$name} = [
+            ['title' => 'Matéria', 'value' => 'https://www.gov.br/cultura'],
+            ['title' => '', 'value' => ''],
+            ['title' => 'Outro vídeo', 'value' => 'https://vimeo.com/76979871'],
+            ['title' => 'Mais um', 'value' => 'https://youtu.be/abc'],
+        ];
+        $registration->save(true);
+        $this->assertCount(4, json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => $name]), true), 'Antes do envio, a resposta como veio da tela');
+
+        $registration->send();
+
+        $saved = json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => $name]), true);
+        $this->assertSame(['https://www.gov.br/cultura'], array_column((array) $saved, 'value'));
     }
 
     function testTheUpdateFillsTheEmptyAnswersOfSentRegistrations()
