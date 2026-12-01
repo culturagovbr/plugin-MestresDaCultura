@@ -157,7 +157,7 @@ class FestivityFields
             self::ECONOMY => ['label' => i::__('Atividades da economia criativa'), 'options' => $list(self::economyValues($trees['economy']))] + $multiselect,
             self::OTHER_ECONOMY => ['label' => i::__('Outra atividade da economia criativa'), 'type' => 'string'],
             self::WITH_MASTERS => ['label' => i::__('Com Mestras e Mestres')] + $yesNo,
-            self::MASTERS => ['label' => i::__('Mestras e Mestres da Rede no festejo'), 'type' => 'string'],
+            self::MASTERS => ['label' => i::__('Mestras e Mestres da Rede Nacional no Festejo'), 'type' => 'string'],
             self::CULTURE_POINT => ['label' => i::__('Com Ponto ou Pontão de Cultura')] + $yesNo,
             self::CULTURE_POINT_NAME => ['label' => i::__('Ponto ou Pontão de Cultura'), 'type' => 'string'],
             self::HAS_ACCESSIBILITY => ['label' => i::__('Atende a requisitos de acessibilidade')] + $yesNo,

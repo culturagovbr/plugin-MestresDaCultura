@@ -1284,4 +1284,40 @@ return [
             }
         }
     },
+
+    // A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e pede pelo menos uma Mestra ou um
+    // Mestre; título ou nota trocados à mão ficam como estão. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: dá o nome da Rede Nacional à pergunta das Mestras e Mestres do festejo' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $rows = $conn->fetchAllAssociative(
+            'SELECT id, title, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
+            ['id' => $opportunity->id, 'type' => \MDC\Services\FestivityMastersField::SLUG]
+        );
+
+        if (!$rows) {
+            App::i()->log->warning('mdc: pergunta das Mestras e Mestres do festejo não achada');
+            return;
+        }
+
+        // coluna => [textos antigos, texto novo]
+        $texts = [
+            'title' => [['Mestras e Mestres da Rede no festejo'], \MapasCulturais\i::__('Mestras e Mestres da Rede Nacional no Festejo')],
+            'description' => [
+                ['', 'Busque pelo nome as mestras e os mestres da Rede que participam do festejo. Quem ainda não está na Rede pode ser citado no "Sobre".'],
+                \MapasCulturais\i::__('Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.'),
+            ],
+        ];
+
+        foreach ($rows as $row) {
+            foreach ($texts as $column => [$old, $new]) {
+                if (in_array(trim((string) $row[$column]), $old, true)) {
+                    $conn->executeStatement("UPDATE registration_field_configuration SET {$column} = :value WHERE id = :id", ['id' => $row['id'], 'value' => $new]);
+                }
+            }
+        }
+    },
 ];

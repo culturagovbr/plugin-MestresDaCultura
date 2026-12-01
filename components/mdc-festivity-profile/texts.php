@@ -11,7 +11,7 @@ return [
     'costuma acontecer' => i::__('Costuma acontecer'),
     'onde' => i::__('Onde é realizado'),
     'territorio' => i::__('Território'),
-    'mestres' => i::__('Mestras e Mestres da Rede neste festejo'),
+    'mestres' => i::__('Mestras e Mestres da Rede Nacional no Festejo'),
     'acessibilidade e acolhimento' => i::__('Acessibilidade e acolhimento'),
     'acessibilidade' => i::__('Recursos de acessibilidade'),
     'acolhimento' => i::__('Espaços de acolhimento'),

@@ -23,7 +23,7 @@ class FestivityMastersField
     {
         return [
             'slug' => self::SLUG,
-            'name' => i::__('Mestras e mestres da Rede no festejo'),
+            'name' => i::__('Mestras e Mestres da Rede Nacional no Festejo'),
             'viewTemplate' => 'registration-field-types/' . self::SLUG,
             'configTemplate' => 'registration-field-types/' . self::SLUG . '-config',
             'serialize' => [self::class, 'serialize'],
