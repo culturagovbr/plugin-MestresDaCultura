@@ -1,11 +1,17 @@
 // Os textos que têm versão própria no festejo.
 const FESTIVITY_TEXTS = ['seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota'];
 
+// Os textos que têm versão própria para a gestão, já com o prefixo do festejo quando há.
+const MANAGER_TEXTS = [
+    'seu cadastro', 'aviso título', 'aviso texto', 'aprovado texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente',
+    'carteirinha nota', 'gerar carteirinha', 'portfólio nota', 'gerar portfólio', 'festejo aviso título', 'festejo aviso texto', 'festejo em análise texto',
+];
+
 app.component('mdc-moderation-notice', {
     template: $TEMPLATES['mdc-moderation-notice'],
 
     props: {
-        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView) ou aprovado; `festivity` no festejo
+        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView) ou aprovado; `festivity` no festejo, `manager` para a gestão
         moderation: {
             type: Object,
             required: true,
@@ -44,7 +50,9 @@ app.component('mdc-moderation-notice', {
 
     methods: {
         say(key) {
-            return this.text(this.moderation.festivity && FESTIVITY_TEXTS.includes(key) ? `festejo ${key}` : key);
+            const own = this.moderation.festivity && FESTIVITY_TEXTS.includes(key) ? `festejo ${key}` : key;
+
+            return this.text(this.moderation.manager && MANAGER_TEXTS.includes(own) ? `gestão ${own}` : own);
         },
 
         // Abre os campos no servidor e leva ao formulário.

@@ -29,7 +29,7 @@ $profile = rtrim((string) preg_replace('#^https?://(www\.)?#i', '', $card['profi
 
     <?php // `v-pre`: o texto da pessoa sai como está, sem passar pelo Vue. ?>
     <div v-pre class="mdc-id-card__sheet">
-        <h1><?php i::_e('Minha carteirinha') ?></h1>
+        <h1><?php i::_e('Carteirinha') ?></h1>
         <p class="mdc-id-card__help"><?php i::_e('Imprima em tamanho real (100%), recorte na linha de fora e dobre no meio.') ?></p>
 
         <div class="mdc-id-card__pair">

@@ -258,7 +258,8 @@ final class Moderation
         });
     }
 
-    // No `tabs-alert`, acima das abas: para o dono, o resultado da moderação; para a gestão do festejo, a publicação.
+    // No `tabs-alert`, acima das abas: para o dono e a gestão, o resultado da moderação; para a gestão do festejo, a
+    // publicação. Corrigir e atualizar ficam só com o dono.
     private static function showModerationAndPublication(Plugin $plugin): void
     {
         $app = App::i();
@@ -272,9 +273,10 @@ final class Moderation
             }
 
             $isOwner = !$app->user->is('guest') && $registration->owner?->user?->id === $app->user->id;
+            $isManager = !$isOwner && !$app->user->is('guest') && $registration->opportunity->canUser('@control');
             $moderation = null;
 
-            if ($isOwner) {
+            if ($isOwner || $isManager) {
                 $moderation = (new Services\Moderation)->pendingView($registration);
 
                 // Em cada situação, o selo do topo da ficha diz o mesmo que o aviso, no lugar de "Enviada".
@@ -306,7 +308,7 @@ final class Moderation
                             $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);
                         }
 
-                        if ($update = Services\FestivityUpdate::situationOf($registration)) {
+                        if ($isOwner && ($update = Services\FestivityUpdate::situationOf($registration))) {
                             $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration)];
                         }
                     }
@@ -327,6 +329,12 @@ final class Moderation
 
             if ($moderation) {
                 $moderation['festivity'] = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity);
+                $moderation['manager'] = $isManager;
+
+                if ($isManager) {
+                    unset($moderation['editUrl']);
+                }
+
                 $this->import('mdc-moderation-notice');
                 $json = htmlspecialchars(json_encode($moderation), ENT_QUOTES);
                 $blocks .= "<mdc-moderation-notice :moderation=\"{$json}\"></mdc-moderation-notice>";

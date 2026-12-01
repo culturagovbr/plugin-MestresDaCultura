@@ -11,8 +11,8 @@ use MapasCulturais\i;
 use MapasCulturais\UserInterface;
 
 /**
- * Portfólio e carteirinha da mestra ou do mestre, gerados só pela conta dona do cadastro aprovado: o perfil público e,
- * no portfólio, as respostas das perguntas marcadas com MARK.
+ * Portfólio e carteirinha da mestra ou do mestre, gerados pela conta dona do cadastro aprovado ou por quem controla a
+ * oportunidade: o perfil público e, no portfólio, as respostas das perguntas marcadas com MARK.
  */
 class MasterPortfolio
 {
@@ -73,11 +73,11 @@ class MasterPortfolio
     {
     }
 
-    // Só a conta dona do cadastro das mestras, aprovado e com o selo do programa.
+    // A conta dona do cadastro das mestras ou quem controla a oportunidade, com o cadastro aprovado e o selo do programa.
     function canBeGeneratedBy(UserInterface $user, ?Registration $registration): bool
     {
         return $registration && !$user->is('guest')
-            && $registration->owner?->user?->id === $user->id
+            && ($registration->owner?->user?->id === $user->id || $registration->opportunity->canUser('@control', $user))
             && $registration->status === Registration::STATUS_APPROVED
             && $registration->opportunity->id === $this->opportunity->get()?->id
             && $this->seal->isGivenTo($registration->owner->id);

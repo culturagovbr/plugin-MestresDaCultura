@@ -256,7 +256,7 @@ class Controller extends \MapasCulturais\Controller
         $app->redirect($registration->singleUrl);
     }
 
-    // `/meu-portfolio/{número da inscrição}/`: o portfólio da mestra aprovada, só para a conta dona do cadastro.
+    // `/meu-portfolio/{número da inscrição}/`: o portfólio da mestra aprovada, para a conta dona e para a gestão.
     function GET_portfolio()
     {
         $app = App::i();

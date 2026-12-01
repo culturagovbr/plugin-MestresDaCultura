@@ -28,16 +28,16 @@ $this->import('
             </footer>
 
             <footer v-if="moderation.cardUrl" class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ text('carteirinha nota') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('carteirinha nota') }}</p>
                 <a class="button button--primary-outline button--icon" :href="moderation.cardUrl">
-                    <mc-icon name="mdc-id-card"></mc-icon> {{ text('gerar carteirinha') }}
+                    <mc-icon name="mdc-id-card"></mc-icon> {{ say('gerar carteirinha') }}
                 </a>
             </footer>
 
             <footer v-if="moderation.portfolioUrl" class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ text('portfólio nota') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('portfólio nota') }}</p>
                 <a class="button button--primary-outline button--icon" :href="moderation.portfolioUrl">
-                    <mc-icon name="agent-1"></mc-icon> {{ text('gerar portfólio') }}
+                    <mc-icon name="agent-1"></mc-icon> {{ say('gerar portfólio') }}
                 </a>
             </footer>
 
@@ -96,7 +96,7 @@ $this->import('
 
             <footer class="mdc-moderation-notice__footer">
                 <p class="mdc-moderation-notice__note">{{ say('enquanto pendente') }}</p>
-                <a class="button button--primary button--icon" :href="moderation.editUrl">
+                <a v-if="moderation.editUrl" class="button button--primary button--icon" :href="moderation.editUrl">
                     {{ say('corrigir') }} <mc-icon name="arrow-right"></mc-icon>
                 </a>
             </footer>
