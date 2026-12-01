@@ -1536,4 +1536,61 @@ return [
             ]);
         });
     },
+
+    // Quem não localiza o ID do prêmio do Ministério da Cultura envia o comprovante da premiação, logo depois da caixa
+    // "Não localizei o meu ID": obrigatório e visto pela comissão. Sem a oportunidade das mestras, fica pendente.
+    'mdc: pede o comprovante da premiação do Ministério da Cultura a quem não localizou o ID' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $missing = $conn->fetchAssociative(
+            "SELECT id, display_order FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> 'mdcRole' = :role LIMIT 1",
+            ['id' => $opportunity->id, 'role' => \MDC\Services\PrizeId::ROLE_NOT_FOUND]
+        );
+
+        if (!$missing) {
+            $app->log->warning('mdc: caixa "Não localizei o meu ID" não achada; comprovante da premiação não criado');
+            return;
+        }
+
+        if ($conn->fetchOne('SELECT 1 FROM registration_file_configuration WHERE opportunity_id = :id AND conditional_field = :field', ['id' => $opportunity->id, 'field' => "field_{$missing['id']}"])) {
+            return;
+        }
+
+        $conn->transactional(function () use ($conn, $opportunity, $missing) {
+            $order = (int) $missing['display_order'] + 1;
+            $shift = ['opportunity' => $opportunity->id, 'order' => $order];
+            $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $shift);
+            $conn->executeStatement('UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $shift);
+
+            $id = (int) $conn->fetchOne("SELECT nextval('registration_file_configuration_id_seq')");
+            $conn->executeStatement(
+                "INSERT INTO registration_file_configuration
+                    (id, opportunity_id, step_id, title, description, required, categories, display_order, conditional,
+                     conditional_field, conditional_value, registration_ranges, proponent_types, allowed_file_types)
+                 SELECT :id, opportunity_id, step_id, :title, :description, TRUE, categories, :order, TRUE,
+                     :field, '1', registration_ranges, proponent_types, :types
+                 FROM registration_field_configuration WHERE id = :missing",
+                [
+                    'id' => $id,
+                    'missing' => $missing['id'],
+                    'title' => \MapasCulturais\i::__('Comprovação premiação'),
+                    'description' => \MapasCulturais\i::__('(ex.: certificado ou resultado publicado do edital)'),
+                    'order' => $order,
+                    'field' => "field_{$missing['id']}",
+                    'types' => json_encode(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png']),
+                ]
+            );
+
+            $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+            $visible["rfc_{$id}"] = 'true';
+            $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                'id' => $opportunity->id,
+                'fields' => json_encode($visible, JSON_UNESCAPED_UNICODE),
+            ]);
+        });
+    },
 ];

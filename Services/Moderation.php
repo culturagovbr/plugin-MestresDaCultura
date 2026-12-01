@@ -271,6 +271,11 @@ class Moderation
             if ($file->conditional && $file->conditionalField) {
                 $conditions[$file->fileGroupName] = $file->conditionalField;
             }
+
+            // O comprovante da premiação sem o ID vai junto com o par do ID.
+            if (in_array($file->conditionalField, $prizeId, true)) {
+                $prizeId[] = $file->fileGroupName;
+            }
         }
 
         $names = array_values(array_unique($refused));

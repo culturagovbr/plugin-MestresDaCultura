@@ -6,8 +6,8 @@ use MapasCulturais\Entities\Opportunity;
 
 /**
  * A etapa de reconhecimento do formulário das mestras: os títulos da instituição e da data do notório saber e os grupos
- * dos comprovantes: os das mestras e o da lei do festejo, achados pela pergunta de que dependem, e o do responsável
- * pelo festejo, achado pelo título.
+ * dos comprovantes: os das mestras (reconhecimento, notório saber e premiação sem o ID) e o da lei do festejo, achados
+ * pela pergunta de que dependem, e o do responsável pelo festejo, achado pelo título.
  */
 class RecognitionStep
 {
@@ -26,7 +26,8 @@ class RecognitionStep
             $config = (array) $field->config;
 
             if (in_array($config[MasterPortfolio::MARK] ?? null, ['recognized', 'knowledge'], true)
-                || ($config[FestivityPublication::EVENT_KEY] ?? null) === FestivityFields::LAW) {
+                || ($config[FestivityPublication::EVENT_KEY] ?? null) === FestivityFields::LAW
+                || ($config['mdcRole'] ?? null) === PrizeId::ROLE_NOT_FOUND) {
                 $parents[] = $field->fieldName;
             }
         }
