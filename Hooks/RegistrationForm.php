@@ -37,6 +37,7 @@ final class RegistrationForm
         self::prefillThePublicContacts($plugin);
         self::filterStatesByRegion($plugin);
         self::adjustTheProgramAttachments($plugin);
+        self::adjustTheProgramSummary($plugin);
         self::saveOnlyTheLinksFromTheLinksField($plugin);
         self::nameTheMasterDataInTheFicha($plugin);
         self::refuseBrokenSocialLinks($plugin);
@@ -386,6 +387,32 @@ final class RegistrationForm
 
             if ($component === 'entity-field' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-help-field', 'js/registration-help-field.js', ['entity-field']);
+            }
+        }, 1000);
+    }
+
+    // Na avaliação e na impressão de cadastro do programa, o resumo do proponente mostra a localização só com posição
+    // no mapa (registration-summary-agent.js) e fica sem o cartão do nome do projeto (registration-summary-project.js).
+    private static function adjustTheProgramSummary(Plugin $plugin): void
+    {
+        $app = App::i();
+        $program = $plugin->programOpportunities();
+
+        $app->hook('mapas.printJsObject:before', function () use ($program) {
+            $controller = $this->controller;
+            $registration = $controller->requestedEntity ?? null;
+
+            if (Plugin::isTheme() && $controller->id === 'registration' && in_array($controller->action, ['evaluation', 'registrationPrint'], true)
+                && $registration instanceof Registration && $program->includes($registration)) {
+                $this->jsObject['config']['mdcProgramSummary'] = true;
+            }
+        });
+
+        $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
+            $scripts = ['mc-summary-agent-info' => 'registration-summary-agent', 'mc-summary-project' => 'registration-summary-project'];
+
+            if (isset($scripts[$component]) && Plugin::isTheme()) {
+                $this->enqueueScript('components', "mdc-{$scripts[$component]}", "js/{$scripts[$component]}.js", [$component]);
             }
         }, 1000);
     }
