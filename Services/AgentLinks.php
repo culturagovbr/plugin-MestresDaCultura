@@ -42,6 +42,20 @@ final class AgentLinks
         }
     }
 
+    /** @return list<array{title: string, value: string}> a resposta do campo sem os itens sem endereço e sem os vídeos */
+    static function answer($value): array
+    {
+        $answer = [];
+
+        foreach (self::items($value) as $url => $title) {
+            if (!self::isVideo($url)) {
+                $answer[] = ['title' => $title, 'value' => $url];
+            }
+        }
+
+        return $answer;
+    }
+
     /** @return array<string, string> endereço => título, sem os itens sem endereço */
     private static function items($value): array
     {

@@ -258,6 +258,15 @@ final class RegistrationForm
             foreach ($fields as $field) {
                 $this->{$field->fieldName} = $this->{$field->fieldName};
             }
+
+            // Os demais links ficam só com os endereços preenchidos que não são vídeo.
+            if ($program->includes($this)) {
+                foreach ($this->opportunity->registrationFieldConfigurations as $field) {
+                    if ($field->fieldType === 'agent-owner-field' && ($field->config['entityField'] ?? null) === Services\AgentMediaView::LINKS && $this->isFieldVisisble($field)) {
+                        $this->{$field->fieldName} = Services\AgentLinks::answer($this->{$field->fieldName});
+                    }
+                }
+            }
         });
     }
 
