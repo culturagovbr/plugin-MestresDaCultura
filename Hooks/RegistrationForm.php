@@ -273,8 +273,8 @@ final class RegistrationForm
         });
     }
 
-    // Nas telas de leitura do v1, os campos próprios, as fotos e vídeos e as redes sociais vão em HTML, com o CSS e o JS
-    // do plugin.
+    // Nas telas de leitura do v1, os campos próprios, as fotos e vídeos, as redes sociais e o festejo do Calendário vão
+    // em HTML, com o CSS e o JS do plugin.
     private static function showFieldsOnV1Reading(Plugin $plugin): void
     {
         $app = App::i();
@@ -324,6 +324,13 @@ final class RegistrationForm
 
                 if ($network && is_string($result[$field->fieldName] ?? null) && trim($result[$field->fieldName]) !== '') {
                     $result[$field->fieldName] = Services\SocialLink::html($network, $result[$field->fieldName]);
+                }
+            }
+
+            // O festejo do Calendário pelo nome, como no PDF.
+            foreach ($this->opportunity->registrationFieldConfigurations as $field) {
+                if ($field->fieldType === Services\FestivityField::SLUG && is_string($result[$field->fieldName] ?? null) && $result[$field->fieldName] !== '') {
+                    $result[$field->fieldName] = htmlspecialchars((string) Services\FestivityField::toText($result[$field->fieldName]), ENT_QUOTES);
                 }
             }
         });

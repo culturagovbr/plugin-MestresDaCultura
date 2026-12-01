@@ -87,6 +87,20 @@ class FestivityLinkTest extends TestCase
         return $registration->owner;
     }
 
+    function testTheV1FichaShowsTheNameOfTheFestivity()
+    {
+        $published = $this->published('Samba & Roda');
+        $owner = $this->master((string) $published->id);
+        $registration = $this->app->repo('Registration')->findOneBy(['owner' => $owner, 'opportunity' => $this->opportunity->id]);
+
+        $controller = $this->app->controller('embedtools');
+        $controller->action = 'registrationevaluationtionformview';
+        $this->app->view->controller = $controller;
+        $this->login($this->admin);
+
+        $this->assertSame('Samba &amp; Roda', $registration->jsonSerialize()[$this->opportunityBuilder->getFieldName('festejo')] ?? null);
+    }
+
     function testTheFieldTakesOnlyPublishedFestivities()
     {
         $published = $this->published('Samba de Roda de Santa Bárbara');
