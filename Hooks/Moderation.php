@@ -29,6 +29,30 @@ final class Moderation
         self::validateTheResend($plugin);
         self::writeOnlyTheReopenedFields($plugin);
         self::showModerationAndPublication($plugin);
+        self::simplifyTheModerationForm($plugin);
+    }
+
+    // Na avaliação de cadastro do programa, o parecer de cada item fica só com Válida, Inválida e a justificativa
+    // (moderation-form.js).
+    private static function simplifyTheModerationForm(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $app->hook('mapas.printJsObject:before', function () use ($plugin) {
+            $controller = $this->controller;
+            $registration = $controller->requestedEntity ?? null;
+
+            if (Plugin::isTheme() && $controller->id === 'registration' && $controller->action === 'evaluation'
+                && $registration instanceof Registration && $plugin->programOpportunities()->includes($registration)) {
+                $this->jsObject['config']['mdcModerationForm'] = true;
+            }
+        });
+
+        $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
+            if ($component === 'documentary-evaluation-form' && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-moderation-form', 'js/moderation-form.js', ['documentary-evaluation-form']);
+            }
+        }, 1000);
     }
 
     // No programa, cada parecer é enviado uma vez só (Services\EvaluationSendGuard); na tela, uma ação por vez.
