@@ -6,7 +6,8 @@ use MapasCulturais\Entities\Opportunity;
 
 /**
  * A etapa de reconhecimento do formulário das mestras: os títulos da instituição e da data do notório saber e os grupos
- * dos comprovantes, das mestras e da lei do festejo, achados pela pergunta de que dependem.
+ * dos comprovantes: os das mestras e o da lei do festejo, achados pela pergunta de que dependem, e o do responsável
+ * pelo festejo, achado pelo título.
  */
 class RecognitionStep
 {
@@ -14,7 +15,9 @@ class RecognitionStep
 
     const DATE = 'Informe a data da sua titulação ou certificação.';
 
-    /** @return list<string> os grupos dos comprovantes de reconhecimento, de notório saber e da lei do festejo ("rfc_41") */
+    const RESPONSIBLE_PROOF = 'Comprovação responsável pelo festejo';
+
+    /** @return list<string> os grupos dos comprovantes ("rfc_41") */
     static function proofGroups(Opportunity $opportunity): array
     {
         $parents = [];
@@ -30,7 +33,10 @@ class RecognitionStep
 
         return array_values(array_map(
             fn ($file) => $file->fileGroupName,
-            array_filter($opportunity->registrationFileConfigurations, fn ($file) => in_array($file->conditionalField, $parents, true))
+            array_filter(
+                $opportunity->registrationFileConfigurations,
+                fn ($file) => in_array($file->conditionalField, $parents, true) || trim((string) $file->title) === self::RESPONSIBLE_PROOF
+            )
         ));
     }
 }

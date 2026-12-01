@@ -1468,4 +1468,72 @@ return [
             );
         });
     },
+
+    // O festejo pede, no fim de Quem realiza, o comprovante de que a pessoa ou a instituição é responsável por ele:
+    // obrigatório, em PDF ou imagem e visto pela comissão. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: pede no festejo o comprovante de que a pessoa ou a instituição é responsável por ele' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $params = ['id' => $opportunity->id];
+        $title = \MapasCulturais\i::__(\MDC\Services\RecognitionStep::RESPONSIBLE_PROOF);
+
+        if ($conn->fetchOne('SELECT 1 FROM registration_file_configuration WHERE opportunity_id = :id AND trim(title) = :title', [...$params, 'title' => $title])) {
+            return;
+        }
+
+        $producer = $conn->fetchAssociative(
+            'SELECT id, step_id, display_order FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> :key = :producer LIMIT 1',
+            [...$params, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'producer' => \MDC\Services\FestivityFields::PRODUCER]
+        );
+
+        if (!$producer) {
+            $app->log->warning('mdc: tipo de realizador do festejo não achado; comprovante do responsável não criado');
+            return;
+        }
+
+        // Logo antes do primeiro cartão depois do tipo de realizador ou, sem ele, no fim da etapa.
+        $order = $conn->fetchOne(
+            "SELECT min(display_order) FROM registration_field_configuration WHERE step_id = :step AND field_type = 'section' AND display_order > :order",
+            ['step' => $producer['step_id'], 'order' => $producer['display_order']]
+        ) ?? ((int) $conn->fetchOne(
+            'SELECT max(display_order) FROM (SELECT display_order FROM registration_field_configuration WHERE step_id = :step
+             UNION ALL SELECT display_order FROM registration_file_configuration WHERE step_id = :step) AS i',
+            ['step' => $producer['step_id']]
+        ) + 1);
+
+        $conn->transactional(function () use ($conn, $opportunity, $producer, $order, $title) {
+            $shift = ['opportunity' => $opportunity->id, 'order' => $order];
+            $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $shift);
+            $conn->executeStatement('UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', $shift);
+
+            $id = (int) $conn->fetchOne("SELECT nextval('registration_file_configuration_id_seq')");
+            $conn->executeStatement(
+                "INSERT INTO registration_file_configuration
+                    (id, opportunity_id, step_id, title, description, required, categories, display_order, conditional,
+                     conditional_field, conditional_value, registration_ranges, proponent_types, allowed_file_types)
+                 SELECT :id, opportunity_id, step_id, :title, :description, TRUE, categories, :order, FALSE,
+                     NULL, NULL, registration_ranges, proponent_types, :types
+                 FROM registration_field_configuration WHERE id = :producer",
+                [
+                    'id' => $id,
+                    'producer' => $producer['id'],
+                    'title' => $title,
+                    'description' => \MapasCulturais\i::__('Envie um documento que comprove que a pessoa ou a instituição é responsável pelo festejo, em PDF ou imagem (JPG ou PNG).'),
+                    'order' => $order,
+                    'types' => json_encode(['application/pdf', 'image/jpeg', 'image/png']),
+                ]
+            );
+
+            $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+            $visible["rfc_{$id}"] = 'true';
+            $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                'id' => $opportunity->id,
+                'fields' => json_encode($visible, JSON_UNESCAPED_UNICODE),
+            ]);
+        });
+    },
 ];
