@@ -19,7 +19,7 @@ $this->import('
     <mc-icon name="mdc-certificate"></mc-icon>
     <h4>{{ text('certificado') }}</h4>
     <p>{{ format('certifica', profile.knownAs || profile.name) }}</p>
-    <a class="button button--primary button--icon" :href="profile.certificateUrl">
+    <a class="button button--primary button--icon" :href="profile.certificateUrl" target="_blank" rel="noopener">
         <mc-icon name="print"></mc-icon> {{ text('ver certificado') }}
     </a>
 </section>
@@ -33,7 +33,7 @@ $this->import('
     <h3>{{ text('festejos') }}</h3>
     <ul class="mdc-master-profile__festivities">
         <li v-for="festivity in profile.festivities" :key="festivity.id">
-            <a :href="festivity.url">{{ festivity.name }}</a>
+            <a :href="festivity.url" target="_blank" rel="noopener">{{ festivity.name }}</a>
             <small v-if="festivity.place">{{ festivity.place }}</small>
         </li>
     </ul>

@@ -8,7 +8,7 @@ $this->import('
     mc-icon
 ');
 ?>
-<a class="mdc-festivity-card" :href="festivity.url">
+<a class="mdc-festivity-card" :href="festivity.url" target="_blank" rel="noopener">
     <img v-if="festivity.avatar" :src="festivity.avatar" alt="" class="mdc-festivity-card__image">
     <span v-else class="mdc-festivity-card__image mdc-festivity-card__image--empty"><mc-icon name="celebration"></mc-icon></span>
     <span class="mdc-festivity-card__body">

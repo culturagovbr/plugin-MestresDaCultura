@@ -32,7 +32,7 @@ $this->import('
         <h3>{{ text('mestres') }}</h3>
         <ul class="mdc-festivity-profile__masters">
             <li v-for="master in profile.masters" :key="master.id">
-                <a :href="master.url" class="mdc-festivity-profile__master">
+                <a :href="master.url" class="mdc-festivity-profile__master" target="_blank" rel="noopener">
                     <img v-if="master.avatar" :src="master.avatar" alt="" class="mdc-festivity-profile__avatar">
                     <span v-else class="mdc-festivity-profile__avatar mdc-festivity-profile__avatar--empty"><mc-icon name="agent"></mc-icon></span>
                     <span><strong>{{ master.name }}</strong><small v-if="master.city">{{ master.city }}</small></span>
@@ -70,7 +70,7 @@ $this->import('
         <mc-icon name="mdc-certificate"></mc-icon>
         <h4>{{ text('certificado') }}</h4>
         <p>{{ format('certifica desde', profile.inCalendarSince) }}</p>
-        <a class="button button--primary button--icon" :href="profile.certificateUrl">
+        <a class="button button--primary button--icon" :href="profile.certificateUrl" target="_blank" rel="noopener">
             <mc-icon name="print"></mc-icon> {{ text('ver certificado') }}
         </a>
     </section>

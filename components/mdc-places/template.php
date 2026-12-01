@@ -29,7 +29,7 @@ $this->import('
                     <span class="mdc-places__label">{{text('festejos')}}</span>
                     <ul v-if="place.festivities.length">
                         <li v-for="festivity in place.festivities" :key="festivity.id">
-                            <a v-if="festivity.registration" :href="editUrl + festivity.registration + '/'">{{festivity.name}}</a>
+                            <a v-if="festivity.registration" :href="editUrl + festivity.registration + '/'" target="_blank" rel="noopener">{{festivity.name}}</a>
                             <span v-else>{{festivity.name}}</span>
                         </li>
                     </ul>
