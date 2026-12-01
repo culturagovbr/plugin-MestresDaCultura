@@ -649,6 +649,7 @@ class FestivityFilesTest extends TestCase
         $this->fill($this->name, 'Celina');
         $this->fill($this->question, 'Sim');
         $first = $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->releaseToCommittee($this->law);
         $this->approve();
         $owner = $this->registration()->owner->user;
         $this->login($this->app->repo('User')->find($owner->id));

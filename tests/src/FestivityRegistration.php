@@ -40,6 +40,18 @@ trait FestivityRegistration
         $this->fill($this->about, self::ABOUT);
     }
 
+    // Libera à comissão os campos dados, além dos já liberados.
+    private function releaseToCommittee(string ...$names): void
+    {
+        $id = $this->registration()->opportunity->id;
+        $released = json_decode((string) $this->app->conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = ?', [$id]), true) ?: [];
+        $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+            'fields' => json_encode($released + array_fill_keys($names, 'true')),
+            'id' => $id,
+        ]);
+        $this->app->em->clear();
+    }
+
     private function approve(): void
     {
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);

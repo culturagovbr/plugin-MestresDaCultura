@@ -34,7 +34,23 @@ class FestivityUpdateTest extends TestCase
         $this->createFestivityRegistration();
         $this->fill($this->document, '123');
         $this->fill($this->name, 'Celina');
+        $this->releaseToCommittee($this->festivityName);
         $this->approve();
+    }
+
+    // O PATCH do dono no cadastro; devolve o status da resposta.
+    private function patchAs(User $user, array $data): int
+    {
+        $this->login($this->app->repo('User')->find($user->id));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$this->registrationId], $data), false);
+
+        return $this->app->response->getStatusCode();
+    }
+
+    private function answer(string $field): ?string
+    {
+        return $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, $field]) ?: null;
     }
 
     // Abre a atualização pela rota, como `$user`; devolve o status da resposta.
@@ -142,7 +158,7 @@ class FestivityUpdateTest extends TestCase
     {
         $this->open();
         $fields = $this->registration()->editableFields;
-        $this->assertEqualsCanonicalizing([$this->document, $this->name, $this->festivityName, $this->about], $fields, 'O formulário todo');
+        $this->assertEqualsCanonicalizing([$this->document, $this->name, $this->festivityName], $fields, 'Só o que a comissão vê');
         $this->open();
         $this->assertSame($fields, $this->registration()->editableFields);
 
@@ -203,5 +219,72 @@ class FestivityUpdateTest extends TestCase
         $page = stripslashes($this->singlePageFor($this->registration()->owner->user));
 
         $this->assertStringContainsString('"mdcRegistrationExit":"' . $this->app->createUrl('mdc', 'myFestivities') . '"', $page);
+    }
+
+    function testWithNothingReleasedToTheCommitteeThereIsNoUpdate()
+    {
+        $this->app->conn->executeStatement("UPDATE opportunity SET avaliable_evaluation_fields = '{}' WHERE id = ?", [$this->registration()->opportunity->id]);
+        $this->app->em->clear();
+
+        $this->assertNull(FestivityUpdate::situationOf($this->registration()));
+        $this->assertSame(409, $this->openAs($this->registration()->owner->user));
+    }
+
+    function testAFieldWithdrawnFromTheCommitteeDuringTheUpdateIsNotWritten()
+    {
+        $this->open();
+        $id = $this->registration()->opportunity->id;
+        $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+            'fields' => json_encode([$this->document => 'true', $this->name => 'true']),
+            'id' => $id,
+        ]);
+        $this->app->em->clear();
+
+        $this->patchAs($this->registration()->owner->user, [$this->name => 'Celina Nova', $this->festivityName => self::UPDATED]);
+
+        $this->assertSame(['Celina Nova', self::NAME], [$this->answer($this->name), $this->answer($this->festivityName)]);
+    }
+
+    function testTheCorrectionOfAFirstRegistrationIsNotLimitedToTheCommittee()
+    {
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, FestivityPublication::APPROVED]);
+        $this->app->conn->executeStatement('UPDATE registration SET status = :sent, editable_fields = :fields, editable_until = :until, edit_sent_timestamp = NULL WHERE id = :id', [
+            'sent' => Registration::STATUS_SENT,
+            'fields' => json_encode([$this->about]),
+            'until' => \MDC\Services\Moderation::NO_DEADLINE,
+            'id' => $this->registrationId,
+        ]);
+        $this->app->em->clear();
+
+        $this->assertSame(200, $this->patchAs($this->registration()->owner->user, [$this->about => 'Sobre corrigido']));
+
+        $this->assertSame('Sobre corrigido', $this->answer($this->about));
+    }
+
+    function testTheEditScreenOfTheUpdateWarnsThatOnlyTheReleasedFieldsChange()
+    {
+        $this->open();
+        $this->login($this->registration()->owner->user);
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('registration', 'registrationEdit', [$this->registrationId]), false);
+
+        $body = (string) $this->app->response->getBody();
+        $this->assertStringContainsString('mdc-festivity-change--owner', $body);
+        $this->assertStringContainsString('campos liberados para a modera', $body);
+    }
+
+    function testAFieldWithdrawnFromTheCommitteeShowsBlockedInTheEditScreen()
+    {
+        $this->open();
+        $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+            'fields' => json_encode([$this->document => 'true', $this->name => 'true']),
+            'id' => $this->registration()->opportunity->id,
+        ]);
+        $this->app->em->clear();
+        $this->login($this->registration()->owner->user);
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('registration', 'registrationEdit', [$this->registrationId]), false);
+
+        $this->assertEqualsCanonicalizing([$this->document, $this->name], (array) $this->app->view->jsObject['requestedEntity']['editableFields']);
     }
 }

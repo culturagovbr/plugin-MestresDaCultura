@@ -7,6 +7,8 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Request;
 use MDC\Services\EvaluationsTable;
+use MDC\Services\FestivityPublication;
+use MDC\Services\ProgramOpportunities;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
 use Tests\Builders\PhasePeriods\Open;
@@ -135,6 +137,9 @@ class EvaluationsTableTest extends TestCase
         $this->assertArrayNotHasKey('mdcEvaluationsTable', $this->app->view->jsObject['config'] ?? []);
 
         $this->assertContains('Data de envio', $headersOf($phase));
+        $config = $this->app->view->jsObject['config']['mdcEvaluationsTable'];
+        $festivity = (new ProgramOpportunities)->isFestivityOpportunity($phase);
+        $this->assertSame([$festivity, !$festivity], [in_array(EvaluationsTable::CHANGE, $config['visible'], true), in_array(EvaluationsTable::CHANGE, $config['hidden'], true)], 'O tipo do cadastro à vista só nos festejos');
         $this->assertSame($phase->id, $this->app->view->jsObject['config']['mdcEvaluationsTable']['opportunity'] ?? null);
     }
 
@@ -144,6 +149,29 @@ class EvaluationsTableTest extends TestCase
 
         [$row] = $this->listRows($phase) + [null];
         $this->assertSame('20/10/2026 14:35', $row['evaluation'][EvaluationsTable::SENT] ?? null);
+    }
+
+    // Nos festejos, a lista diz se o cadastro em moderação já foi aprovado antes (alteração) ou não, com ou sem parecer.
+    function testTheFestivityListTellsAChangeOfAnApprovedRegistration()
+    {
+        $phase = $this->evaluationPhaseWithASentEvaluation();
+        $festivity = (new ProgramOpportunities)->isFestivityOpportunity($phase);
+        $this->app->conn->executeStatement('DELETE FROM registration_evaluation');
+
+        [$row] = $this->listRows($phase) + [null];
+        $this->assertNull($row['evaluation'] ?? null, 'Linha ainda sem parecer');
+        $this->assertSame($festivity ? 'Cadastro novo' : null, $row['registration'][EvaluationsTable::CHANGE] ?? null);
+
+        $this->app->conn->insert('registration_meta', [
+            'id' => $this->app->conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
+            'object_id' => $row['registration']['id'],
+            'key' => FestivityPublication::APPROVED,
+            'value' => '{}',
+        ]);
+        $this->app->conn->executeStatement('UPDATE registration SET edit_sent_timestamp = now() WHERE id = ?', [$row['registration']['id']]);
+
+        [$row] = $this->listRows($phase) + [null];
+        $this->assertSame($festivity ? 'Alteração de cadastro aprovado' : null, $row['registration'][EvaluationsTable::CHANGE] ?? null);
     }
 
     function testOtherOpportunitiesListNothingInTheSubsite()
