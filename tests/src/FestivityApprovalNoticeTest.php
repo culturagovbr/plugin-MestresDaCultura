@@ -108,6 +108,10 @@ class FestivityApprovalNoticeTest extends TestCase
         $this->assertTrue($notice['festivity'] ?? null, 'Com o texto do festejo');
         $this->assertSame($this->certificateUrl(), $notice['certificateUrl'] ?? null, 'E o certificado do festejo');
 
+        $manager = $this->noticeFor($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertSame(['approved', true, $this->certificateUrl()], [$manager['status'] ?? null, $manager['manager'] ?? null, $manager['certificateUrl'] ?? null], 'A gestão vê o certificado do festejo');
+        $this->assertArrayNotHasKey('update', $manager, 'Sem o atualizar, que é do dono');
+
         // Fora do ar, sem o aviso de aprovado.
         $registration = $this->registration();
         $this->app->disableAccessControl();

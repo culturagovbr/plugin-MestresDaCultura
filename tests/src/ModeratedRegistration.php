@@ -85,7 +85,7 @@ trait ModeratedRegistration
 
         $data = [];
         foreach ($results as $field => $result) {
-            $data[substr($field, strlen('field_'))] = ['label' => $field === $this->document ? 'Documento' : 'Nome artístico', 'evaluation' => $result, 'obs' => $result === 'invalid' ? 'Não comprova.' : ''];
+            $data[substr($field, strlen('field_'))] = ['label' => $field === $this->document ? 'Documento' : 'Nome artístico', 'evaluation' => $result, 'obs' => $result === 'invalid' ? 'Não comprova.' : '', 'obsItems' => ''];
         }
 
         $this->app->disableAccessControl();

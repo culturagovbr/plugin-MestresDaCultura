@@ -208,18 +208,22 @@ class MasterPortfolioTest extends TestCase
         $this->assertStringNotContainsString('<script>alert(1)</script>', $sheets);
     }
 
-    function testOnlyTheOwnerOfTheRegistrationOpensIt()
+    function testTheOwnerAndTheManagementOpenIt()
     {
         $registration = $this->approved();
         $id = $registration->id;
 
-        foreach (['saasSuperAdmin', 'admin', null] as $role) {
-            $other = $role ? $this->userDirector->createUser($role) : $this->userDirector->createUser();
-            $this->login($other);
-            $this->assertNull((new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($id)), "Outra conta ({$role}) não gera");
-            $this->assertSame(404, $this->open($id)[0], "Outra conta ({$role}) não abre");
-            $this->assertSame(404, $this->open($id, 'idCard')[0], "Outra conta ({$role}) não abre a carteirinha");
+        foreach (['saasSuperAdmin', 'admin'] as $role) {
+            $this->login($this->userDirector->createUser($role));
+            $this->assertSame('Mestra Joaquina do Barro', (new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($id))['name'] ?? null, "A gestão ({$role}) gera o da pessoa");
+            $this->assertSame(200, $this->open($id)[0], "A gestão ({$role}) abre");
+            $this->assertSame(200, $this->open($id, 'idCard')[0], "A gestão ({$role}) abre a carteirinha");
         }
+
+        $this->login($this->userDirector->createUser());
+        $this->assertNull((new MasterPortfolio)->of($this->app->user, $this->app->repo('Registration')->find($id)), 'Outra conta não gera');
+        $this->assertSame(404, $this->open($id)[0], 'Outra conta não abre');
+        $this->assertSame(404, $this->open($id, 'idCard')[0], 'Outra conta não abre a carteirinha');
 
         $this->logout();
         [$status, $body] = $this->open($id);
@@ -381,5 +385,10 @@ class MasterPortfolioTest extends TestCase
         $body = (string) $this->app->response->getBody();
         $this->assertStringContainsString('portfolioUrl', $body);
         $this->assertStringContainsString('cardUrl', $body);
+
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('registration', 'view', [$registration->id]), false);
+        $this->assertStringContainsString('portfolioUrl', (string) $this->app->response->getBody(), 'A gestão também gera');
     }
 }

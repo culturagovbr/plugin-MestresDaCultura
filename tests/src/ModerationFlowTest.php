@@ -105,6 +105,9 @@ class ModerationFlowTest extends TestCase
         $this->assertSame('approved', $notice['status'] ?? null);
         $this->assertSame($relation->singleUrl, $notice['certificateUrl'] ?? null);
         $this->assertFalse($notice['festivity'] ?? null);
+
+        $manager = $this->noticeFor($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertSame(['approved', true, $relation->singleUrl], [$manager['status'] ?? null, $manager['manager'] ?? null, $manager['certificateUrl'] ?? null], 'A gestão vê o certificado');
     }
 
     // A aprovação chega à fase final (Approval::allowFinalPhaseSync), e a inscrição copiada não manda outro e-mail.
@@ -166,9 +169,9 @@ class ModerationFlowTest extends TestCase
         $this->assertNull(json_decode($approved[0], true)['params']['certificateLink'] ?? null, 'Sem o link do certificado');
     }
 
-    // Só a dona vê, na ficha, o resultado de cada campo com o motivo e o caminho para corrigir, sem o nome de quem
-    // avaliou.
-    function testTheNoticeGoesOnlyToTheOwnerWithoutTheModeratorName()
+    // A dona e a gestão veem, na ficha, o resultado de cada campo com o motivo, sem o nome de quem avaliou; o caminho
+    // para corrigir é só da dona.
+    function testTheNoticeGoesToTheOwnerAndTheManagementWithoutTheModeratorName()
     {
         $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
         $owner = $this->registration()->owner->user;
@@ -181,6 +184,12 @@ class ModerationFlowTest extends TestCase
 
         $this->assertNull($this->noticeFor($this->moderator), 'A moderadora não vê o aviso da dona');
         $this->assertFalse($notice['festivity'] ?? null, 'Com o texto das mestras');
+        $this->assertFalse($notice['manager'] ?? null, 'Com o texto da dona');
+
+        $manager = $this->noticeFor($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertSame(['pending', true, $notice['fields']], [$manager['status'] ?? null, $manager['manager'] ?? null, $manager['fields'] ?? null], 'A gestão vê o mesmo resultado');
+        $this->assertArrayNotHasKey('editUrl', $manager, 'Sem o caminho para corrigir');
+        $this->assertNull($this->noticeFor($this->userDirector->createUser()), 'Outra conta não vê');
     }
 
     // O reenvio é conferido no servidor: campo reaberto vazio é recusado com o erro dele.
