@@ -5,7 +5,9 @@ namespace Tests\MDC;
 use Laminas\Diactoros\ServerRequest;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\User;
+use MDC\Services\AddressRegion;
 use MDC\Services\FestivityAgendaField;
+use MDC\Services\MasterAddress;
 use MDC\Services\RegistrationsSpreadsheet;
 use MDC\Services\RegistrationsTable;
 use Tests\Abstract\TestCase;
@@ -14,7 +16,7 @@ use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
- * A lista da gestão dos festejos traz o nome e a cidade de cada um.
+ * A lista da gestão dos festejos traz o nome de cada um e a cidade respondida na Localização.
  */
 class FestivityManagementListTest extends TestCase
 {
@@ -39,18 +41,24 @@ class FestivityManagementListTest extends TestCase
     {
         $this->createFestivityRegistration();
         $agenda = $this->addFestivityField(FestivityAgendaField::SLUG, visible: true);
+        $city = $this->addFestivityField(MasterAddress::TYPE, visible: true, config: [AddressRegion::MARK => MasterAddress::CITY]);
         $this->fill($this->festivityName, '<b>Samba</b>');
         $this->fill($agenda, json_encode([
             'locais' => [['chave' => 'a', 'nome' => 'Praça', 'cidade' => 'Olinda', 'uf' => 'PE'], ['chave' => 'b', 'nome' => 'Largo', 'cidade' => 'Cachoeira', 'uf' => 'BA']],
             'periodos' => [['inicio' => '2026-12-10', 'horaInicio' => '18:00', 'local' => 'a'], ['inicio' => '2026-12-03', 'horaInicio' => '18:00', 'local' => 'b']],
         ]));
         $festivities = $this->registration()->opportunity;
-        $rows = $this->rowsAs($this->userDirector->createUser('saasSuperAdmin'), $festivities);
+        $admin = $this->userDirector->createUser('saasSuperAdmin');
+
+        $this->assertSame('', $this->rowsAs($admin, $festivities)[$this->registrationId][RegistrationsTable::CITY] ?? null, 'Sem a resposta da Localização, vazia, mesmo com a agenda');
+
+        $this->fill($city, 'Salvador, BA');
+        $rows = $this->rowsAs($admin, $festivities);
 
         $this->assertSame(
-            ['&lt;b&gt;Samba&lt;/b&gt;', 'Cachoeira/BA'],
+            ['&lt;b&gt;Samba&lt;/b&gt;', 'Salvador, BA'],
             [$rows[$this->registrationId][RegistrationsTable::FESTIVITY] ?? null, $rows[$this->registrationId][RegistrationsTable::CITY] ?? null],
-            'O nome escapado e a cidade do primeiro período'
+            'O nome escapado e a cidade respondida em Estado e cidade'
         );
 
         $this->assertArrayNotHasKey(RegistrationsTable::FESTIVITY, $this->rowsAs($this->registration()->owner->user, $festivities)[$this->registrationId] ?? [], 'Só para quem controla a oportunidade');

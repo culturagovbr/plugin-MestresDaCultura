@@ -8,7 +8,7 @@ use Tests\Builders\PhasePeriods\Open;
 
 /**
  * Os testes de RegistrationsSpreadsheetTest na oportunidade dos festejos, e as colunas próprias da planilha dos
- * festejos: ordem do formulário, perguntas por tipo de realizador numa coluna, cidade e situação da moderação.
+ * festejos: ordem do formulário, perguntas por tipo de realizador numa coluna e situação da moderação.
  */
 class FestivityRegistrationsSpreadsheetTest extends RegistrationsSpreadsheetTest
 {
@@ -60,7 +60,7 @@ class FestivityRegistrationsSpreadsheetTest extends RegistrationsSpreadsheetTest
         $columns = $this->columns($this->job($registration, $this->select('generoOutro', 'pontoGrupo', 'genero', 'cnpjEmpresa', 'tipo', 'pontoEmpresa')));
 
         $this->assertSame('Número do festejo', $columns['number']);
-        $this->assertSame('Cidade', $columns[RegistrationsTable::CITY] ?? null, 'A cidade do festejo vem depois do número');
+        $this->assertArrayNotHasKey(RegistrationsTable::CITY, $columns, 'A cidade fica só na coluna da pergunta Estado e cidade');
         $this->assertSame(
             [$field('tipo'), $field('cnpjEmpresa'), $field('pontoEmpresa'), $field('genero'), $field('generoOutro')],
             array_values(array_filter(array_keys($columns), fn ($key) => str_starts_with($key, 'field_'))),
@@ -69,7 +69,7 @@ class FestivityRegistrationsSpreadsheetTest extends RegistrationsSpreadsheetTest
         $this->assertSame('Gênero (Outro)', $columns[$field('generoOutro')]);
     }
 
-    function testTheRowsBringTheModerationSituationTheMergedAnswerAndTheCity()
+    function testTheRowsBringTheModerationSituationAndTheMergedAnswer()
     {
         $registration = $this->festivity();
         $field = fn ($id) => $this->opportunityBuilder->getFieldName($id);
@@ -85,6 +85,6 @@ class FestivityRegistrationsSpreadsheetTest extends RegistrationsSpreadsheetTest
 
         $this->assertSame('Aguardando moderação', $row[RegistrationsTable::MODERATION]);
         $this->assertSame('Sim', $row[$field('pontoEmpresa')], 'A resposta do tipo escolhido na coluna que ficou');
-        $this->assertArrayHasKey(RegistrationsTable::CITY, $row);
+        $this->assertArrayNotHasKey(RegistrationsTable::CITY, $row);
     }
 }
