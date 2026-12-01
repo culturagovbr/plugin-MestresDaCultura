@@ -1416,4 +1416,56 @@ return [
             ]
         );
     },
+
+    // As perguntas e os anexos da etapa dos marcadores sociais do festejo passam, na mesma ordem, para o fim da etapa
+    // Sobre o Realizador, e a etapa vazia sai. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: leva os marcadores sociais do festejo para o fim da etapa Sobre o Realizador' => function () {
+        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $params = ['id' => $opportunity->id];
+        $producer = $conn->fetchOne(
+            'SELECT step_id FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> :key = :producer LIMIT 1',
+            [...$params, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'producer' => \MDC\Services\FestivityFields::PRODUCER]
+        );
+        $markers = $conn->fetchOne(
+            "SELECT step_id FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = 'agent-owner-field' AND config::jsonb ->> 'entityField' = 'raca' LIMIT 1",
+            $params
+        );
+
+        if (!$producer || !$markers) {
+            $app->log->warning('mdc: etapa do realizador ou dos marcadores sociais do festejo não achada');
+            return;
+        }
+
+        if ($producer === $markers) {
+            return;
+        }
+
+        $items = "SELECT display_order FROM registration_field_configuration WHERE step_id = :step
+                  UNION ALL SELECT display_order FROM registration_file_configuration WHERE step_id = :step";
+        $last = $conn->fetchOne("SELECT max(display_order) FROM ({$items}) AS i", ['step' => $producer]);
+        $first = $conn->fetchOne("SELECT min(display_order) FROM ({$items}) AS i", ['step' => $markers]);
+        $orders = $conn->fetchAllKeyValue('SELECT id, display_order FROM registration_step WHERE id IN (:producer, :markers)', ['producer' => $producer, 'markers' => $markers]);
+
+        if ((int) $orders[$markers] !== (int) $orders[$producer] + 1 || ($last !== null && $first !== null && (int) $first <= (int) $last)) {
+            $app->log->warning('mdc: marcadores sociais do festejo fora da posição logo depois do realizador; etapas mantidas');
+            return;
+        }
+
+        $conn->transactional(function () use ($conn, $opportunity, $producer, $markers, $orders) {
+            foreach (['registration_field_configuration', 'registration_file_configuration'] as $table) {
+                $conn->executeStatement("UPDATE {$table} SET step_id = :producer WHERE step_id = :markers", ['producer' => $producer, 'markers' => $markers]);
+            }
+
+            $conn->executeStatement('DELETE FROM registration_step WHERE id = :markers', ['markers' => $markers]);
+            $conn->executeStatement(
+                'UPDATE registration_step SET display_order = display_order - 1 WHERE opportunity_id = :id AND display_order > :order',
+                ['id' => $opportunity->id, 'order' => $orders[$markers]]
+            );
+        });
+    },
 ];
