@@ -273,7 +273,8 @@ final class RegistrationForm
         });
     }
 
-    // Nas telas de leitura do v1, os campos próprios e as fotos e vídeos vão em HTML, com o CSS e o JS do plugin.
+    // Nas telas de leitura do v1, os campos próprios, as fotos e vídeos e as redes sociais vão em HTML, com o CSS e o JS
+    // do plugin.
     private static function showFieldsOnV1Reading(Plugin $plugin): void
     {
         $app = App::i();
@@ -314,6 +315,15 @@ final class RegistrationForm
             foreach (Services\AgentMediaView::fieldsOf($this) as $field) {
                 if (is_array($result[$field->fieldName] ?? null)) {
                     $result[$field->fieldName] = Services\AgentMediaView::toHtml($field, $result[$field->fieldName], $this->owner);
+                }
+            }
+
+            // Cada rede social vira link do perfil (SocialLink).
+            foreach ($this->opportunity->registrationFieldConfigurations as $field) {
+                $network = Services\SocialLink::networkOf($field);
+
+                if ($network && is_string($result[$field->fieldName] ?? null) && trim($result[$field->fieldName]) !== '') {
+                    $result[$field->fieldName] = Services\SocialLink::html($network, $result[$field->fieldName]);
                 }
             }
         });
