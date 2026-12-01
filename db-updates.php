@@ -1202,4 +1202,56 @@ return [
             }
         }
     },
+
+    // A árvore da economia criativa do festejo já carregada ganha o segmento, depois de Cultura Alimentar / Gastronomia,
+    // com as atividades. Árvore vazia ou segmento já existente ficam como estão.
+    'mdc: acrescenta o segmento Culturas Tradicionais e Populares à economia do festejo' => function () {
+        $conn = App::i()->em->getConnection();
+        $tree = Node::TREE_FESTIVITY_ECONOMY;
+        $name = 'Culturas Tradicionais e Populares';
+
+        if (!$conn->fetchOne('SELECT 1 FROM mdc_tree_node WHERE tree = ? LIMIT 1', [$tree])
+            || $conn->fetchOne('SELECT 1 FROM mdc_tree_node WHERE tree = ? AND parent_id IS NULL AND name = ?', [$tree, $name])) {
+            return;
+        }
+
+        $after = $conn->fetchOne("SELECT display_order FROM mdc_tree_node WHERE tree = ? AND parent_id IS NULL AND name = 'Cultura Alimentar / Gastronomia'", [$tree]);
+        $order = $after === false
+            ? (int) $conn->fetchOne('SELECT COALESCE(max(display_order), 0) FROM mdc_tree_node WHERE tree = ? AND parent_id IS NULL', [$tree]) + 1
+            : (int) $after + 1;
+        $activities = [
+            'Mestras e Mestres',
+            'Grupos de Danças Populares',
+            'Grupos de Folguedos Populares',
+            'Trios de Forró',
+            'Fanfarras Populares',
+            'Grupos de Músicas Populares',
+            'Grupos das Culturas dos Povos e Comunidades Tradicionais',
+        ];
+
+        $conn->beginTransaction();
+
+        try {
+            $conn->executeStatement('UPDATE mdc_tree_node SET display_order = display_order + 1 WHERE tree = ? AND parent_id IS NULL AND display_order >= ?', [$tree, $order]);
+
+            $segment = new Node;
+            $segment->tree = $tree;
+            $segment->name = $name;
+            $segment->displayOrder = $order;
+            $segment->save(true);
+
+            foreach ($activities as $position => $activity) {
+                $node = new Node;
+                $node->parent = $segment;
+                $node->name = $activity;
+                $node->displayOrder = $position + 1;
+                $node->save(true);
+            }
+
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    },
 ];
