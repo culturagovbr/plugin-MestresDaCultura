@@ -42,7 +42,11 @@ $this->import('
             </footer>
 
             <footer v-if="update" class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ say(`atualização ${update.situation}`) }}</p>
+                <p class="mdc-moderation-notice__note">
+                    {{ say(`atualização ${update.situation}`) }}
+                    <template v-if="update.situation === 'closed' && update.opensAt"> {{ say('atualização abre em') }} {{ update.opensAt }}.</template>
+                    <template v-else-if="update.situation === 'closed' && update.closedAt"> {{ say('atualização fechou em') }} {{ update.closedAt }}.</template>
+                </p>
                 <a v-if="update.situation === 'open'" class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>
                 <button v-else-if="update.situation === 'available'" type="button" class="button button--primary-outline" :disabled="opening" @click="openUpdate">{{ say('atualizar festejo') }}</button>
             </footer>

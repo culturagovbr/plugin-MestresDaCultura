@@ -47,6 +47,10 @@ class Plugin extends \MapasCulturais\Plugin
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
         $this->registerModerationQueueOptions();
 
+        foreach (Services\FestivityUpdate::metadata() as $key => $definition) {
+            $this->registerEvauationMethodConfigurationMetadata($key, $definition);
+        }
+
         // Públicos, para a busca de Mestras e Mestres (ver Services\MasterPublicData).
         foreach (Services\MasterPublicData::metadata() as $key => $definition) {
             $this->registerAgentMetadata($key, $definition);

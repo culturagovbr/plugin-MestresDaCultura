@@ -4,6 +4,7 @@ namespace MDC\Services;
 
 use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\i;
 
 /**
  * A atualização do festejo aprovado e no ar, pelo mesmo caminho da correção: o dono abre os campos liberados para a
@@ -15,10 +16,16 @@ final class FestivityUpdate
     const AVAILABLE = 'available';
     const OPEN = 'open';
     const SENT = 'sent';
+    const CLOSED = 'closed';
+
+    /** A configuração da gestão, na fase de moderação dos festejos: se está liberada e, opcional, o período. */
+    const OPEN_KEY = 'mdcUpdateOpen';
+    const FROM_KEY = 'mdcUpdateFrom';
+    const UNTIL_KEY = 'mdcUpdateUntil';
 
     /**
-     * Se o dono pode abrir, já abriu ou já reenviou a atualização; `null` fora do festejo aprovado e publicado ou sem
-     * campo liberado para a comissão.
+     * Se o dono pode abrir, já abriu ou já reenviou a atualização, ou se a gestão a fechou; `null` fora do festejo
+     * aprovado e publicado ou sem campo liberado para a comissão.
      */
     static function situationOf(Registration $registration): ?string
     {
@@ -32,7 +39,8 @@ final class FestivityUpdate
         }
 
         return match (true) {
-            !$registration->editableFields => self::formFields($registration) ? self::AVAILABLE : null,
+            !$registration->editableFields && !self::formFields($registration) => null,
+            !$registration->editableFields => self::window($registration)['open'] ? self::AVAILABLE : self::CLOSED,
             $registration->editSentTimestamp !== null => self::SENT,
             default => self::OPEN,
         };
@@ -81,6 +89,51 @@ final class FestivityUpdate
         }
 
         return array_values(array_intersect($fields, self::released($registration)));
+    }
+
+    /** @return array<string, array> os metadados da fase de moderação com a configuração da gestão */
+    static function metadata(): array
+    {
+        return [
+            self::OPEN_KEY => ['label' => i::__('Atualização do festejo aprovado liberada'), 'type' => 'boolean', 'default' => true],
+            self::FROM_KEY => ['label' => i::__('Início da atualização'), 'type' => 'datetime'],
+            self::UNTIL_KEY => ['label' => i::__('Fim da atualização'), 'type' => 'datetime'],
+        ];
+    }
+
+    /** @return array<string, list<string>> o erro do fim antes do início, pela chave do fim */
+    static function periodErrors(?string $from, ?string $until): array
+    {
+        $start = $from ? strtotime($from) : false;
+        $end = $until ? strtotime($until) : false;
+
+        return $start && $end && $end < $start ? [self::UNTIL_KEY => [i::__('O fim da atualização não pode vir antes do início.')]] : [];
+    }
+
+    /**
+     * A janela da gestão para abrir a atualização: liberada (padrão) e dentro do período, quando há.
+     *
+     * @return array{open: bool, opensAt: ?string, closedAt: ?string} as datas só quando fecham a janela
+     */
+    static function window(Registration $registration): array
+    {
+        $phase = $registration->opportunity->evaluationMethodConfiguration;
+        $meta = $phase?->id ? App::i()->conn->fetchAllKeyValue(
+            'SELECT key, value FROM evaluationmethodconfiguration_meta WHERE object_id = :id AND key IN (:keys)',
+            ['id' => $phase->id, 'keys' => [self::OPEN_KEY, self::FROM_KEY, self::UNTIL_KEY]],
+            ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
+        ) : [];
+        $switch = filter_var($meta[self::OPEN_KEY] ?? true, FILTER_VALIDATE_BOOLEAN);
+        $from = ($meta[self::FROM_KEY] ?? '') !== '' ? strtotime($meta[self::FROM_KEY]) : false;
+        $until = ($meta[self::UNTIL_KEY] ?? '') !== '' ? strtotime($meta[self::UNTIL_KEY]) : false;
+        $now = time();
+        $format = fn (int $time) => date('d/m/Y', $time) . ' às ' . date('H:i', $time);
+
+        return [
+            'open' => $switch && (!$from || $now >= $from) && (!$until || $now <= $until),
+            'opensAt' => $switch && $from && $now < $from ? $format($from) : null,
+            'closedAt' => $switch && $until && $now > $until ? $format($until) : null,
+        ];
     }
 
     /** @return list<string> os campos e anexos do formulário liberados para a comissão */

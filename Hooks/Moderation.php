@@ -32,6 +32,30 @@ final class Moderation
         self::simplifyTheModerationForm($plugin);
         self::showTheChangeToTheModerator($plugin);
         self::warnTheOwnerOfTheReleasedFields($plugin);
+        self::configureTheUpdatePeriod($plugin);
+    }
+
+    // Na fase de moderação dos festejos, a gestão libera ou fecha a atualização, com período opcional
+    // (Services\FestivityUpdate::window).
+    private static function configureTheUpdatePeriod(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $app->hook('entity(EvaluationMethodConfiguration).validationErrors', function (&$errors) {
+            /** @var \MapasCulturais\Entities\EvaluationMethodConfiguration $this */
+            $errors += Services\FestivityUpdate::periodErrors($this->{Services\FestivityUpdate::FROM_KEY}, $this->{Services\FestivityUpdate::UNTIL_KEY});
+        });
+
+        $app->hook('component(opportunity-phase-config-evaluation).documentary-config:before', function () use ($plugin) {
+            $program = $plugin->programOpportunities();
+            $festivity = Plugin::isTheme() ? array_keys(array_filter($program->moderations(), fn ($phase) => $program->isFestivityOpportunity($phase->opportunity))) : [];
+
+            if ($festivity) {
+                $ids = htmlspecialchars(json_encode($festivity), ENT_QUOTES);
+                $this->import('mdc-festivity-update-config');
+                echo "<section v-if=\"{$ids}.includes(Number(phase.id))\" class=\"evaluation-section col-12\"><mdc-festivity-update-config :entity=\"phase\"></mdc-festivity-update-config></section>";
+            }
+        });
     }
 
     // No formulário da atualização do festejo, o aviso de que só os campos liberados para a moderação mudam, e os que
@@ -392,7 +416,8 @@ final class Moderation
                         }
 
                         if ($isOwner && ($update = Services\FestivityUpdate::situationOf($registration))) {
-                            $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration)];
+                            $window = Services\FestivityUpdate::window($registration);
+                            $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration), 'opensAt' => $window['opensAt'], 'closedAt' => $window['closedAt']];
                         }
                     }
                 }
