@@ -25,6 +25,30 @@ final class Masters
         self::showMasterProfile($plugin);
         self::titleTheProfileWithTheKnownAsName($plugin);
         self::lockThePublicData();
+        self::refuseBrokenSocialLinksInTheProfile();
+    }
+
+    // No subsite dos Mestres, as redes do "Editar perfil" recusam link de vídeo, publicação, empresa, pin ou link curto,
+    // como o formulário do cadastro (SocialLink).
+    private static function refuseBrokenSocialLinksInTheProfile(): void
+    {
+        App::i()->hook('<<PATCH|PUT>>(agent.single):data, POST(agent.index):data', function (&$data) {
+            if (!Plugin::isTheme()) {
+                return;
+            }
+
+            $errors = [];
+
+            foreach (Services\SocialLink::NETWORKS as $network) {
+                if ($message = Services\SocialLink::refusal($network, $data[$network] ?? null, Services\SocialLink::IN_PROFILE)) {
+                    $errors[$network] = [$message];
+                }
+            }
+
+            if ($errors) {
+                $this->errorJson($errors);
+            }
+        });
     }
 
     // O título da página do mestre com o selo (aba e prévia de compartilhamento) usa o nome artístico, quando há.

@@ -48,32 +48,23 @@ final class RegistrationForm
     private static function refuseBrokenSocialLinks(Plugin $plugin): void
     {
         $program = $plugin->programOpportunities();
-        $rules = [
-            'youtube' => ['~(youtu\.be/|youtube\.com/(watch|shorts/|embed/|live/|playlist|v/))~i', i::__('Informe só o nome do canal, como @seucanal. Link de vídeo vai na pergunta “Coloque aqui um vídeo contando a sua história”.')],
-            'instagram' => ['~instagram\.com/(p|reel|reels|tv|stories)/~i', i::__('Informe só o nome do perfil, como @seuperfil, e não o link de uma publicação.')],
-            'linkedin' => ['~linkedin\.com/(company|school|showcase|posts|feed|pulse)/~i', i::__('Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.')],
-            'pinterest' => ['~pinterest\.[a-z.]+/pin/~i', i::__('Informe só o nome do perfil, como seuperfil, e não o link de um pin.')],
-            'tiktok' => ['~(vm|vt)\.tiktok\.com/~i', i::__('Informe só o nome do perfil, como @seuperfil, e não um link curto.')],
-        ];
 
-        $festivityVideo = i::__('Informe só o nome do canal, como @seucanal, e não o link de um vídeo.');
-
-        App::i()->hook('<<PATCH|PUT|POST>>(registration.single):data', function (&$data) use ($program, $rules, $festivityVideo) {
+        App::i()->hook('<<PATCH|PUT|POST>>(registration.single):data', function (&$data) use ($program) {
             $registration = $this->requestedEntity;
 
             if (!$registration instanceof Registration || !$program->includes($registration)) {
                 return;
             }
 
+            $where = $program->isFestivityOpportunity($registration->opportunity) ? Services\SocialLink::IN_FESTIVITY_FORM : Services\SocialLink::IN_MASTERS_FORM;
             $errors = [];
 
             foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
                 $network = Services\SocialLink::networkOf($field);
-                [$pattern, $message] = $rules[$network ?? ''] ?? [null, null];
-                $value = $data[$field->fieldName] ?? null;
+                $message = $network ? Services\SocialLink::refusal($network, $data[$field->fieldName] ?? null, $where) : null;
 
-                if ($pattern && is_string($value) && preg_match($pattern, $value)) {
-                    $errors[$field->fieldName] = [$field->fieldType === 'text' && $network === 'youtube' ? $festivityVideo : $message];
+                if ($message) {
+                    $errors[$field->fieldName] = [$message];
                 }
             }
 

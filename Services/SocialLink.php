@@ -3,6 +3,7 @@
 namespace MDC\Services;
 
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
+use MapasCulturais\i;
 
 /**
  * Redes sociais do cadastro: a rede de cada pergunta (pela marca do perfil, nas mestras, ou pela chave do evento, nos
@@ -18,6 +19,39 @@ final class SocialLink
         'vimeo' => 'https://vimeo.com/',
         'linkedin' => 'https://www.linkedin.com/in/',
     ];
+
+    // Onde a rede é informada: muda o aviso do link de vídeo do YouTube.
+    const IN_MASTERS_FORM = 'masters';
+    const IN_FESTIVITY_FORM = 'festivity';
+    const IN_PROFILE = 'profile';
+
+    // O aviso para o link que viraria link quebrado (vídeo, publicação, empresa, pin ou link curto); null quando passa.
+    static function refusal(string $network, mixed $value, string $where): ?string
+    {
+        $rules = [
+            'youtube' => '~(youtu\.be/|youtube\.com/(watch|shorts/|embed/|live/|playlist|v/))~i',
+            'instagram' => '~instagram\.com/(p|reel|reels|tv|stories)/~i',
+            'linkedin' => '~linkedin\.com/(company|school|showcase|posts|feed|pulse)/~i',
+            'pinterest' => '~pinterest\.[a-z.]+/pin/~i',
+            'tiktok' => '~(vm|vt)\.tiktok\.com/~i',
+        ];
+
+        if (!isset($rules[$network]) || !is_string($value) || !preg_match($rules[$network], $value)) {
+            return null;
+        }
+
+        return match ($network) {
+            'youtube' => match ($where) {
+                self::IN_MASTERS_FORM => i::__('Informe só o nome do canal, como @seucanal. Link de vídeo vai na pergunta “Coloque aqui um vídeo contando a sua história”.'),
+                self::IN_FESTIVITY_FORM => i::__('Informe só o nome do canal, como @seucanal, e não o link de um vídeo.'),
+                default => i::__('Informe só o nome do canal, como @seucanal. Para mostrar um vídeo, use a galeria de vídeos do perfil.'),
+            },
+            'instagram' => i::__('Informe só o nome do perfil, como @seuperfil, e não o link de uma publicação.'),
+            'linkedin' => i::__('Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.'),
+            'pinterest' => i::__('Informe só o nome do perfil, como seuperfil, e não o link de um pin.'),
+            'tiktok' => i::__('Informe só o nome do perfil, como @seuperfil, e não um link curto.'),
+        };
+    }
 
     // A rede da pergunta, ou null quando ela não é de rede social.
     static function networkOf(RegistrationFieldConfiguration $field): ?string
