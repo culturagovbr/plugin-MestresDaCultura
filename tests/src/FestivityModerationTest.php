@@ -90,6 +90,42 @@ class FestivityModerationTest extends TestCase
         $this->assertNull($this->registration()->editSentTimestamp, 'A correção não foi enviada');
     }
 
+    // Uma seção antes do documento e do nome, que passam a ficar nela.
+    private function sectionBeforeTheFields(): void
+    {
+        $conn = $this->app->conn;
+        $document = (int) substr($this->document, strlen('field_'));
+        $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE id IN (?, ?)', [$document, (int) substr($this->name, strlen('field_'))]);
+        $conn->executeStatement(
+            "INSERT INTO registration_field_configuration (id, opportunity_id, step_id, title, description, categories, required, field_type, field_options, display_order, config)
+             SELECT nextval('registration_field_configuration_id_seq'), opportunity_id, step_id, 'Reconhecimento e parcerias', '', categories, false, 'section', '[]', 0, '{}'
+             FROM registration_field_configuration WHERE id = ?",
+            [$document]
+        );
+    }
+
+    function testEachApprovedSectionAppearsOnceInTheNotice()
+    {
+        $this->sectionBeforeTheFields();
+        $this->moderate([$this->name => 'valid', $this->document => 'valid']);
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_SENT, $this->registrationId]);
+        $this->app->conn->executeStatement('UPDATE registration SET editable_fields = ? WHERE id = ?', [json_encode([$this->document]), $this->registrationId]);
+
+        $notice = $this->noticeFor($this->registration()->owner->user);
+
+        $this->assertSame([['Reconhecimento e parcerias', 'valid']], array_map(fn ($field) => [$field['section'], $field['result']], $notice['fields'] ?? []));
+    }
+
+    function testASectionWithARefusalAppearsOnlyByTheRefusedField()
+    {
+        $this->sectionBeforeTheFields();
+        $this->moderate([$this->name => 'valid', $this->document => 'invalid']);
+
+        $notice = $this->noticeFor($this->registration()->owner->user);
+
+        $this->assertSame([[$this->document, 'Reconhecimento e parcerias', 'invalid']], array_map(fn ($field) => [$field['name'], $field['section'], $field['result']], $notice['fields'] ?? []));
+    }
+
     function testTheOwnerSeesTheFestivityNoticeWhilePendingAndUnderReview()
     {
         $this->moderate([$this->document => 'invalid', $this->name => 'valid']);

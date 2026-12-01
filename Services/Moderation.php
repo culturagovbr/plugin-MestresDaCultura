@@ -154,7 +154,24 @@ class Moderation
         }
 
         $sections = $this->sections($registration);
+        $position = array_flip(array_keys($sections));
         $fields = array_map(fn ($field) => $field + ['section' => $sections[$field['name']] ?? ''], $fields);
+        usort($fields, fn ($a, $b) => ($position[$a['name']] ?? PHP_INT_MAX) <=> ($position[$b['name']] ?? PHP_INT_MAX));
+
+        // Cada seção aprovada uma vez; a seção com campo recusado, só pelos recusados.
+        $withRefusal = array_column(array_filter($fields, fn ($field) => $field['result'] === 'invalid'), 'section');
+        $shown = [];
+        $fields = array_values(array_filter($fields, function ($field) use ($withRefusal, &$shown) {
+            if ($field['result'] === 'invalid' || $field['section'] === '') {
+                return true;
+            }
+
+            if (in_array($field['section'], $withRefusal, true) || isset($shown[$field['section']])) {
+                return false;
+            }
+
+            return $shown[$field['section']] = true;
+        }));
 
         $refused = array_values(array_filter($fields, fn ($field) => $field['result'] === 'invalid'));
         $url = $app->createUrl('registration', 'registrationEdit', [$registration->id]);
@@ -164,7 +181,7 @@ class Moderation
     }
 
     /**
-     * O título da seção de cada campo e anexo ("Reconhecimento pela comunidade"), na ordem de cada etapa.
+     * O título da seção de cada campo e anexo ("Reconhecimento pela comunidade"), na ordem das etapas e do formulário.
      *
      * @return array<string,string> nome => título da seção
      */
@@ -173,19 +190,19 @@ class Moderation
         $items = [];
 
         foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
-            $items[] = [$field->step?->id, $field->displayOrder, $field->fieldName, $field->fieldType === 'section' ? (string) $field->title : null];
+            $items[] = [$field->step?->displayOrder, $field->step?->id, $field->displayOrder, $field->fieldName, $field->fieldType === 'section' ? (string) $field->title : null];
         }
 
         foreach ($registration->opportunity->registrationFileConfigurations as $file) {
-            $items[] = [$file->step?->id, $file->displayOrder, $file->fileGroupName, null];
+            $items[] = [$file->step?->displayOrder, $file->step?->id, $file->displayOrder, $file->fileGroupName, null];
         }
 
-        usort($items, fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        usort($items, fn ($a, $b) => [$a[0], $a[1], $a[2]] <=> [$b[0], $b[1], $b[2]]);
 
         $sections = [];
         $current = [];
 
-        foreach ($items as [$step, , $name, $section]) {
+        foreach ($items as [, $step, , $name, $section]) {
             if ($section !== null) {
                 $current[$step] = $section;
             } else {
