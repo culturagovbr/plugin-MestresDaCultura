@@ -20,9 +20,11 @@ trait FestivityFormFile
     }
 
     /**
-     * Cria na oportunidade de teste os campos do arquivo, com as condições entre eles; nome e "Sobre" já existem.
+     * Cria na oportunidade de teste os campos do arquivo e depois as condições entre eles, em qualquer ordem do arquivo;
+     * nome e "Sobre" já existem.
      *
-     * @return array<string, string> chave do evento (ou o marcador `FIELD(..)` do arquivo) => nome do campo
+     * @return array<string, string> chave do evento, tipo próprio do programa (`mdc-…`) ou o marcador `FIELD(..)` do
+     *     arquivo => nome do campo
      */
     private function addFieldsFromTheFormFile(): array
     {
@@ -31,6 +33,7 @@ trait FestivityFormFile
         $existing = ['name' => $this->festivityName, 'longDescription' => $this->about];
         $names = [];
         $fields = [];
+        $conditional = [];
 
         $this->app->disableAccessControl();
 
@@ -52,14 +55,23 @@ trait FestivityFormFile
                 $field->fieldOptions = $item['fieldOptions'];
                 $field->config = $item['config'];
 
-                if ($item['conditional']) {
-                    $field->conditional = true;
-                    $field->conditionalField = $names[$item['conditionalField']];
-                    $field->conditionalValue = $item['conditionalValue'];
-                }
-
                 $field->save(true);
                 $names[$reference] = $fields[$key ?? $reference] = $field->fieldName;
+
+                if (str_starts_with($item['fieldType'], 'mdc-')) {
+                    $fields[$item['fieldType']] ??= $field->fieldName;
+                }
+
+                if ($item['conditional']) {
+                    $conditional[] = [$field, $item];
+                }
+            }
+
+            foreach ($conditional as [$field, $item]) {
+                $field->conditional = true;
+                $field->conditionalField = $names[$item['conditionalField']];
+                $field->conditionalValue = $item['conditionalValue'];
+                $field->save(true);
             }
         } finally {
             $this->app->enableAccessControl();

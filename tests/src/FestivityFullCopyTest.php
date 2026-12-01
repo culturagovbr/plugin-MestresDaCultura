@@ -6,13 +6,20 @@ use MapasCulturais\ApiQuery;
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
 use MDC\Entities\Node;
+use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityAgenda;
+use MDC\Services\FestivityAgendaField;
+use MDC\Services\FestivityClassificationField;
+use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
+use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityOpportunity;
+use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityProfile;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
+use MDC\Services\FestivityShelterField;
 use MDC\Services\ProgramSeal;
 use Tests\Abstract\TestCase;
 use Tests\Builders\SealBuilder;
@@ -59,6 +66,23 @@ class FestivityFullCopyTest extends TestCase
         return $master;
     }
 
+    // A pergunta marcada com a chave do evento que aparece para o tipo de realizador dado.
+    private function forProducer(string $key, string $producer): string
+    {
+        $found = array_filter(
+            $this->registration()->opportunity->registrationFieldConfigurations,
+            fn ($field) => FestivityPublication::markOf($field) === $key && $field->conditionalValue === $producer
+        );
+
+        return array_values($found)[0]->fieldName;
+    }
+
+    // O aceite de que depende a pergunta dada.
+    private function consentOf(string $field): string
+    {
+        return (string) $this->app->conn->fetchOne('SELECT conditional_field FROM registration_field_configuration WHERE id = ?', [(int) substr($field, strlen('field_'))]);
+    }
+
     // Preenche a inscrição inteira, na ordem do formulário, e aprova.
     private function approveAFullRegistration(): void
     {
@@ -81,39 +105,39 @@ class FestivityFullCopyTest extends TestCase
         $answers = [
             $this->document => '123',
             $this->name => 'Celina',
-            $fields['FIELD(qr)'] => ['nodes' => [$segment, $this->idOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval', $segment)], 'others' => [['parent' => $segment, 'text' => 'Festa do Divino']]],
+            $fields[FestivityClassificationField::SLUG] => ['nodes' => [$segment, $this->idOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval', $segment)], 'others' => [['parent' => $segment, 'text' => 'Festa do Divino']]],
             $fields[FestivityFields::FIRST_YEAR] => '1950',
             $fields[FestivityFields::EDITIONS] => '70',
             $fields[FestivityFields::SIZE] => 'Médio',
             $fields[FestivityFields::VENUE] => 'Espaço público',
             $fields[FestivityFields::TERRITORY] => 'Comunidade Quilombola',
-            $fields['FIELD(qs)'] => ['nodes' => [$technical, $this->idOf(Node::TREE_FESTIVITY_ECONOMY, 'Cenotécnico', $technical)], 'others' => [['parent' => null, 'text' => 'Bordadeira']]],
+            $fields[FestivityEconomyField::SLUG] => ['nodes' => [$technical, $this->idOf(Node::TREE_FESTIVITY_ECONOMY, 'Cenotécnico', $technical)], 'others' => [['parent' => null, 'text' => 'Bordadeira']]],
             $fields[FestivityFields::LAW] => 'Sim',
             $fields[FestivityFields::CULTURE_POINT] => 'Sim',
             $fields[FestivityFields::CULTURE_POINT_NAME] => 'Ponto do Recôncavo',
             $fields[FestivityFields::HAS_ACCESSIBILITY] => 'Sim',
-            $fields['FIELD(qu)'] => ['items' => ['Audiodescrição'], 'other' => 'Cão-guia'],
+            $fields[FestivityAccessibilityField::SLUG] => ['items' => ['Audiodescrição'], 'other' => 'Cão-guia'],
             $fields[FestivityFields::HAS_SHELTER] => 'Sim',
-            $fields['FIELD(qw)'] => ['items' => [], 'other' => 'Sala de descanso'],
+            $fields[FestivityShelterField::SLUG] => ['items' => [], 'other' => 'Sala de descanso'],
             $fields['mdcFestejoRouanet'] => 'Sim',
             $fields['mdcFestejoRouanetAnos'] => '2024, 2023',
-            $fields['FIELD(rk)'] => '1',
+            $this->consentOf($fields[FestivityFields::PUBLIC_EMAIL]) => '1',
             $fields[FestivityFields::PUBLIC_EMAIL] => 'samba@example.com',
-            $fields['FIELD(rm)'] => '1',
+            $this->consentOf($fields[FestivityFields::PUBLIC_PHONE]) => '1',
             $fields[FestivityFields::PUBLIC_PHONE] => '(75) 99999-1234',
             $fields[FestivityFields::PRODUCER] => 'Órgão Público',
-            $fields[FestivityFields::INSTITUTION] => 'Prefeitura de Cachoeira',
-            $fields[FestivityFields::CNPJ] => self::CNPJ,
-            $fields[FestivityFields::INSTITUTION_IS_POINT] => 'Sim',
+            $this->forProducer(FestivityFields::INSTITUTION, 'Órgão Público') => 'Prefeitura de Cachoeira',
+            $this->forProducer(FestivityFields::CNPJ, 'Órgão Público') => self::CNPJ,
+            $this->forProducer(FestivityFields::INSTITUTION_IS_POINT, 'Órgão Público') => 'Sim',
             $fields['instagram'] => 'sambadoreconcavo',
             $fields[FestivityFields::CONSENT] => '1',
-            $fields['FIELD(ta)'] => ['periodicidade' => 'anual', 'meses' => [12]],
-            $fields['FIELD(td)'] => [
+            $fields[FestivityPeriodField::SLUG] => ['periodicidade' => 'anual', 'meses' => [12]],
+            $fields[FestivityAgendaField::SLUG] => [
                 'locais' => [['chave' => 'n1', 'nome' => 'Praça da Aclamação', 'cep' => '44300-000', 'logradouro' => 'Rua da Feira', 'numero' => '10', 'bairro' => 'Centro', 'cidade' => 'Cachoeira', 'uf' => 'BA']],
                 'periodos' => [['inicio' => '2026-12-03', 'fim' => '2026-12-05', 'horaInicio' => '18:00', 'horaFim' => '23:00', 'local' => 'n1']],
             ],
             $fields[FestivityFields::WITH_MASTERS] => 'Sim',
-            $fields['FIELD(tc)'] => [$this->master->id],
+            $fields[FestivityMastersField::SLUG] => [$this->master->id],
         ];
 
         foreach ($answers as $field => $value) {
