@@ -6,28 +6,24 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 
 /**
- * A alteração do festejo já aprovado, reconhecida pela versão aprovada guardada na inscrição
- * (FestivityPublication::APPROVED) e pelo envio da alteração: as datas do cadastro, da última aprovação e do envio
+ * A alteração do cadastro já aprovado (festejo ou mestra), reconhecida pela versão aprovada guardada na inscrição
+ * (ApprovedVersion) e pelo envio da alteração: as datas do cadastro, da última aprovação e do envio
  * da alteração, e as perguntas e anexos que diferem da versão aprovada.
  */
 final class ApprovedChange
 {
     /**
      * @return ?array{registeredAt: ?string, approvedAt: ?string, sentAt: ?string, changed: list<string>} fora da
-     *     alteração ou dos festejos, null
+     *     alteração ou do programa, null
      */
     static function of(Registration $registration): ?array
     {
-        if (!$registration->id || !(new ProgramOpportunities)->isFestivityOpportunity($registration->opportunity)
+        if (!$registration->id || !(new ProgramOpportunities)->includes($registration)
             || !(self::isChange([$registration->id])[$registration->id] ?? false)) {
             return null;
         }
 
-        $stored = App::i()->conn->fetchOne(
-            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :key',
-            ['id' => $registration->id, 'key' => FestivityPublication::APPROVED]
-        );
-        $version = $stored === false ? null : json_decode((string) $stored, true);
+        $version = ApprovedVersion::read($registration->id, ApprovedVersion::keyOf($registration));
 
         if (!is_array($version)) {
             return null;
@@ -58,9 +54,9 @@ final class ApprovedChange
         // Já aprovada uma vez e não parada na primeira aprovação: alteração enviada, aprovada ou devolvida.
         $approved = App::i()->conn->fetchFirstColumn(
             'SELECT m.object_id FROM registration_meta m JOIN registration r ON r.id = m.object_id
-                WHERE m.key = :key AND m.object_id IN (:ids) AND NOT (r.status = :approved AND r.edit_sent_timestamp IS NULL)',
-            ['key' => FestivityPublication::APPROVED, 'ids' => $ids, 'approved' => Registration::STATUS_APPROVED],
-            ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+                WHERE m.key IN (:keys) AND m.object_id IN (:ids) AND NOT (r.status = :approved AND r.edit_sent_timestamp IS NULL)',
+            ['keys' => [ApprovedVersion::FESTIVITY, ApprovedVersion::MASTER], 'ids' => $ids, 'approved' => Registration::STATUS_APPROVED],
+            ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING, 'ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
         );
         $approved = array_flip(array_map('intval', $approved));
 

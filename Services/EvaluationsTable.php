@@ -6,7 +6,7 @@ use MapasCulturais\i;
 
 /**
  * Lista de avaliações do programa, do gestor e do moderador: os textos da moderação, sem as colunas que o programa não
- * usa, com a data de envio de cada parecer e, nos festejos, se o cadastro é novo ou alteração de um aprovado.
+ * usa, com a data de envio de cada parecer e se o cadastro é novo ou alteração de um aprovado.
  */
 class EvaluationsTable
 {
@@ -15,7 +15,7 @@ class EvaluationsTable
 
     const SLUG = 'evaluationSentTimestamp';
 
-    /** Nos festejos, o tipo do cadastro em cada inscrição da API da lista (ver `markChanges`). */
+    /** O tipo do cadastro em cada inscrição da API da lista (ver `markChanges`). */
     const CHANGE = 'mdcChangeString';
 
     /** Os identificadores da tabela nas telas de todas as avaliações e das avaliações de um avaliador. */
@@ -77,7 +77,7 @@ class EvaluationsTable
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Tipo')];
     }
 
-    // Nos festejos, cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (ApprovedChange).
+    // Cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (ApprovedChange).
     static function markChanges(array &$registrations): void
     {
         $changes = ApprovedChange::isChange(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $registrations));

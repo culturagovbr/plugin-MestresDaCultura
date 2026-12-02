@@ -143,7 +143,7 @@ final class Management
         }, 1000);
     }
 
-    // Data de envio da avaliação e, nos festejos, o tipo do cadastro, na lista de avaliações do programa
+    // Data de envio da avaliação e o tipo do cadastro (novo ou alteração), na lista de avaliações do programa
     // (Services\EvaluationsTable).
     private static function showEvaluationSentDate(Plugin $plugin): void
     {
@@ -175,7 +175,7 @@ final class Management
         });
 
         $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $isProgramList, $program) {
-            if ($isProgramList() && $program->isFestivityOpportunity($app->repo('Opportunity')->find((int) $app->request->get('@opportunity')))) {
+            if ($isProgramList()) {
                 Services\EvaluationsTable::markChanges($result);
             }
         });
@@ -186,10 +186,8 @@ final class Management
             if (Plugin::isTheme() && $program->matches($phase)) {
                 $festivity = $program->isFestivityOpportunity($phase);
                 Services\EvaluationsTable::adjust($headers, $app->view->controller->action === 'userEvaluations', $festivity);
-                // A coluna do tipo vem da propriedade da inscrição: à vista nos festejos, fora deles escondida.
-                $visible = $festivity ? [Services\EvaluationsTable::SLUG, Services\EvaluationsTable::CHANGE] : [Services\EvaluationsTable::SLUG];
-                $hidden = $festivity ? Services\EvaluationsTable::UNUSED : [...Services\EvaluationsTable::UNUSED, Services\EvaluationsTable::CHANGE];
-                $app->view->jsObject['config']['mdcEvaluationsTable'] = ['opportunity' => $phase->id, 'visible' => $visible, 'tables' => Services\EvaluationsTable::TABLES, 'hidden' => $hidden];
+                // A coluna do tipo vem da propriedade da inscrição, à vista nas mestras e nos festejos.
+                $app->view->jsObject['config']['mdcEvaluationsTable'] = ['opportunity' => $phase->id, 'visible' => [Services\EvaluationsTable::SLUG, Services\EvaluationsTable::CHANGE], 'tables' => Services\EvaluationsTable::TABLES, 'hidden' => Services\EvaluationsTable::UNUSED];
             }
         });
 
