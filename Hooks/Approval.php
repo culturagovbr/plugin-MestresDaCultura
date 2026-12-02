@@ -79,13 +79,13 @@ final class Approval
 
         // A versão aprovada e o vínculo com o evento nunca vêm da requisição.
         $app->hook('<<PATCH|PUT>>(registration.single):data, POST(registration.index):data', function (&$data) {
-            unset($data[Services\FestivityPublication::APPROVED], $data[Services\FestivityPublication::EVENT]);
+            unset($data[Services\ApprovedVersion::FESTIVITY], $data[Services\ApprovedVersion::MASTER], $data[Services\FestivityPublication::EVENT]);
         });
 
         // A versão aprovada não sai pela API, nem para quem vê os dados privados da inscrição.
         $app->hook('ApiQuery(Registration).init:after', function () {
             /** @var \MapasCulturais\ApiQuery $this */
-            $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\FestivityPublication::APPROVED]));
+            $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\ApprovedVersion::FESTIVITY, Services\ApprovedVersion::MASTER]));
         });
 
         $app->hook('entity(Registration).remove:before', function () use ($approval) {
@@ -116,7 +116,7 @@ final class Approval
             }
 
             $registration = Services\FestivityPublication::registrationOf($relation->owner);
-            $date = $registration ? (Services\FestivityPublication::updatedAtOf([$registration])[$registration] ?? null) : null;
+            $date = $registration ? (Services\ApprovedVersion::updatedAtOf([$registration])[$registration] ?? null) : null;
 
             if ($date) {
                 $message .= '<br/>' . sprintf(i::__('Última atualização em %s.'), $date);

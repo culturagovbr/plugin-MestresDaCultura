@@ -411,7 +411,7 @@ final class Moderation
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
 
                         if ($festivity) {
-                            $moderation['updatedAt'] = Services\FestivityPublication::updatedAtOf([$registration->id])[$registration->id] ?? null;
+                            $moderation['updatedAt'] = Services\ApprovedVersion::updatedAtOf([$registration->id])[$registration->id] ?? null;
                         }
 
                         if (!$festivity && (new Services\MasterPortfolio)->canBeGeneratedBy($app->user, $registration)) {

@@ -73,12 +73,12 @@ class FestivityPublication
     ];
 
     // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
-    const ENTITY_FIELD_TYPES = ['agent-owner-field', 'agent-collective-field', 'space-field'];
+    const ENTITY_FIELD_TYPES = ApprovedVersion::ENTITY_FIELD_TYPES;
 
     // O tamanho da coluna do nome do evento.
     const NAME_LIMIT = 255;
 
-    const APPROVED = 'mdcFestejoAprovado';
+    const APPROVED = ApprovedVersion::FESTIVITY;
     const EVENT = 'mdcFestejoEvento';
     const REGISTRATION = 'mdcFestejoInscricao';
 
@@ -289,22 +289,6 @@ class FestivityPublication
         return array_map('intval', $rows);
     }
 
-    /**
-     * @param int[] $ids
-     * @return array<int, string> inscrição => data (d/m/Y) da última atualização aprovada; sem atualização, fora
-     */
-    static function updatedAtOf(array $ids): array
-    {
-        $ids = array_values(array_filter(array_map('intval', $ids)));
-        $rows = $ids ? App::i()->conn->fetchAllKeyValue(
-            "SELECT object_id, value::jsonb ->> 'updatedAt' FROM registration_meta WHERE key = :key AND object_id IN (:ids)",
-            ['key' => self::APPROVED, 'ids' => $ids],
-            ['ids' => ArrayParameterType::INTEGER]
-        ) : [];
-
-        return array_map(fn ($date) => date('d/m/Y', strtotime($date)), array_filter($rows));
-    }
-
     // A resposta do campo na versão aprovada da inscrição; sem versão, null.
     static function approvedAnswer(Registration $registration, string $fieldName): mixed
     {
@@ -493,7 +477,7 @@ class FestivityPublication
             return $event;
         }
 
-        $version = $isNew ? $this->version($registration, $evaluatedAt) + ['updatedAt' => $previous ? $evaluatedAt : null] : $previous;
+        $version = $isNew ? $this->version($registration, $evaluatedAt) + ['updatedAt' => ApprovedVersion::updatedAt($previous, $evaluatedAt)] : $previous;
         $fields = array_intersect_key((array) ($version['fields'] ?? []), self::EVENT_KEYS + self::copiedKeys());
         $name = (string) ($fields['name'] ?? '');
 
@@ -617,21 +601,14 @@ class FestivityPublication
         return $linked ? App::i()->repo('Event')->find($eventId) : null;
     }
 
-    // Sem versão guardada, ou com parecer mais novo que ela.
     private function isNew(?array $version, ?string $evaluatedAt): bool
     {
-        return $version === null || ($evaluatedAt !== null && $evaluatedAt > (string) ($version['evaluatedAt'] ?? ''));
+        return ApprovedVersion::isNew($version, $evaluatedAt);
     }
 
-    // O envio mais recente de parecer da inscrição.
     private function evaluatedAt(int $registrationId): ?string
     {
-        $sent = App::i()->conn->fetchOne(
-            'SELECT max(sent_timestamp) FROM registration_evaluation WHERE registration_id = :id AND status = :sent',
-            ['id' => $registrationId, 'sent' => RegistrationEvaluation::STATUS_SENT]
-        );
-
-        return $sent ?: null;
+        return ApprovedVersion::evaluatedAt($registrationId);
     }
 
     /**
@@ -644,8 +621,6 @@ class FestivityPublication
     {
         $opportunity = $registration->opportunity;
         $fields = [];
-        $answers = [];
-        $files = [];
 
         foreach ($opportunity->registrationFieldConfigurations as $field) {
             $visible = $registration->isFieldVisisble($field);
@@ -666,23 +641,9 @@ class FestivityPublication
             } elseif ($key) {
                 $fields[$key] ??= '';
             }
-
-            if ($visible && !in_array($field->fieldType, self::ENTITY_FIELD_TYPES, true)) {
-                $answers[$field->fieldName] = $registration->{$field->fieldName};
-            }
         }
 
-        $stored = $registration->files;
-
-        foreach ($opportunity->registrationFileConfigurations as $configuration) {
-            $file = $stored[$configuration->fileGroupName] ?? null;
-
-            if ($file && $registration->isFieldVisisble($configuration)) {
-                $files[$configuration->fileGroupName] = ['id' => $file->id, 'name' => $file->name];
-            }
-        }
-
-        return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields, 'answers' => $answers, 'files' => $files];
+        return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields] + ApprovedVersion::answersAndFiles($registration);
     }
 
     /** @return array<string, true> as chaves do evento que os tipos de campo próprios preenchem */

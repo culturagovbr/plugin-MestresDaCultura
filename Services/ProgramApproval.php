@@ -17,7 +17,7 @@ class ProgramApproval
     ) {
     }
 
-    // Nas mestras, nesta ordem: o selo, os dados públicos e o aviso com o link do certificado.
+    // Nas mestras, nesta ordem: a versão aprovada, o selo, os dados públicos e o aviso com o link do certificado.
     function approve(Registration $registration): void
     {
         $program = $this->program->registrationPhaseOf($registration->opportunity);
@@ -25,6 +25,7 @@ class ProgramApproval
         if ($program instanceof FestivityOpportunity) {
             $this->publication->sync($registration, approving: true);
         } elseif ($program) {
+            ApprovedVersion::writeMaster($registration);
             $this->seal->apply($registration);
             (new MasterPublicData)->publish($registration);
             (new Moderation)->notifyApproved($registration, $this->seal->relationOf($registration)?->singleUrl);
