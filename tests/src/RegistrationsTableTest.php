@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\User;
 use MapasCulturais\Request;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\Moderation;
 use MDC\Services\RegistrationsTable;
 use Tests\Abstract\TestCase;
@@ -165,5 +166,19 @@ class RegistrationsTableTest extends TestCase
 
         // No subsite dos Mestres, nem o saasSuperAdmin vê as inscrições de outra oportunidade.
         $this->assertArrayNotHasKey($elsewhere->id, $this->listRows($manager, $other), 'Outra oportunidade não lista nada no subsite');
+    }
+
+    function testTheListBringsTheDateOfTheLastApprovedUpdate()
+    {
+        $manager = $this->userDirector->createUser('saasSuperAdmin');
+        $this->login($manager);
+        $fixed = $this->createOpportunity($manager);
+        $this->useAsProgram($fixed->id);
+        $updated = $this->sentRegistration($fixed);
+        $never = $this->sentRegistration($fixed);
+        ApprovedVersion::store($updated->id, ApprovedVersion::MASTER, ['evaluatedAt' => '2026-12-05 10:00:00', 'answers' => [], 'files' => [], 'updatedAt' => '2026-12-05 10:00:00']);
+
+        $rows = $this->listRows($manager, $fixed);
+        $this->assertSame(['05/12/2026', ''], [$rows[$updated->id][RegistrationsTable::UPDATED] ?? null, $rows[$never->id][RegistrationsTable::UPDATED] ?? null]);
     }
 }

@@ -174,4 +174,24 @@ class MasterUpdateTest extends TestCase
         $this->assertSame($public, $this->publicData(), 'Os dados públicos ficam');
         $this->assertTrue($this->noticeFor($owner)['onTheAir'] ?? false, 'O aviso diz que segue na Rede');
     }
+
+    function testAnApprovedUpdateRecordsItsDateForTheMasterAndTheCertificate()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertNull($this->noticeFor($owner)['updatedAt'] ?? null, 'Na primeira aprovação, sem data');
+
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
+            [$this->registrationId, \MDC\Services\ApprovedVersion::MASTER]
+        );
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+
+        $date = \MDC\Services\ApprovedVersion::updatedAtOf([$this->registrationId])[$this->registrationId] ?? null;
+        $this->assertNotNull($date);
+        $this->assertSame($date, $this->noticeFor($owner)['updatedAt'] ?? null);
+        $this->assertStringContainsString("Última atualização em {$date}.", (new ProgramSeal)->relationOf($this->registration())->getCertificateText());
+    }
 }
