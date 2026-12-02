@@ -1,3 +1,6 @@
+// O tempo para o navegador fechar a aba antes de ir para a página inicial.
+const CLOSE_WAIT_MS = 300;
+
 app.component('mdc-certificate-actions', {
     template: $TEMPLATES['mdc-certificate-actions'],
 
@@ -18,7 +21,7 @@ app.component('mdc-certificate-actions', {
 
             window.close();
             // Se o navegador não fechar a aba, vai para a página inicial.
-            setTimeout(() => { window.location.href = Utils.createUrl('site', 'index'); }, 300);
+            setTimeout(() => { window.location.href = Utils.createUrl('site', 'index'); }, CLOSE_WAIT_MS);
         },
 
         // A folha de impressão do tema deixa só o certificado, o portfólio ou a carteirinha na página.
