@@ -79,22 +79,18 @@ final class RegistrationForm
     {
         $program = $plugin->programOpportunities();
 
-        App::i()->hook('view.render(registration/single):after', function ($template, &$html) use ($program) {
+        App::i()->hook('view.render(registration/single):before', function () use ($program) {
             $registration = $this->controller->requestedEntity ?? null;
 
             if (!$registration instanceof Registration || !$program->includes($registration) || $program->isFestivityOpportunity($registration->opportunity)) {
                 return;
             }
 
-            $labels = [
-                i::__('CPF ou CNPJ') => i::__('CPF'),
-                i::__('Data de nascimento ou fundação') => i::__('Data de nascimento'),
-                i::__('Raça') => i::__('Raça/Cor'),
-            ];
-
-            foreach ($labels as $from => $to) {
-                $html = str_replace("<strong> {$from}: </strong>", "<strong> {$to}: </strong>", $html);
-            }
+            Services\ProgramVocabulary::apply([
+                'CPF ou CNPJ' => i::__('CPF'),
+                'Data de nascimento ou fundação' => i::__('Data de nascimento'),
+                'Raça' => i::__('Raça/Cor'),
+            ]);
         });
     }
 
