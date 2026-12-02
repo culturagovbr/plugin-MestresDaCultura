@@ -13,7 +13,7 @@ final class CurationTrees
 {
     /**
      * @return array<string, array<string, mixed>> árvore => title, subtitle, name, root, question, example, other,
-     *     levels, field, file, queue e, nas árvores de segmento e filhos, `children` (a chave dos filhos no arquivo)
+     *     levels, field, file, queue e, nas árvores dos festejos, `children` (a chave dos filhos no arquivo)
      */
     static function all(): array
     {
@@ -33,13 +33,13 @@ final class CurationTrees
             ],
             Node::TREE_FESTIVITY_CLASSIFICATION => [
                 'title' => i::__('Curadoria da Classificação do Festejo'),
-                'subtitle' => i::__('Segmento › Tipologia: a lista que aparece na pergunta "Classificação do festejo" do cadastro do festejo.'),
+                'subtitle' => i::__('Segmento › Tipologia › Subtipologia: a lista que aparece na pergunta "Classificação do festejo" do cadastro do festejo.'),
                 'name' => i::__('Árvore da Classificação do Festejo'),
                 'root' => i::__('Classificação do festejo'),
                 'question' => i::__('Classificação do festejo'),
                 'example' => i::__('carnaval, congada, folia de reis'),
                 'other' => i::__('Outra tipologia'),
-                'levels' => [i::__('Segmento'), i::__('Tipologia')],
+                'levels' => [i::__('Segmento'), i::__('Tipologia'), i::__('Subtipologia')],
                 'field' => FestivityClassificationField::SLUG,
                 'file' => 'festejos-classificacao.json',
                 'children' => 'tipologias',

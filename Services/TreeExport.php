@@ -37,8 +37,23 @@ class TreeExport
 
         return [
             'fonte' => $source,
-            'itens' => array_map(fn (TreeNode $node) => ['segmento' => $node->name, $children => array_map(fn (TreeNode $child) => $child->name, $node->children)], $nodes),
+            'itens' => array_map(fn (TreeNode $node) => self::segment($node, $children), $nodes),
         ];
+    }
+
+    /** @return array<string, mixed> o segmento com os filhos e, quando há, as subtipologias de cada filho */
+    private static function segment(TreeNode $node, string $children): array
+    {
+        $segment = ['segmento' => $node->name, $children => array_map(fn (TreeNode $child) => $child->name, $node->children)];
+        $below = [];
+
+        foreach ($node->children as $child) {
+            if ($child->children) {
+                $below[$child->name] = array_map(fn (TreeNode $grandchild) => $grandchild->name, $child->children);
+            }
+        }
+
+        return $below ? $segment + ['subtipologias' => $below] : $segment;
     }
 
     /**

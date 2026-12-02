@@ -277,6 +277,15 @@ return [
                         $node->name = $name;
                         $node->displayOrder = $order + 1;
                         $node->save(true);
+
+                        // As subtipologias da tipologia, quando o arquivo traz.
+                        foreach ($item['subtipologias'][$name] ?? [] as $position_below => $name_below) {
+                            $below = new Node;
+                            $below->parent = $node;
+                            $below->name = $name_below;
+                            $below->displayOrder = $position_below + 1;
+                            $below->save(true);
+                        }
                     }
                 }
 
