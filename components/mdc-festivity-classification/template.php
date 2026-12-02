@@ -35,10 +35,37 @@ $this->import('
             <template #content>
                 <div v-if="segment === item.id" class="mdc-festivity-choices__list">
                     <p class="mdc-festivity-choices__hint">{{text('ate duas')}}</p>
-                    <label v-for="typology in item.children" :key="typology.id" class="check-row" :class="{ selected: typologies.includes(typology.id) }">
-                        <input type="checkbox" :checked="typologies.includes(typology.id)" :disabled="disabled || (isFull && !typologies.includes(typology.id))" @change="toggle(typology.id)">
-                        {{typology.name}}
-                    </label>
+                    <template v-for="typology in item.children" :key="typology.id">
+                        <label class="check-row" :class="{ selected: typologies.includes(typology.id) }">
+                            <input type="checkbox" :checked="typologies.includes(typology.id)" :disabled="disabled || (isFull && !typologies.includes(typology.id))" @change="toggle(typology.id)">
+                            {{typology.name}}
+                        </label>
+
+                        <!-- As subtipologias da tipologia marcada, no molde das listas da Atuação. -->
+                        <div v-if="typologies.includes(typology.id) && typology.children?.length" class="subtipologia-box">
+                            <div class="mdc-acting-list" role="group" :aria-labelledby="'mdc-festivity-below-' + uid + '-' + typology.id">
+                                <span class="mdc-acting-list__title">
+                                    <span :id="'mdc-festivity-below-' + uid + '-' + typology.id">{{format('titulo subtipologias', typology.name)}}</span>
+                                    <button type="button" class="mdc-help" :aria-expanded="helpOpen[typology.id] ? 'true' : 'false'" :aria-controls="'mdc-festivity-below-help-' + uid + '-' + typology.id"
+                                        :title="text('ver explicacao')" :aria-label="text('ver explicacao')" @click.prevent.stop="helpOpen[typology.id] = !helpOpen[typology.id]">?</button>
+                                </span>
+                                <p v-if="helpOpen[typology.id]" :id="'mdc-festivity-below-help-' + uid + '-' + typology.id" class="field__description mdc-help-text">{{text('ajuda subtipologia')}}</p>
+
+                                <label v-for="child in typology.children" :key="child.id" class="check-row" :class="{ selected: choiceOf(typology.id).ids.includes(child.id) }">
+                                    <input type="checkbox" :checked="choiceOf(typology.id).ids.includes(child.id)" :disabled="disabled" @change="toggleBelow(typology.id, child.id)">
+                                    {{child.name}}
+                                </label>
+                                <label class="check-row" :class="{ selected: choiceOf(typology.id).unidentified }">
+                                    <input type="checkbox" :checked="choiceOf(typology.id).unidentified" :disabled="disabled" @change="setUnidentified(typology.id, $event.target.checked)">
+                                    {{text('nao identificado')}}
+                                </label>
+                                <div class="field">
+                                    <label :for="'mdc-festivity-below-other-' + uid + '-' + typology.id">{{text('informe subtipologia')}}</label>
+                                    <input type="text" :id="'mdc-festivity-below-other-' + uid + '-' + typology.id" :value="choiceOf(typology.id).text" :maxlength="otherMaxLength" :disabled="disabled" @change="setBelowText(typology.id, $event.target.value)">
+                                </div>
+                            </div>
+                        </div>
+                    </template>
                     <div class="field">
                         <label :for="'mdc-festivity-typology-other-' + uid">{{text('outra')}}</label>
                         <input type="text" :id="'mdc-festivity-typology-other-' + uid" :value="other" :maxlength="otherMaxLength" :disabled="disabled || (isFull && !other)" :placeholder="text('outra ajuda')" @change="setOther($event.target.value)">

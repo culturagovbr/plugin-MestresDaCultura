@@ -41,7 +41,19 @@ app.component('mdc-festivity-classification', {
     data() {
         const value = this.entity[this.prop] || {};
         const nodes = value.nodes || [];
+        const others = value.others || [];
         const segment = nodes.find(node => node.parent === null);
+        const typologies = nodes.filter(node => segment && node.parent === segment.id).map(node => node.id);
+        const below = {};
+
+        // Abaixo de cada tipologia: as subtipologias marcadas, o texto e o "Não identificado".
+        for (const id of typologies) {
+            below[id] = {
+                ids: nodes.filter(node => node.parent === id).map(node => node.id),
+                text: others.find(other => other.parent === id)?.text || '',
+                unidentified: (value.more || []).some(entry => entry.at === 'n' + id && entry.unidentified),
+            };
+        }
 
         return {
             tree: null,
@@ -55,10 +67,14 @@ app.component('mdc-festivity-classification', {
             // id => entrada do espelho gravado ({id, parent, name})
             stored: Object.fromEntries(nodes.map(node => [node.id, node])),
             segment: segment?.id ?? null,
-            typologies: nodes.filter(node => node.parent !== null).map(node => node.id),
-            other: value.others?.[0]?.text || '',
+            typologies,
+            other: others.find(other => segment && other.parent === segment.id)?.text || '',
+            below,
 
-            // segmento => {typologies, other}: o que estava marcado em cada um, só na tela
+            // tipologia => explicação aberta
+            helpOpen: {},
+
+            // segmento => {typologies, other, below}: o que estava marcado em cada um, só na tela
             kept: {},
 
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
@@ -83,10 +99,21 @@ app.component('mdc-festivity-classification', {
                 return [];
             }
 
+            const below = this.typologies.flatMap(typology => {
+                const choice = this.choiceOf(typology);
+
+                return [
+                    ...choice.ids.map(id => ({ key: 'b' + id, label: this.nameOf(id), parent: 't' + typology, remove: () => this.toggleBelow(typology, id) })),
+                    ...(choice.text ? [{ key: 'bt' + typology, label: this.format('outra subtipologia etiqueta', choice.text), parent: 't' + typology, remove: () => this.setBelowText(typology, '') }] : []),
+                    ...(choice.unidentified ? [{ key: 'bu' + typology, label: this.text('nao identificado'), parent: 't' + typology, remove: () => this.setUnidentified(typology, false) }] : []),
+                ];
+            });
+
             return [
                 { key: 's', label: this.nameOf(this.segment), parent: null, remove: () => this.clear() },
                 ...this.typologies.map(id => ({ key: 't' + id, label: this.nameOf(id), parent: 's', remove: () => this.toggle(id) })),
                 ...(this.other ? [{ key: 'o', label: this.format('outra etiqueta', this.other), parent: 's', remove: () => this.setOther('') }] : []),
+                ...below,
             ];
         },
     },
@@ -134,14 +161,24 @@ app.component('mdc-festivity-classification', {
 
             const current = this.segmentNode.children.map(node => node.id);
             const gone = this.typologies.filter(id => !current.includes(id));
-            // A que segue na lista em outro segmento mudou de segmento; a outra saiu.
-            const elsewhere = new Set(this.tree.flatMap(segment => segment.children.map(node => node.id)));
+            // A que segue na lista em outro lugar mudou de lugar; a outra saiu.
+            const elsewhere = new Set(this.tree.flatMap(segment => segment.children.flatMap(node => [node.id, ...(node.children || []).map(child => child.id)])));
+            const goneBelow = [];
 
-            this.moved = gone.filter(id => elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
-            this.removed = gone.filter(id => !elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
+            for (const typology of this.typologies.filter(id => current.includes(id))) {
+                const children = (this.childrenOf(typology)).map(node => node.id);
+                const choice = this.belowOf(typology);
+
+                goneBelow.push(...choice.ids.filter(id => !children.includes(id)));
+                choice.ids = choice.ids.filter(id => children.includes(id));
+            }
+
+            this.moved = [...gone, ...goneBelow].filter(id => elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
+            this.removed = [...gone, ...goneBelow].filter(id => !elsewhere.has(id)).map(id => this.stored[id]?.name).filter(Boolean);
+            gone.forEach(id => delete this.below[id]);
             this.typologies = this.typologies.filter(id => current.includes(id));
 
-            return gone.length > 0;
+            return gone.length + goneBelow.length > 0;
         },
 
         // Pelo rádio: guarda o que estava marcado no segmento anterior e devolve o do escolhido.
@@ -151,13 +188,14 @@ app.component('mdc-festivity-classification', {
             }
 
             if (this.segment !== null) {
-                this.kept[this.segment] = { typologies: this.typologies, other: this.other };
+                this.kept[this.segment] = { typologies: this.typologies, other: this.other, below: this.below };
             }
 
-            const kept = this.kept[segment.id] || { typologies: [], other: '' };
+            const kept = this.kept[segment.id] || { typologies: [], other: '', below: {} };
             this.segment = segment.id;
             this.typologies = kept.typologies;
             this.other = kept.other;
+            this.below = kept.below;
             this.emit();
             this.$nextTick(() => this.$refs['segment-' + segment.id]?.[0]?.focus());
         },
@@ -172,6 +210,7 @@ app.component('mdc-festivity-classification', {
             this.segment = null;
             this.typologies = [];
             this.other = '';
+            this.below = {};
             this.emit();
         },
 
@@ -182,6 +221,7 @@ app.component('mdc-festivity-classification', {
 
             if (this.typologies.includes(id)) {
                 this.typologies = this.typologies.filter(item => item !== id);
+                delete this.below[id];
             } else if (!this.isFull) {
                 this.typologies = [...this.typologies, id];
             }
@@ -198,9 +238,67 @@ app.component('mdc-festivity-classification', {
             this.emit();
         },
 
+        // As subtipologias ativas da tipologia, pela árvore atual.
+        childrenOf(typology) {
+            return this.segmentNode?.children.find(node => node.id === typology)?.children || [];
+        },
+
+        // O que está marcado abaixo da tipologia, só para ler.
+        choiceOf(typology) {
+            return this.below[typology] || { ids: [], text: '', unidentified: false };
+        },
+
+        // O que está marcado abaixo da tipologia; cria a entrada vazia na primeira vez.
+        belowOf(typology) {
+            this.below[typology] ??= { ids: [], text: '', unidentified: false };
+
+            return this.below[typology];
+        },
+
+        // Subtipologia marcada tira o "Não identificado" da tipologia.
+        toggleBelow(typology, id) {
+            if (this.disabled) {
+                return;
+            }
+
+            const choice = this.belowOf(typology);
+            choice.ids = choice.ids.includes(id) ? choice.ids.filter(item => item !== id) : [...choice.ids, id];
+            choice.unidentified = choice.ids.length ? false : choice.unidentified;
+            this.emit();
+        },
+
+        setBelowText(typology, value) {
+            if (this.disabled) {
+                return;
+            }
+
+            const choice = this.belowOf(typology);
+            choice.text = value.trim().slice(0, this.otherMaxLength);
+            choice.unidentified = choice.text ? false : choice.unidentified;
+            this.emit();
+        },
+
+        // "Não identificado" fica sozinho: desmarca as subtipologias e apaga o texto da tipologia.
+        setUnidentified(typology, on) {
+            if (this.disabled) {
+                return;
+            }
+
+            const choice = this.belowOf(typology);
+            choice.unidentified = on;
+
+            if (on) {
+                choice.ids = [];
+                choice.text = '';
+            }
+
+            this.emit();
+        },
+
         // Nome da árvore atual; depois do envio, ou fora dela, do espelho gravado.
         nameOf(id) {
-            const current = id === this.segment ? this.segmentNode : this.segmentNode?.children.find(node => node.id === id);
+            const children = this.segmentNode?.children || [];
+            const current = id === this.segment ? this.segmentNode : children.find(node => node.id === id) || children.flatMap(node => node.children || []).find(node => node.id === id);
 
             if ((this.sent && this.stored[id]) || !current) {
                 return this.stored[id]?.name;
@@ -215,12 +313,19 @@ app.component('mdc-festivity-classification', {
                 return;
             }
 
+            const below = this.typologies.map(typology => [typology, this.choiceOf(typology)]);
             const nodes = [
                 { id: this.segment, parent: null, name: this.nameOf(this.segment) },
                 ...this.typologies.map(id => ({ id, parent: this.segment, name: this.nameOf(id) })),
+                ...below.flatMap(([typology, choice]) => choice.ids.map(id => ({ id, parent: typology, name: this.nameOf(id) }))),
             ];
+            const others = [
+                ...(this.other ? [{ parent: this.segment, text: this.other }] : []),
+                ...below.filter(([, choice]) => choice.text).map(([typology, choice]) => ({ parent: typology, text: choice.text })),
+            ];
+            const more = below.filter(([, choice]) => choice.unidentified).map(([typology]) => ({ at: 'n' + typology, unidentified: true }));
 
-            this.$emit('change', { nodes, others: this.other ? [{ parent: this.segment, text: this.other }] : [] });
+            this.$emit('change', more.length ? { nodes, others, more } : { nodes, others });
         },
     },
 });
