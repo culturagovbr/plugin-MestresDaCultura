@@ -43,7 +43,7 @@ class MasterFestivityPlaceTest extends TestCase
             ->firstPhase()
                 ->setRegistrationPeriod(new Open)
                 ->createStep('Etapa 1', 1)
-                    ->createField('cidade', 'municipio', title: 'Estado e cidade')
+                    ->createField('cidade', 'municipio', title: 'Estado e cidade', config: ['viewMode' => 'select'])
                     ->createField('festejo', 'select', title: 'Você organiza algum festejo popular?', options: ['Sim', 'Não'], config: [MasterPortfolio::MARK => 'festivity'])
                     ->createField('nome', 'text', title: 'Qual o nome do festejo popular?', field_condition: 'festejo:Sim', config: [MasterPortfolio::MARK => 'festivityName'])
                     ->createField('pais', 'text', title: 'Onde acontece? País', required: true, field_condition: 'festejo:Sim')
@@ -109,7 +109,7 @@ class MasterFestivityPlaceTest extends TestCase
         $abroad = $this->field('cidadeFestejo');
         $this->assertSame(['text', 'Informe o país e a cidade', "field_{$this->id('pais')}", 'Outro país', 'festivityAbroad'], [$abroad['field_type'], $abroad['title'], $abroad['conditional_field'], $abroad['conditional_value'], json_decode($abroad['config'], true)[MasterPortfolio::MARK]]);
 
-        $this->assertSame(MasterAddress::CITY, json_decode($this->field('cidade')['config'], true)[AddressRegion::MARK], 'A cidade da mestra ganha a marca');
+        $this->assertSame(['viewMode' => 'select', AddressRegion::MARK => MasterAddress::CITY], json_decode($this->field('cidade')['config'], true), 'A cidade da mestra ganha a marca e mantém o resto da configuração');
         $this->assertSame($this->id('cidade'), MasterAddress::cityIdOf($this->opportunity), 'E segue sendo a cidade da mestra');
 
         $this->assertSame(['cidade' => json_encode('Olinda, PE'), 'pais' => 'Brasil', 'estado' => json_encode('Cachoeira, BA'), 'cidadeFestejo' => null], $this->answers($brasil));

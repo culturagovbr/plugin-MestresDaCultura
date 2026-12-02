@@ -17,9 +17,13 @@ use Tests\Traits\UserDirector;
  */
 class AddressRegionTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
     use RegistrationDirector;
+    use RunsDbUpdate;
     use UserDirector;
+
+    private const UPDATE = 'mdc: cria a pergunta da região no formulário das mestras';
 
     private Opportunity $opportunity;
 
@@ -92,9 +96,22 @@ class AddressRegionTest extends TestCase
         return $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => "field_{$field}"]) ?: null;
     }
 
+    // A pergunta da região, achada pela marca.
+    private function region(): ?int
+    {
+        foreach ($this->app->conn->fetchAllKeyValue('SELECT id, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY id', ['id' => $this->opportunity->id]) as $id => $config) {
+            if ((json_decode((string) $config, true)[AddressRegion::MARK] ?? null) === AddressRegion::REGION) {
+                return (int) $id;
+            }
+        }
+
+        return null;
+    }
+
     function testTheRegionIsCreatedOnceBeforeTheCity()
     {
-        $region = AddressRegion::create($this->opportunity);
+        $this->runUpdate(self::UPDATE, $this->opportunity);
+        $region = $this->region();
         $row = $this->app->conn->fetchAssociative('SELECT * FROM registration_field_configuration WHERE id = :id', ['id' => $region]);
 
         $this->assertSame(['Região', 'select', true, true, "field_{$this->id('pais')}", 'Brasil'], [$row['title'], $row['field_type'], $row['required'], $row['conditional'], $row['conditional_field'], $row['conditional_value']]);
@@ -104,7 +121,8 @@ class AddressRegionTest extends TestCase
         $this->assertSame([2, 3], [$this->order($this->id('pais')), $this->order($this->id('outroPais'))]);
 
         $this->refresh();
-        $this->assertSame($region, AddressRegion::create($this->opportunity), 'Rodar de novo não cria outra');
+        $this->runUpdate(self::UPDATE, $this->opportunity);
+        $this->assertSame($region, $this->region(), 'Rodar de novo não cria outra');
         $this->assertSame(6, (int) $this->app->conn->fetchOne('SELECT count(*) FROM registration_field_configuration WHERE opportunity_id = :id', ['id' => $this->opportunity->id]));
     }
 
@@ -113,21 +131,24 @@ class AddressRegionTest extends TestCase
         $city = "field_{$this->id('cidade')}";
         $crato = $this->registration([$city => json_encode('Crato, CE')]);
         $abroad = $this->registration(["field_{$this->id('pais')}" => 'Outro (informar)']);
-        $curitiba = $this->registration([$city => json_encode('Curitiba, PR')]);
 
-        $region = AddressRegion::create($this->opportunity);
-        $this->registration([]);
-        $this->app->conn->insert('registration_meta', ['id' => $this->app->conn->fetchOne("SELECT nextval('registration_meta_id_seq')"), 'object_id' => $curitiba->id, 'key' => "field_{$region}", 'value' => 'Sul']);
+        $this->runUpdate(self::UPDATE, $this->opportunity);
+        $region = $this->region();
+        $this->assertSame(['Nordeste', null], [$this->answer($crato, $region), $this->answer($abroad, $region)]);
+
+        $curitiba = $this->registration([$city => json_encode('Curitiba, PR'), "field_{$region}" => 'Sul']);
+        $fortaleza = $this->registration([$city => json_encode('Fortaleza, CE')]);
         $this->refresh();
+        $this->runUpdate(self::UPDATE, $this->opportunity);
 
-        $this->assertSame(1, AddressRegion::fill($this->opportunity), 'Só o cadastro com cidade e sem região');
-        $this->assertSame(['Nordeste', null, 'Sul'], [$this->answer($crato, $region), $this->answer($abroad, $region), $this->answer($curitiba, $region)]);
-        $this->assertSame(0, AddressRegion::fill($this->opportunity), 'Rodar de novo não grava nada');
+        $this->assertSame(['Sul', 'Nordeste'], [$this->answer($curitiba, $region), $this->answer($fortaleza, $region)], 'Só o cadastro com cidade e sem região');
+        $this->assertSame(1, (int) $this->app->conn->fetchOne('SELECT count(*) FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $crato->id, 'key' => "field_{$region}"]), 'Rodar de novo não grava de novo');
     }
 
     function testTheSendRefusesACityOutsideTheRegion()
     {
-        $region = AddressRegion::create($this->opportunity);
+        $this->runUpdate(self::UPDATE, $this->opportunity);
+        $region = $this->region();
         $this->refresh();
         $answers = ["field_{$this->id('pais')}" => 'Brasil', "field_{$this->id('cidade')}" => json_encode('Crato, CE')];
 

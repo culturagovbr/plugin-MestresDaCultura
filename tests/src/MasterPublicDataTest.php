@@ -28,6 +28,7 @@ class MasterPublicDataTest extends TestCase
     use OpportunityBuilder;
     use RegistrationDirector;
     use RequestFactory;
+    use RunsDbUpdate;
     use UserDirector;
 
     private Opportunity $opportunity;
@@ -212,10 +213,13 @@ class MasterPublicDataTest extends TestCase
         $this->setStatus($other, 'setStatusToApproved');
         $this->app->conn->executeStatement('UPDATE agent_meta SET value = :value WHERE object_id = :id AND key = :key', ['id' => $other->owner->id, 'key' => MasterPublicData::REGION, 'value' => 'Sul']);
 
-        $this->assertSame(1, MasterPublicData::fillRegions(), 'Só quem tem UF e não tem região');
+        $update = 'mdc: publica a região das mestras aprovadas';
+        $this->runUpdate($update, $registration->opportunity);
         $region = fn (int $id) => $this->app->conn->fetchOne('SELECT value FROM agent_meta WHERE object_id = ? AND key = ?', [$id, MasterPublicData::REGION]);
-        $this->assertSame(['Nordeste', 'Sul'], [$region($agentId), $region($other->owner->id)]);
-        $this->assertSame(0, MasterPublicData::fillRegions(), 'Rodar de novo não grava nada');
+        $this->assertSame(['Nordeste', 'Sul'], [$region($agentId), $region($other->owner->id)], 'Só quem tem UF e não tem região');
+
+        $this->runUpdate($update, $registration->opportunity);
+        $this->assertSame(1, (int) $this->app->conn->fetchOne('SELECT count(*) FROM agent_meta WHERE object_id = ? AND key = ?', [$agentId, MasterPublicData::REGION]), 'Rodar de novo não grava de novo');
     }
 
     // A mestra não reescreve os dados públicos pelo PATCH, PUT ou POST do próprio agente; o resto da edição segue.

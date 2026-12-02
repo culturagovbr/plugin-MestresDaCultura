@@ -62,17 +62,6 @@ class MasterAddressTest extends TestCase
 
         $two = $this->opportunity(['mestra' => [], 'festejo' => []]);
         $this->assertNull(MasterAddress::cityIdOf($two), 'Com duas e sem marca, nenhuma é escolhida às cegas');
-        $this->assertNull(MasterAddress::markCity($two), 'Nem marcada');
-    }
-
-    function testMarkingTheSingleCityKeepsTheRestOfTheConfig()
-    {
-        $opportunity = $this->opportunity(['mestra' => ['viewMode' => 'select']]);
-        $id = $this->id($opportunity, 'mestra');
-
-        $this->assertSame($id, MasterAddress::markCity($opportunity));
-        $this->assertSame(['viewMode' => 'select', AddressRegion::MARK => MasterAddress::CITY], json_decode($this->app->conn->fetchOne('SELECT config FROM registration_field_configuration WHERE id = :id', ['id' => $id]), true));
-        $this->assertSame($id, MasterAddress::markCity($opportunity), 'Marcar de novo não muda nada');
     }
 
     function testOnlyTheMastersCityIsProtectedInTheForm()

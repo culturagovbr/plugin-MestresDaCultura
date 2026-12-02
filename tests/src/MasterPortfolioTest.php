@@ -25,10 +25,14 @@ use Tests\Traits\UserDirector;
  */
 class MasterPortfolioTest extends TestCase
 {
+    use CapturesLog;
     use OpportunityBuilder;
     use RegistrationDirector;
     use RequestFactory;
+    use RunsDbUpdate;
     use UserDirector;
+
+    private const CONTACTS_UPDATE = 'mdc: põe o contato privado antes do aceite do público';
 
     private const STATE = 'Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?';
     private const CITY = 'Você já foi premiado(a) em algum edital promovido pelo seu Município?';
@@ -331,11 +335,11 @@ class MasterPortfolioTest extends TestCase
         $expected = array_map($id, ['emailPrivado', 'aceiteEmail', 'email', 'aceiteTelefone', 'telefone']);
 
         $refresh();
-        $this->assertSame(['telefonePublico'], MasterPortfolio::putThePrivateContactsFirst($this->opportunity), 'Sem o telefone privado, nada se move nele');
+        $this->assertSame(['mdc: contato não reordenado: telefonePublico'], $this->runUpdate(self::CONTACTS_UPDATE, $this->opportunity), 'Sem o telefone privado, nada se move nele');
         $this->assertSame($expected, $order());
 
         $refresh();
-        MasterPortfolio::putThePrivateContactsFirst($this->opportunity);
+        $this->runUpdate(self::CONTACTS_UPDATE, $this->opportunity);
         $this->assertSame($expected, $order(), 'Rodar de novo não muda a ordem');
     }
 
@@ -352,7 +356,7 @@ class MasterPortfolioTest extends TestCase
         }
         array_map(fn ($field) => $this->app->em->refresh($field), $this->opportunity->registrationFieldConfigurations);
 
-        $this->assertContains('emailPublico', MasterPortfolio::putThePrivateContactsFirst($this->opportunity));
+        $this->assertContains('mdc: contato não reordenado: emailPublico', $this->runUpdate(self::CONTACTS_UPDATE, $this->opportunity));
         $this->assertSame([1, 2, 3, 4], array_map(
             fn ($name) => (int) $this->app->conn->fetchOne('SELECT display_order FROM registration_field_configuration WHERE id = :id', ['id' => $id($name)]),
             ['aceiteEmail', 'email', 'raca', 'emailPrivado']
