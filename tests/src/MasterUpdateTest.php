@@ -159,6 +159,7 @@ class MasterUpdateTest extends TestCase
     private function forgetTheVersion(): void
     {
         $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\ApprovedVersion::MASTER]);
+        ApprovedUpdate::forget($this->registrationId);
         $this->app->em->clear();
     }
 
@@ -265,5 +266,88 @@ class MasterUpdateTest extends TestCase
         $this->assertNotNull($date);
         $this->assertSame($date, $this->noticeFor($owner)['updatedAt'] ?? null);
         $this->assertStringContainsString("Última atualização em {$date}.", (new ProgramSeal)->relationOf($this->registration())->getCertificateText());
+    }
+
+    function testAMasterRefusedTwiceInTheUpdateLosesTheSealWhenInvalidated()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+
+        $this->fill($this->name, 'Celina das Águas');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $this->assertNotNull((new ProgramSeal)->relationOf($this->registration()), 'Recusada de novo, segue na Rede');
+
+        $registration = $this->registration();
+        $this->app->disableAccessControl();
+
+        try {
+            $registration->setStatusToInvalid();
+        } finally {
+            $this->app->enableAccessControl();
+        }
+
+        $this->assertNull((new ProgramSeal)->relationOf($this->registration()), 'Invalidada, sai da Rede');
+    }
+
+    function testTheSituationReadInTheRequestFollowsTheOpeningAndTheResend()
+    {
+        $registration = $this->registration();
+        $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($registration));
+
+        $this->assertTrue(ApprovedUpdate::open($registration));
+        $this->assertSame(ApprovedUpdate::OPEN, ApprovedUpdate::situationOf($registration), 'Aberta na mesma requisição');
+
+        $this->app->disableAccessControl();
+
+        try {
+            $registration->sendEditableFields();
+        } finally {
+            $this->app->enableAccessControl();
+        }
+
+        $this->assertSame(ApprovedUpdate::SENT, ApprovedUpdate::situationOf($registration), 'Reenviada pelo core na mesma requisição');
+    }
+
+    // Como a gestão, sem verificação de permissão.
+    private function asManagement(callable $change): void
+    {
+        $this->app->disableAccessControl();
+
+        try {
+            $change($this->registration());
+        } finally {
+            $this->app->enableAccessControl();
+        }
+    }
+
+    function testTheManagementPuttingAnApprovedMasterBackToPendingTakesHerOffTheNetwork()
+    {
+        $this->asManagement(fn ($registration) => $registration->setStatusToSent());
+
+        $this->assertNull((new ProgramSeal)->relationOf($this->registration()), 'Pendente à mão, sai da Rede');
+        $this->assertSame([], $this->publicData(), 'Sem os dados públicos');
+    }
+
+    function testDeletingAMasterReturnedInTheUpdateTakesHerOffTheNetwork()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $agent = $this->registration()->owner->id;
+        $this->assertNotNull((new ProgramSeal)->relationOf($this->registration()), 'Devolvida, segue na Rede');
+
+        $this->asManagement(fn ($registration) => $registration->delete(true));
+
+        $this->app->em->clear();
+        $this->assertNull((new ProgramSeal)->relationOfAgent($this->app->repo('Agent')->find($agent)), 'Excluída, sai da Rede');
     }
 }

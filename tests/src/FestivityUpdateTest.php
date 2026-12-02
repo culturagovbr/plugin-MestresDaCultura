@@ -95,6 +95,16 @@ class FestivityUpdateTest extends TestCase
         $this->assertEmpty((array) $this->registration()->editableFields);
     }
 
+    function testTheApprovedAnswerReadBeforeTheApprovalOfTheUpdateFollowsIt()
+    {
+        $this->assertSame(self::NAME, ApprovedVersion::answer($this->registration(), $this->festivityName));
+        $this->assertSame(200, $this->resendUpdated());
+
+        $this->approveAgain();
+
+        $this->assertSame(self::UPDATED, ApprovedVersion::answer($this->registration(), $this->festivityName));
+    }
+
     function testARefusedUpdateKeepsTheApprovedFestivityOnTheAirAndGoesBackToTheOwner()
     {
         $this->assertSame(200, $this->resendUpdated());
