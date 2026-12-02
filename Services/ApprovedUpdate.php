@@ -25,7 +25,7 @@ final class ApprovedUpdate
 
     /**
      * Se o dono pode abrir, já abriu ou já reenviou a atualização, ou se a gestão a fechou; `null` fora do cadastro
-     * aprovado e no ar ou sem campo liberado para a comissão.
+     * aprovado e no ar, sem versão aprovada guardada ou sem campo liberado para a comissão.
      */
     static function situationOf(Registration $registration): ?string
     {
@@ -34,6 +34,7 @@ final class ApprovedUpdate
         }
 
         return match (true) {
+            !$registration->editableFields && !ApprovedVersion::read($registration->id, ApprovedVersion::keyOf($registration)) => null,
             !$registration->editableFields && !self::formFields($registration) => null,
             !$registration->editableFields => self::window($registration)['open'] ? self::AVAILABLE : self::CLOSED,
             $registration->editSentTimestamp !== null => self::SENT,

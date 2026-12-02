@@ -1599,11 +1599,49 @@ return [
             return false;
         }
 
+        // A atualização aberta tem a versão aprovada guardada e fica aberta.
         \MapasCulturais\App::i()->conn->executeStatement(
             "UPDATE registration SET editable_fields = '[]', editable_until = now()
              WHERE opportunity_id = :opportunity AND status = :approved
-               AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')",
-            ['opportunity' => $opportunity->id, 'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED]
+               AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')
+               AND NOT EXISTS (SELECT 1 FROM registration_meta v WHERE v.object_id = registration.id AND v.key = :version)",
+            [
+                'opportunity' => $opportunity->id,
+                'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED,
+                'version' => \MDC\Services\ApprovedVersion::MASTER,
+            ]
         );
+    },
+
+    // Guarda a versão aprovada das mestras aprovadas sem versão, com a data do último parecer.
+    'mdc: guarda a versão aprovada das mestras já aprovadas' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $ids = $app->conn->fetchFirstColumn(
+            'SELECT r.id FROM registration r
+              WHERE r.opportunity_id = :opportunity AND r.status = :approved
+                AND NOT EXISTS (SELECT 1 FROM registration_meta v WHERE v.object_id = r.id AND v.key = :version)',
+            [
+                'opportunity' => $opportunity->id,
+                'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED,
+                'version' => \MDC\Services\ApprovedVersion::MASTER,
+            ]
+        );
+        $opportunity->registerRegistrationMetadata();
+        $app->disableAccessControl();
+
+        try {
+            foreach (array_map('intval', $ids) as $id) {
+                $registration = $app->repo('Registration')->find($id);
+                \MDC\Services\ApprovedVersion::store($id, \MDC\Services\ApprovedVersion::MASTER, [
+                    'evaluatedAt' => \MDC\Services\ApprovedVersion::evaluatedAt($id),
+                ] + \MDC\Services\ApprovedVersion::answersAndFiles($registration) + ['updatedAt' => null]);
+            }
+        } finally {
+            $app->enableAccessControl();
+        }
     },
 ];
