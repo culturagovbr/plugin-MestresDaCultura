@@ -80,7 +80,7 @@ class RegistrationsSpreadsheet
         }
 
         $fields = $opportunity->registrationFieldConfigurations;
-        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder] <=> [$b->step?->displayOrder, $b->displayOrder]);
+        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder, $a->id] <=> [$b->step?->displayOrder, $b->displayOrder, $b->id]);
         $byName = array_column(array_map(fn ($field) => [$field->fieldName, $field], $fields), 1, 0);
         $first = [];
         $columns = [];
