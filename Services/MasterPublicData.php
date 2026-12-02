@@ -55,7 +55,7 @@ class MasterPublicData
 
             $agent->{self::KNOWN_AS} = MasterProfile::knownAsOf($registration);
             $agent->{self::CITY} = $city;
-            $uf = preg_match('/,\s*([A-Z]{2})\s*$/', $city, $match) ? $match[1] : '';
+            $uf = AddressRegion::ufOf($city);
             $agent->{self::UF} = $uf;
             $agent->{self::REGION} = AddressRegion::of($uf);
             $agent->{self::ACTIVITIES} = implode(', ', MasterProfile::activities($acting ?? []));
