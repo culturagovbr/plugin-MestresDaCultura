@@ -26,7 +26,7 @@ class FestivityClassificationField
     private const AT_PATTERN = '/^n([1-9][0-9]*)$/';
 
     // As chaves do evento que a classificação aprovada preenche.
-    const COPIED_EVENT_KEYS = [FestivityFields::SEGMENT, FestivityFields::TYPOLOGIES, FestivityFields::OTHER_TYPOLOGY, FestivityFields::NODES];
+    const COPIED_EVENT_KEYS = [FestivityFields::SEGMENT, FestivityFields::TYPOLOGIES, FestivityFields::OTHER_TYPOLOGY, FestivityFields::NODES, FestivityFields::SUBTYPOLOGIES];
 
     static function definition(): array
     {
@@ -149,7 +149,7 @@ class FestivityClassificationField
     }
 
     /**
-     * As chaves do evento pela classificação aprovada: o segmento, os nomes das tipologias e a outra tipologia.
+     * As chaves do evento pela classificação aprovada: o segmento, as tipologias, a outra tipologia e as subtipologias.
      * @return array<string, string|string[]> vazio quando não há resposta
      */
     static function eventFields(mixed $value): array
@@ -165,13 +165,17 @@ class FestivityClassificationField
             FestivityFields::TYPOLOGIES => $typologies,
             FestivityFields::OTHER_TYPOLOGY => $other,
             FestivityFields::NODES => self::nodesOf($value),
+            FestivityFields::SUBTYPOLOGIES => array_map(
+                fn ($entry) => $entry['typology'] . ' › ' . $entry['name'],
+                array_values(array_filter(self::below($value), fn ($entry) => $entry['kind'] !== 'unidentified'))
+            ),
         ];
     }
 
     /** @return array<string, string|string[]> as chaves do evento limpas, para o campo escondido */
     static function clearedEventFields(): array
     {
-        return [FestivityFields::SEGMENT => '', FestivityFields::TYPOLOGIES => [], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => ''];
+        return [FestivityFields::SEGMENT => '', FestivityFields::TYPOLOGIES => [], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => '', FestivityFields::SUBTYPOLOGIES => []];
     }
 
     // A resposta em linhas, com o separador dado.
@@ -287,45 +291,66 @@ class FestivityClassificationField
     private static function parts(array $value): array
     {
         $levels = self::levelsOf($value);
-        $names = array_column($value['nodes'] ?? [], 'name', 'id');
         $segment = '';
         $typologies = [];
-        $below = [];
+        $other = '';
 
         foreach ($value['nodes'] ?? [] as $node) {
             match ($levels[$node['id']] ?? null) {
                 1 => $segment = (string) $node['name'],
                 2 => $typologies[] = (string) $node['name'],
-                self::LAST_LEVEL => $below[$node['parent']][] = (string) $node['name'],
                 default => null,
             };
         }
 
-        $other = '';
-
         foreach ($value['others'] ?? [] as $text) {
             if (($levels[$text['parent'] ?? 0] ?? null) === 1) {
                 $other = (string) $text['text'];
-            } elseif (($levels[$text['parent'] ?? 0] ?? null) === 2) {
-                $below[$text['parent']][] = sprintf(i::__('Outra: %s'), $text['text']);
+            }
+        }
+
+        $labels = ['node' => '%s', 'text' => i::__('Outra: %s'), 'unidentified' => '%s'];
+        $subtypologies = array_map(fn ($entry) => $entry['typology'] . ' › ' . sprintf($labels[$entry['kind']], $entry['name']), self::below($value));
+
+        return [$segment, $typologies, $other, $subtypologies];
+    }
+
+    /**
+     * O que está abaixo de cada tipologia, na ordem das tipologias: subtipologia, texto ou "Não identificado".
+     * @return list<array{typology: string, name: string, kind: string}>
+     */
+    private static function below(array $value): array
+    {
+        $levels = self::levelsOf($value);
+        $below = [];
+
+        foreach ($value['nodes'] ?? [] as $node) {
+            if (($levels[$node['id']] ?? null) === self::LAST_LEVEL) {
+                $below[$node['parent']][] = ['name' => (string) $node['name'], 'kind' => 'node'];
+            }
+        }
+
+        foreach ($value['others'] ?? [] as $text) {
+            if (($levels[$text['parent'] ?? 0] ?? null) === 2) {
+                $below[$text['parent']][] = ['name' => (string) $text['text'], 'kind' => 'text'];
             }
         }
 
         foreach ($value['more'] ?? [] as $entry) {
             if (($typology = self::typologyOf($entry)) !== null) {
-                $below[$typology][] = i::__('Não identificado');
+                $below[$typology][] = ['name' => i::__('Não identificado'), 'kind' => 'unidentified'];
             }
         }
 
-        $subtypologies = [];
+        $entries = [];
 
         foreach ($value['nodes'] ?? [] as $node) {
-            foreach ($below[$node['id']] ?? [] as $name) {
-                $subtypologies[] = (string) $names[$node['id']] . ' › ' . $name;
+            foreach ($below[$node['id']] ?? [] as $entry) {
+                $entries[] = ['typology' => (string) $node['name']] + $entry;
             }
         }
 
-        return [$segment, $typologies, $other, $subtypologies];
+        return $entries;
     }
 
     /** @return array<int, int> id => nível de cada item marcado, contando a raiz como 1 */

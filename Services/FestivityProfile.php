@@ -44,6 +44,7 @@ class FestivityProfile
         return [
             'segment' => (string) $event->{FestivityFields::SEGMENT},
             'typologies' => $this->withOther((array) $event->{FestivityFields::TYPOLOGIES}, $event->{FestivityFields::OTHER_TYPOLOGY}),
+            'subtypologies' => $this->subtypologies((array) $event->{FestivityFields::SUBTYPOLOGIES}),
             'size' => $definitions[FestivityFields::SIZE]['options'][$event->{FestivityFields::SIZE}] ?? '',
             'firstYear' => $event->{FestivityFields::FIRST_YEAR},
             'editions' => $event->{FestivityFields::EDITIONS},
@@ -69,6 +70,22 @@ class FestivityProfile
             'lawUrl' => $law ? $event->getFile(FestivityFields::LAW_FILE)?->url : null,
             'funding' => $this->funding($event),
         ];
+    }
+
+    /** @return array<string, list<string>> tipologia => subtipologias, de "Tipologia › Subtipologia" */
+    private function subtypologies(array $values): array
+    {
+        $groups = [];
+
+        foreach ($values as $value) {
+            [$typology, $name] = array_pad(explode(' › ', (string) $value, 2), 2, '');
+
+            if ($name !== '') {
+                $groups[$typology][] = $name;
+            }
+        }
+
+        return $groups;
     }
 
     /** @return list<string> */

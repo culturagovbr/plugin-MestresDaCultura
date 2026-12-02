@@ -20,8 +20,12 @@ app.component('mdc-festivity-profile', {
     },
 
     computed: {
+        // "Segmento · Tipologia (subtipologias) · Tipologia".
         classification() {
-            return [this.profile.segment, ...this.profile.typologies].filter(Boolean).join(' · ');
+            const below = this.profile.subtypologies || {};
+            const typologies = this.profile.typologies.map(typology => (below[typology]?.length ? `${typology} (${below[typology].join(', ')})` : typology));
+
+            return [this.profile.segment, ...typologies].filter(Boolean).join(' · ');
         },
 
         history() {
