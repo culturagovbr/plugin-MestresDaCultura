@@ -4,6 +4,7 @@ namespace MDC\Services;
 
 use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
+use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 
 /**
@@ -22,6 +23,16 @@ class MasterProfile
     /**
      * @return ?array{name: string, knownAs: string, activities: string[], city: string, since: string, sealName: string, certificateUrl: string, actingHtml: string}
      */
+    // O cadastro da mestra no ar: o aprovado ou, devolvido de uma atualização, o enviado com a versão aprovada.
+    static function publicRegistrationOf(Agent $agent, Opportunity $opportunity): ?Registration
+    {
+        $repo = App::i()->repo('Registration');
+        $registration = $repo->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED])
+            ?? $repo->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_SENT]);
+
+        return $registration && ApprovedVersion::isPublic($registration) ? $registration : null;
+    }
+
     function of(Agent $agent): ?array
     {
         // Só segue a página de quem tem o selo; sem selo, não registra erro.
@@ -37,9 +48,7 @@ class MasterProfile
         }
 
         $app = App::i();
-        $registration = $app->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED])
-            ?? $app->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_SENT]);
-        $registration = $registration && ApprovedVersion::isPublic($registration) ? $registration : null;
+        $registration = self::publicRegistrationOf($agent, $opportunity);
 
         // Lê da inscrição privada só os dados do perfil; o nome artístico é a cópia moderada (MasterPublicData).
         $app->disableAccessControl();

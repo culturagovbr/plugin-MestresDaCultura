@@ -123,10 +123,7 @@ final class Approval
                 $registration = Services\FestivityPublication::registrationOf($relation->owner);
             } elseif ($relation->owner instanceof \MapasCulturais\Entities\Agent && $plugin->programSeal()->isTheProgramSeal($relation->seal)) {
                 $opportunity = $plugin->fixedOpportunity()->isConfigured() ? $plugin->fixedOpportunity()->get() : null;
-                $registration = $opportunity ? (int) $app->conn->fetchOne(
-                    'SELECT id FROM registration WHERE agent_id = :agent AND opportunity_id = :opportunity ORDER BY id DESC LIMIT 1',
-                    ['agent' => $relation->owner->id, 'opportunity' => $opportunity->id]
-                ) : null;
+                $registration = $opportunity ? Services\MasterProfile::publicRegistrationOf($relation->owner, $opportunity)?->id : null;
             } else {
                 return;
             }
