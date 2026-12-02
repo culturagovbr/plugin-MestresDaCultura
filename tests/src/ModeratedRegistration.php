@@ -161,6 +161,15 @@ trait ModeratedRegistration
         return $this->app->response->getStatusCode();
     }
 
+    // A faixa que a moderadora vê acima da ficha na avaliação.
+    private function banner(): string
+    {
+        ob_start();
+        $this->app->applyHookBoundTo($this->app->view, 'template(registration.evaluation.registration-evaluation-view):before', ['entity' => $this->registration()]);
+
+        return (string) ob_get_clean();
+    }
+
     // O PATCH do dono no cadastro; devolve o status da resposta.
     private function patchAs(User $user, array $data): int
     {

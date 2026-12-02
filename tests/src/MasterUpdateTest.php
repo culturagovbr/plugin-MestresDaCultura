@@ -361,4 +361,19 @@ class MasterUpdateTest extends TestCase
         $this->assertStringContainsString('<strong> Raça/Cor: </strong>', $body);
         $this->assertStringNotContainsString('<strong> CPF ou CNPJ: </strong>', $body);
     }
+
+    function testTheModeratorSeesTheChangeOfTheMasterAboveTheForm()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertStringNotContainsString('mdc-approved-change', $this->banner(), 'Sem atualização, sem faixa');
+
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+
+        $banner = $this->banner();
+        $this->assertStringContainsString('Alteração de cadastro aprovado', $banner);
+        $this->assertStringContainsString('Campos alterados: Nome artístico', $banner);
+    }
 }

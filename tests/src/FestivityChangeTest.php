@@ -152,14 +152,6 @@ class FestivityChangeTest extends TestCase
     }
 
     // A faixa acima da ficha, na página de avaliação.
-    private function banner(): string
-    {
-        ob_start();
-        $this->app->applyHookBoundTo($this->app->view, 'template(registration.evaluation.registration-evaluation-view):before', ['entity' => $this->registration()]);
-
-        return (string) ob_get_clean();
-    }
-
     function testTheEvaluationPageShowsTheChangeAboveTheForm()
     {
         $this->assertStringNotContainsString('mdc-approved-change', $this->banner(), 'Cadastro novo, sem faixa');
