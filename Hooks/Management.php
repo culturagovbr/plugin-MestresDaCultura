@@ -87,6 +87,12 @@ final class Management
                     $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY, Services\RegistrationsTable::UPDATED];
                 }
 
+                if (!($program->registrationPhaseOf($opportunity) instanceof Services\FestivityOpportunity)) {
+                    Services\RegistrationsTable::addUpdated($headers);
+                    $after[Services\RegistrationsTable::UPDATED] = 'updateTimestamp';
+                    $added[] = Services\RegistrationsTable::UPDATED;
+                }
+
                 if ($showsPublication($opportunity)) {
                     Services\RegistrationsTable::addPublication($headers);
                     $after[Services\RegistrationsTable::PUBLICATION] = Services\RegistrationsTable::MODERATION;
@@ -98,7 +104,8 @@ final class Management
             }
         });
 
-        // Cada linha da lista ganha a situação da moderação e, para a gestão, a da publicação.
+        // Cada linha da lista ganha a situação da moderação, a data da última atualização aprovada e, para a gestão, a
+        // da publicação.
         $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $program, $showsPublication) {
             $request = $app->request;
 
@@ -114,6 +121,7 @@ final class Management
                 $publication = $festivity && $showsPublication($opportunity);
                 $ids = $festivity ? array_values(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result))) : [];
                 $states = $publication ? Services\FestivityPublication::statesOf($ids) : [];
+                $updated = $festivity ? [] : Services\ApprovedVersion::updatedAtOf(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result));
                 $summaries = $ids && $program->registrationPhaseOf($opportunity) && $opportunity->canUser('@control')
                     ? Services\FestivityList::summaries($opportunity, $ids)
                     : [];
@@ -125,6 +133,10 @@ final class Management
 
                     if (is_array($row) && array_key_exists('status', $row)) {
                         $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
+                    }
+
+                    if (!$festivity && is_array($row) && isset($row['id'])) {
+                        $row[Services\RegistrationsTable::UPDATED] = $updated[(int) $row['id']] ?? '';
                     }
 
                     if ($publication && is_array($row) && isset($row['id']) && array_key_exists('status', $row)) {

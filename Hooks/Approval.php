@@ -109,13 +109,20 @@ final class Approval
             }
         });
 
-        // No certificado do festejo, a data da última atualização aprovada, quando há.
-        $app->hook('sealRelation.certificateText', function (&$message, $relation) use ($plugin) {
-            if (!$relation->owner instanceof Event || !$plugin->festivitySeal()->isTheFestivitySeal($relation->seal)) {
+        // No certificado do festejo e no da mestra, a data da última atualização aprovada, quando há.
+        $app->hook('sealRelation.certificateText', function (&$message, $relation) use ($app, $plugin) {
+            if ($relation->owner instanceof Event && $plugin->festivitySeal()->isTheFestivitySeal($relation->seal)) {
+                $registration = Services\FestivityPublication::registrationOf($relation->owner);
+            } elseif ($relation->owner instanceof \MapasCulturais\Entities\Agent && $plugin->programSeal()->isTheProgramSeal($relation->seal)) {
+                $opportunity = $plugin->fixedOpportunity()->isConfigured() ? $plugin->fixedOpportunity()->get() : null;
+                $registration = $opportunity ? (int) $app->conn->fetchOne(
+                    'SELECT id FROM registration WHERE agent_id = :agent AND opportunity_id = :opportunity ORDER BY id DESC LIMIT 1',
+                    ['agent' => $relation->owner->id, 'opportunity' => $opportunity->id]
+                ) : null;
+            } else {
                 return;
             }
 
-            $registration = Services\FestivityPublication::registrationOf($relation->owner);
             $date = $registration ? (Services\ApprovedVersion::updatedAtOf([$registration])[$registration] ?? null) : null;
 
             if ($date) {

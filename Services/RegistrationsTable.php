@@ -112,6 +112,13 @@ class RegistrationsTable
         ]);
     }
 
+    // Põe a coluna da última atualização aprovada no fim; a tela a leva para depois da última atualização.
+    static function addUpdated(array &$headers): void
+    {
+        $headers = array_values(array_filter($headers, fn ($header) => ($header['slug'] ?? $header['value'] ?? null) !== self::UPDATED));
+        $headers[] = ['text' => self::festivityProperties()[self::UPDATED]['label'], 'value' => self::UPDATED, 'slug' => self::UPDATED];
+    }
+
     // Põe a coluna da publicação depois da situação da moderação.
     static function addPublication(array &$headers): void
     {
