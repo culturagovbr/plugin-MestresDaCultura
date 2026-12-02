@@ -12,7 +12,7 @@ $this->import('
 ');
 ?>
 <section class="mdc-moderation-queue-config mdc-update-config">
-    <h4 class="mdc-moderation-queue-config__title"><?= i::__('Atualização do cadastro aprovado') ?></h4>
+    <h4 class="mdc-moderation-queue-config__title"><?= i::__('Atualização do cadastro') ?></h4>
     <p class="mdc-moderation-queue-config__description"><?= i::__('Libera ou fecha a atualização para quem tem o cadastro aprovado. Sem datas, vale enquanto estiver liberada. A atualização já aberta e a correção da devolvida seguem liberadas.') ?></p>
 
     <entity-field :entity="entity" prop="<?= ApprovedUpdate::OPEN_KEY ?>" type="checkbox" :autosave="300"></entity-field>

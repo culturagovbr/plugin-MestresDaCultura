@@ -121,7 +121,7 @@ final class ApprovedUpdate
     static function metadata(): array
     {
         return [
-            self::OPEN_KEY => ['label' => i::__('Atualização do cadastro aprovado liberada'), 'type' => 'boolean', 'default' => true],
+            self::OPEN_KEY => ['label' => i::__('Atualização do cadastro liberada'), 'type' => 'boolean', 'default' => true],
             self::FROM_KEY => ['label' => i::__('Início da atualização'), 'type' => 'datetime'],
             self::UNTIL_KEY => ['label' => i::__('Fim da atualização'), 'type' => 'datetime'],
         ];
