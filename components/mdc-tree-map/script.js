@@ -48,8 +48,11 @@ app.component('mdc-tree-map', {
 
         const format = (key, ...values) => MdcTreeText.format(text(key), ...values);
 
+        // A largura medida de cada texto, por fonte, guardada fora da reatividade.
+        const measured = { widths: new Map(), context: null };
+
         // A árvore da página (mdc-tree-curation).
-        return { text, format, definition: $MAPAS.config.mdcCurationTree };
+        return { text, format, measured, definition: $MAPAS.config.mdcCurationTree };
     },
 
     data() {
@@ -182,16 +185,16 @@ app.component('mdc-tree-map', {
         },
 
         measure(text, font) {
-            this.widths ??= new Map();
+            const { widths } = this.measured;
             const key = `${font}|${text}`;
 
-            if (!this.widths.has(key)) {
-                this.context ??= document.createElement('canvas').getContext('2d');
-                this.context.font = `${font} ${MDC_TREE_MAP.fontFamily}`;
-                this.widths.set(key, this.context.measureText(text).width);
+            if (!widths.has(key)) {
+                this.measured.context ??= document.createElement('canvas').getContext('2d');
+                this.measured.context.font = `${font} ${MDC_TREE_MAP.fontFamily}`;
+                widths.set(key, this.measured.context.measureText(text).width);
             }
 
-            return this.widths.get(key);
+            return widths.get(key);
         },
 
         nodeClasses(item) {
