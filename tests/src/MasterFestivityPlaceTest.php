@@ -45,6 +45,7 @@ class MasterFestivityPlaceTest extends TestCase
                 ->createStep('Etapa 1', 1)
                     ->createField('cidade', 'municipio', title: 'Estado e cidade')
                     ->createField('festejo', 'select', title: 'Você organiza algum festejo popular?', options: ['Sim', 'Não'], config: [MasterPortfolio::MARK => 'festivity'])
+                    ->createField('nome', 'text', title: 'Qual o nome do festejo popular?', field_condition: 'festejo:Sim', config: [MasterPortfolio::MARK => 'festivityName'])
                     ->createField('pais', 'text', title: 'Onde acontece? País', required: true, field_condition: 'festejo:Sim')
                     ->createField('estado', 'select', title: 'Onde acontece? Estado', field_condition: 'festejo:Sim', options: ['Bahia', 'Ceará'], config: [MasterPortfolio::MARK => 'festivityState'])
                     ->createField('cidadeFestejo', 'text', title: 'Onde acontece? Cidade', required: true, field_condition: 'festejo:Sim', config: [MasterPortfolio::MARK => 'festivityCity'])
@@ -119,12 +120,22 @@ class MasterFestivityPlaceTest extends TestCase
         $this->assertSame('Portugal, Lisboa', $this->answers($fora)['cidadeFestejo'], 'Nem converte de novo');
     }
 
-    function testAFormWithoutTheOldQuestionsStaysAsItIs()
+    function testTheCountryWithAnotherTitleIsTheFestivityTextLeftUnmarked()
     {
         $this->app->conn->executeStatement("UPDATE registration_field_configuration SET title = 'Em que país?' WHERE id = :id", ['id' => $this->id('pais')]);
         $this->app->em->refresh($this->opportunity);
 
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
+        $this->assertSame(['select', 'festivityCountry'], [$this->field('pais')['field_type'], json_decode($this->field('pais')['config'], true)[MasterPortfolio::MARK]]);
+        $this->assertSame('text', $this->field('nome')['field_type'], 'O nome do festejo fica como está');
+    }
+
+    function testAFormWithoutTheOldQuestionsStaysAsItIs()
+    {
+        $this->app->conn->executeStatement('DELETE FROM registration_field_configuration WHERE id = :id', ['id' => $this->id('pais')]);
+        $this->app->em->refresh($this->opportunity);
+
         $this->assertSame(['mdc: lugar do festejo da mestra não ajustado: festivityCountry'], $this->runUpdate(self::UPDATE, $this->opportunity));
-        $this->assertSame(['text', 'select'], [$this->field('pais')['field_type'], $this->field('estado')['field_type']]);
+        $this->assertSame('select', $this->field('estado')['field_type']);
     }
 }
