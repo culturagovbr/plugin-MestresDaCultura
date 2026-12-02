@@ -410,6 +410,10 @@ final class Moderation
                         Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
 
+                        if ($festivity) {
+                            $moderation['updatedAt'] = Services\FestivityPublication::updatedAtOf([$registration->id])[$registration->id] ?? null;
+                        }
+
                         if (!$festivity && (new Services\MasterPortfolio)->canBeGeneratedBy($app->user, $registration)) {
                             $moderation['cardUrl'] = $app->createUrl('mdc', 'idCard', [$registration->id]);
                             $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);

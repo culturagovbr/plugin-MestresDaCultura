@@ -33,6 +33,7 @@ return [
     'atualização open' => i::__('Você tem uma atualização em aberto. O festejo segue no ar como foi aprovado; a equipe só recebe as mudanças quando você reenviar.'),
     'atualização sent' => i::__('A atualização está em análise. O festejo segue no ar como foi aprovado; se algo não for comprovado, sai do ar até a correção ser aprovada.'),
     'atualizar festejo' => i::__('Atualizar festejo'),
+    'última atualização aprovada' => i::__('Última atualização aprovada em'),
     'atualização closed' => i::__('A atualização do festejo está fechada pela equipe do Calendário.'),
     'atualização abre em' => i::__('Abre em'),
     'atualização fechou em' => i::__('Fechou em'),

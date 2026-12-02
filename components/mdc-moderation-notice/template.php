@@ -19,6 +19,7 @@ $this->import('
 
         <template #content>
             <p class="mdc-moderation-notice__approved">{{ say('aprovado texto') }}</p>
+            <p v-if="moderation.updatedAt" class="mdc-moderation-notice__note">{{ say('última atualização aprovada') }} {{ moderation.updatedAt }}.</p>
 
             <footer class="mdc-moderation-notice__footer">
                 <p class="mdc-moderation-notice__note">{{ say('certificado nota') }}</p>

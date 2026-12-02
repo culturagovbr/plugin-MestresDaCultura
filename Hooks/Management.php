@@ -83,8 +83,8 @@ final class Management
 
                 if ($program->registrationPhaseOf($opportunity) instanceof Services\FestivityOpportunity) {
                     Services\RegistrationsTable::addFestivity($headers);
-                    $after += [Services\RegistrationsTable::FESTIVITY => 'number', Services\RegistrationsTable::CITY => Services\RegistrationsTable::FESTIVITY];
-                    $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY];
+                    $after += [Services\RegistrationsTable::FESTIVITY => 'number', Services\RegistrationsTable::CITY => Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::UPDATED => 'updateTimestamp'];
+                    $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY, Services\RegistrationsTable::UPDATED];
                 }
 
                 if ($showsPublication($opportunity)) {

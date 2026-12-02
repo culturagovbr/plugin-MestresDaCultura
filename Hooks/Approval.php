@@ -109,6 +109,20 @@ final class Approval
             }
         });
 
+        // No certificado do festejo, a data da última atualização aprovada, quando há.
+        $app->hook('sealRelation.certificateText', function (&$message, $relation) use ($plugin) {
+            if (!$relation->owner instanceof Event || !$plugin->festivitySeal()->isTheFestivitySeal($relation->seal)) {
+                return;
+            }
+
+            $registration = Services\FestivityPublication::registrationOf($relation->owner);
+            $date = $registration ? (Services\FestivityPublication::updatedAtOf([$registration])[$registration] ?? null) : null;
+
+            if ($date) {
+                $message .= '<br/>' . sprintf(i::__('Última atualização em %s.'), $date);
+            }
+        });
+
         // Barra de ações do certificado logo após o cabeçalho, só no selo do programa e no dos festejos.
         $app->hook('template(seal.sealRelation.main-header):after', function () use ($app, $plugin) {
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */

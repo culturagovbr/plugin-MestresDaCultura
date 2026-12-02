@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Notification;
@@ -288,6 +289,22 @@ class FestivityPublication
         return array_map('intval', $rows);
     }
 
+    /**
+     * @param int[] $ids
+     * @return array<int, string> inscrição => data (d/m/Y) da última atualização aprovada; sem atualização, fora
+     */
+    static function updatedAtOf(array $ids): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        $rows = $ids ? App::i()->conn->fetchAllKeyValue(
+            "SELECT object_id, value::jsonb ->> 'updatedAt' FROM registration_meta WHERE key = :key AND object_id IN (:ids)",
+            ['key' => self::APPROVED, 'ids' => $ids],
+            ['ids' => ArrayParameterType::INTEGER]
+        ) : [];
+
+        return array_map(fn ($date) => date('d/m/Y', strtotime($date)), array_filter($rows));
+    }
+
     // A resposta do campo na versão aprovada da inscrição; sem versão, null.
     static function approvedAnswer(Registration $registration, string $fieldName): mixed
     {
@@ -476,7 +493,7 @@ class FestivityPublication
             return $event;
         }
 
-        $version = $isNew ? $this->version($registration, $evaluatedAt) : $previous;
+        $version = $isNew ? $this->version($registration, $evaluatedAt) + ['updatedAt' => $previous ? $evaluatedAt : null] : $previous;
         $fields = array_intersect_key((array) ($version['fields'] ?? []), self::EVENT_KEYS + self::copiedKeys());
         $name = (string) ($fields['name'] ?? '');
 
