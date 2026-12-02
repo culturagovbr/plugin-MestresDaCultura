@@ -35,7 +35,8 @@ class FestivityFieldsTest extends TestCase
         $this->assertSame(['Celebrações e Rituais', 'Expressões, Manifestações e Brincadeiras', 'Identidades, Territórios e Comunidades'], array_column($classification, 'segmento'));
         $this->assertSame(24, array_sum(array_map(fn ($segment) => count($segment['tipologias']), $classification)));
         $this->assertContains('Festas Étnico-Culturais', $classification[2]['tipologias'], 'A grafia corrigida');
-        $this->assertCount(16, FestivityFields::economy());
+        $this->assertCount(17, FestivityFields::economy());
+        $this->assertContains('Culturas Tradicionais e Populares', array_column(FestivityFields::economy(), 'segmento'), 'Com o segmento acrescentado');
         $this->assertSame(['Mobilidade', 'Comunicacional e Informações', 'Conforto Sensorial'], array_column(FestivityFields::accessibility(), 'tipo'));
         $this->assertCount(8, FestivityFields::shelter());
     }
