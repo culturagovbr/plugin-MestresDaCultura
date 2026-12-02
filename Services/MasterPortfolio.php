@@ -286,7 +286,7 @@ class MasterPortfolio
             $key = ((array) $field->config)[self::MARK] ?? null;
 
             if (is_string($key) && isset(self::QUESTIONS[$key]) && $registration->isFieldVisisble($field)) {
-                $answers[$key] ??= $registration->{$field->fieldName};
+                $answers[$key] ??= ApprovedVersion::answer($registration, $field->fieldName);
             }
         }
 
@@ -304,7 +304,7 @@ class MasterPortfolio
             $parent = $fields[$field->conditionalField ?? ''] ?? null;
 
             if (is_string($key) && isset(self::CONTACTS[$key]) && $parent?->fieldType === 'checkbox' && (((array) $parent->config)[self::MARK] ?? null) === $key
-                && filter_var($registration->{$parent->fieldName}, FILTER_VALIDATE_BOOLEAN) && $registration->isFieldVisisble($field)) {
+                && filter_var(ApprovedVersion::answer($registration, $parent->fieldName), FILTER_VALIDATE_BOOLEAN) && $registration->isFieldVisisble($field)) {
                 $contacts[] = trim((string) $registration->{$field->fieldName});
             }
         }

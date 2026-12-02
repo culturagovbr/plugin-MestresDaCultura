@@ -86,7 +86,7 @@ class FestivityField
         return i::__('Digite o nome do festejo e escolha na lista dos que estão publicados no Calendário.');
     }
 
-    /** @return list<int> as mestras aprovadas (com o selo) que escolheram o festejo no cadastro */
+    /** @return list<int> as mestras aprovadas (com o selo) que escolheram o festejo no cadastro aprovado */
     static function mastersWhoChose(Event $event, ProgramSeal $seal): array
     {
         // Sem o programa configurado, nenhuma mestra, sem registrar erro.
@@ -99,9 +99,12 @@ class FestivityField
         }
 
         $agents = App::i()->conn->fetchFirstColumn(
-            'SELECT DISTINCT r.agent_id FROM registration r JOIN registration_meta m ON m.object_id = r.id
-             WHERE r.opportunity_id = :opportunity AND r.status = :approved AND m.key IN (:keys) AND m.value = :event',
-            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'keys' => $keys, 'event' => (string) $event->id],
+            "SELECT DISTINCT r.agent_id FROM registration r
+               JOIN registration_meta m ON m.object_id = r.id
+               LEFT JOIN registration_meta version ON version.object_id = r.id AND version.key = :version
+             WHERE r.opportunity_id = :opportunity AND r.status = :approved AND m.key IN (:keys)
+               AND COALESCE(version.value::jsonb -> 'answers' ->> m.key, m.value) = :event",
+            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'keys' => $keys, 'event' => (string) $event->id, 'version' => ApprovedVersion::MASTER],
             ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
         );
 
@@ -127,7 +130,7 @@ class FestivityField
         ) : [];
 
         foreach ($registration ? self::keysOf($registration->opportunity->id) : [] as $key) {
-            $value = (string) $registration->getMetadata($key);
+            $value = (string) ApprovedVersion::answer($registration, $key);
             if (ctype_digit($value) && self::isFestivity((int) $value)) {
                 array_unshift($ids, $value);
             }

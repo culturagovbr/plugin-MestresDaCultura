@@ -86,12 +86,12 @@ class MasterProfile
         ));
     }
 
-    // A resposta da atuação do cadastro; pede o controle de acesso desligado e os metadados registrados.
+    // A atuação aprovada do cadastro; pede o controle de acesso desligado e os metadados registrados.
     static function actingOf(Registration $registration): ?array
     {
         foreach (ActingField::fieldsOf($registration) as $field) {
             // Lido pela definição do campo já vem decodificado; cru, vem em JSON.
-            $raw = $registration->{$field->fieldName};
+            $raw = ApprovedVersion::answer($registration, $field->fieldName);
             $value = is_array($raw) ? $raw : ActingField::unserialize($raw);
 
             if ($value) {

@@ -45,8 +45,22 @@ final class ApprovedVersion
         return is_array($version) ? $version : null;
     }
 
+    /** @var array<int, ?array> a versão de cada inscrição já lida nesta requisição */
+    private static array $read = [];
+
+    /**
+     * A resposta que o público vê: a da versão aprovada, quando ela guarda o campo; senão, a resposta ao vivo.
+     */
+    static function answer(Registration $registration, string $fieldName): mixed
+    {
+        $version = $registration->id ? (self::$read[$registration->id] ??= self::read($registration->id, self::keyOf($registration)) ?? []) : [];
+
+        return array_key_exists($fieldName, $version['answers'] ?? []) ? $version['answers'][$fieldName] : $registration->{$fieldName};
+    }
+
     static function store(int $registrationId, string $key, array $version): void
     {
+        unset(self::$read[$registrationId]);
         App::i()->conn->executeStatement(
             "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)
              ON CONFLICT (object_id, key) DO UPDATE SET value = EXCLUDED.value",

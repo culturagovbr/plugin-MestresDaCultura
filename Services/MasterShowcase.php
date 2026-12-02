@@ -111,8 +111,11 @@ class MasterShowcase
                 JOIN agent a ON a.id = sr.object_id AND a.status = :enabled
                 LEFT JOIN agent_meta social ON social.object_id = a.id AND social.key = :knownAs
                 LEFT JOIN registration r ON r.agent_id = a.id AND r.opportunity_id = :opportunity AND r.status = :approved
-                LEFT JOIN registration_meta acting ON acting.object_id = r.id AND acting.key = :acting
-                LEFT JOIN registration_meta city ON city.object_id = r.id AND city.key = :city
+                LEFT JOIN registration_meta version ON version.object_id = r.id AND version.key = :version
+                LEFT JOIN LATERAL (SELECT COALESCE(version.value::jsonb -> 'answers' ->> :acting,
+                    (SELECT m.value FROM registration_meta m WHERE m.object_id = r.id AND m.key = :acting)) AS value) acting ON true
+                LEFT JOIN LATERAL (SELECT COALESCE(version.value::jsonb -> 'answers' ->> :city,
+                    (SELECT m.value FROM registration_meta m WHERE m.object_id = r.id AND m.key = :city)) AS value) city ON true
                WHERE sr.seal_id = :seal AND sr.object_type = :agent AND sr.status > 0";
 
         return [$sql, [
@@ -121,6 +124,8 @@ class MasterShowcase
             'approved' => Registration::STATUS_APPROVED,
             'acting' => $fields['acting'],
             'city' => $fields['city'],
+            // A atuação e a cidade da versão aprovada; sem versão, as respostas do cadastro.
+            'version' => ApprovedVersion::MASTER,
             'seal' => $sealId,
             'agent' => Agent::class,
             // A cópia moderada do nome artístico, feita na aprovação.

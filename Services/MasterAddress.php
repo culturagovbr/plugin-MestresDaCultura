@@ -55,11 +55,11 @@ class MasterAddress
         return $field->id && self::cityIdOf($field->owner) === $field->id;
     }
 
-    // A cidade da mestra no cadastro, gravada como "Olinda, PE".
+    // A cidade aprovada da mestra no cadastro, gravada como "Olinda, PE".
     static function cityOf(Registration $registration): string
     {
         $field = self::cityFieldOf($registration->opportunity);
-        $value = $field ? $registration->{$field->fieldName} : null;
+        $value = $field ? ApprovedVersion::answer($registration, $field->fieldName) : null;
 
         return is_string($value) ? $value : '';
     }
