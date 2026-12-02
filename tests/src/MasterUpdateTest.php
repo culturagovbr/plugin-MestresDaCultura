@@ -96,6 +96,11 @@ class MasterUpdateTest extends TestCase
         $this->assertSame(RegistrationEvaluation::STATUS_DRAFT, (int) $this->app->conn->fetchOne('SELECT status FROM registration_evaluation WHERE id = ?', [$this->evaluationId]), 'O parecer volta à moderadora');
         $this->assertSame(ApprovedUpdate::SENT, ApprovedUpdate::situationOf($this->registration()));
 
+        // A versão guardada fica mais velha que o parecer novo, como na aprovação de dias depois.
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
+            [$this->registrationId, \MDC\Services\ApprovedVersion::MASTER]
+        );
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);
         $this->assertEmpty((array) $this->registration()->editableFields, 'Aprovada, os campos fecham');
         $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()));

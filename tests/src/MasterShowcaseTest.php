@@ -6,6 +6,7 @@ use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Seal;
 use MDC\Services\ActingField;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\MasterProfile;
 use MDC\Services\MasterPublicData;
@@ -213,5 +214,32 @@ class MasterShowcaseTest extends TestCase
         $this->assertSame(200, $this->app->response->getStatusCode());
         $this->assertSame('Mestra Maria', $showcase['highlights'][0]['knownAs'] ?? null);
         $this->assertNotEmpty($showcase['map'] ?? null, 'O desenho dos estados chega ao mapa');
+    }
+
+    // Com uma atualização em análise, o público segue a versão aprovada: a vitrine, o mapa e o perfil.
+    function testAnUpdateUnderReviewKeepsTheApprovedCityAndActing()
+    {
+        $agent = $this->master('Ana', 'Mestra Ana', 'Recife, PE', ['Artesanato'], 2);
+        $registration = $this->app->repo('Registration')->findOneBy(['owner' => $agent]);
+        $acting = $this->opportunityBuilder->getFieldName('atuacao');
+        $city = $this->opportunityBuilder->getFieldName('cidade');
+        ApprovedVersion::store($registration->id, ApprovedVersion::MASTER, [
+            'evaluatedAt' => '2026-11-01 10:00:00',
+            'answers' => [$acting => ['nodes' => $this->nodes(['Artesanato']), 'others' => []], $city => 'Recife, PE'],
+            'files' => [],
+            'updatedAt' => null,
+        ]);
+
+        // A atualização em análise, ainda não aprovada.
+        $this->app->conn->executeStatement('UPDATE registration_meta SET value = :value WHERE object_id = :id AND key = :key', ['value' => json_encode('Salvador, BA'), 'id' => $registration->id, 'key' => $city]);
+        $this->app->conn->executeStatement('UPDATE registration_meta SET value = :value WHERE object_id = :id AND key = :key', ['value' => json_encode(['nodes' => $this->nodes(['Carnaval']), 'others' => []]), 'id' => $registration->id, 'key' => $acting]);
+        $this->app->em->clear();
+
+        [$card] = (new MasterShowcase)->highlights();
+        $this->assertSame(['Recife, PE', ['Artesanato']], [$card['city'], $card['activities']]);
+        $this->assertSame(['PE' => 1], (new MasterShowcase)->byState());
+
+        $profile = (new MasterProfile(new FixedOpportunity, new ProgramSeal))->of($this->app->repo('Agent')->find($agent->id));
+        $this->assertSame(['Recife, PE', ['Artesanato']], [$profile['city'], $profile['activities']]);
     }
 }
