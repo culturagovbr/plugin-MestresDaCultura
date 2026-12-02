@@ -1593,4 +1593,17 @@ return [
             ]);
         });
     },
+
+    'mdc: fecha os campos reabertos que ficaram nos cadastros aprovados das mestras' => function () {
+        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        \MapasCulturais\App::i()->conn->executeStatement(
+            "UPDATE registration SET editable_fields = '[]', editable_until = now()
+             WHERE opportunity_id = :opportunity AND status = :approved
+               AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')",
+            ['opportunity' => $opportunity->id, 'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED]
+        );
+    },
 ];
