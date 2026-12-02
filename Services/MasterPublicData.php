@@ -66,40 +66,6 @@ class MasterPublicData
         }
     }
 
-    /**
-     * Grava a região dos agentes que têm a UF publicada e ainda não têm região.
-     *
-     * @return int quantos agentes ganharam a região
-     */
-    static function fillRegions(): int
-    {
-        $conn = App::i()->conn;
-        $rows = $conn->fetchAllKeyValue(
-            'SELECT m.object_id, m.value FROM agent_meta m
-                WHERE m.key = :uf AND m.value <> \'\'
-                AND NOT EXISTS (SELECT 1 FROM agent_meta x WHERE x.object_id = m.object_id AND x.key = :region AND x.value <> \'\')',
-            ['uf' => self::UF, 'region' => self::REGION]
-        );
-        $filled = 0;
-
-        foreach ($rows as $agent => $uf) {
-            if (($region = AddressRegion::of((string) $uf)) === '') {
-                continue;
-            }
-
-            $conn->executeStatement('DELETE FROM agent_meta WHERE object_id = :id AND key = :key', ['id' => $agent, 'key' => self::REGION]);
-            $conn->insert('agent_meta', [
-                'id' => $conn->fetchOne("SELECT nextval('agent_meta_id_seq')"),
-                'object_id' => $agent,
-                'key' => self::REGION,
-                'value' => $region,
-            ]);
-            $filled++;
-        }
-
-        return $filled;
-    }
-
     // Apaga os dados públicos do agente; sem dado publicado, não grava.
     function clear(Agent $agent): void
     {

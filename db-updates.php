@@ -327,8 +327,47 @@ return [
             return false;
         }
 
-        foreach (\MDC\Services\MasterPortfolio::putThePrivateContactsFirst($opportunity) as $missing) {
-            App::i()->log->warning("mdc: contato não reordenado: {$missing}");
+        $mark = \MDC\Services\MasterPortfolio::MARK;
+
+        // Por contato, o aceite do público (marcado), o campo público e o privado do agente; só troca a ordem entre eles.
+        foreach (['emailPublico' => 'emailPrivado', 'telefonePublico' => 'telefone1'] as $key => $privateKey) {
+            $fields = $opportunity->registrationFieldConfigurations;
+            usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder, $a->id] <=> [$b->step?->displayOrder, $b->displayOrder, $b->id]);
+            $find = fn (string $type, string $entry, string $value) => current(array_filter($fields, fn ($field) => $field->fieldType === $type && (((array) $field->config)[$entry] ?? null) === $value)) ?: null;
+            [$consent, $public, $private] = [$find('checkbox', $mark, $key), $find('agent-owner-field', 'entityField', $key), $find('agent-owner-field', 'entityField', $privateKey)];
+
+            if (!$consent || !$private || $consent->step?->id !== $private->step?->id) {
+                App::i()->log->warning("mdc: contato não reordenado: {$key}");
+                continue;
+            }
+
+            if ($private->displayOrder < $consent->displayOrder) {
+                continue;
+            }
+
+            $moved = array_filter([$private, $consent, $public]);
+            $orders = array_map(fn ($field) => $field->displayOrder, $moved);
+            sort($orders);
+
+            // Só move um bloco seguido, sem outro campo ou anexo da etapa no meio.
+            $between = array_filter(
+                [...$opportunity->registrationFieldConfigurations, ...$opportunity->registrationFileConfigurations],
+                fn ($item) => $item->step?->id === $consent->step?->id && !in_array($item, $moved, true)
+                    && $item->displayOrder >= $orders[0] && $item->displayOrder <= end($orders)
+            );
+
+            if ($between || $public?->step?->id !== $consent->step?->id || count(array_unique($orders)) !== count($orders)) {
+                App::i()->log->warning("mdc: contato não reordenado: {$key}");
+                continue;
+            }
+
+            foreach (array_values($moved) as $position => $field) {
+                $field->displayOrder = $orders[$position];
+                App::i()->conn->executeStatement(
+                    'UPDATE registration_field_configuration SET display_order = :order WHERE id = :id',
+                    ['id' => $field->id, 'order' => $orders[$position]]
+                );
+            }
         }
     },
 
@@ -369,12 +408,75 @@ return [
             return false;
         }
 
-        if (!\MDC\Services\AddressRegion::create($opportunity)) {
+        $conn = App::i()->conn;
+        $mark = \MDC\Services\AddressRegion::MARK;
+        $city = \MDC\Services\MasterAddress::cityIdOf($opportunity);
+        $region = null;
+
+        foreach ($conn->fetchAllKeyValue('SELECT id, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY id', ['id' => $opportunity->id]) as $id => $config) {
+            $config = json_decode((string) $config, true);
+            $region ??= is_array($config) && ($config[$mark] ?? null) === \MDC\Services\AddressRegion::REGION ? (int) $id : null;
+        }
+
+        if (!$city) {
             App::i()->log->warning('mdc: pergunta da região não criada: o formulário não tem a de município');
             return;
         }
 
-        $filled = \MDC\Services\AddressRegion::fill($opportunity);
+        // A região toma o lugar da cidade, que desce uma posição com o que vem depois na etapa.
+        if (!$region) {
+            $row = $conn->fetchAssociative('SELECT step_id, display_order FROM registration_field_configuration WHERE id = :id', ['id' => $city]);
+            $where = 'opportunity_id = :opportunity AND step_id = :step AND display_order >= :order';
+            $params = ['opportunity' => $opportunity->id, 'step' => $row['step_id'], 'order' => $row['display_order']];
+            $conn->executeStatement("UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+            $conn->executeStatement("UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE {$where}", $params);
+
+            $region = (int) $conn->fetchOne("SELECT nextval('registration_field_configuration_id_seq')");
+            $conn->executeStatement(
+                "INSERT INTO registration_field_configuration
+                    (id, opportunity_id, title, description, categories, required, field_type, field_options, max_size, display_order,
+                     config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types, step_id)
+                 SELECT :id, opportunity_id, :title, '', categories, TRUE, 'select', :options, max_size, :order,
+                     :config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types, step_id
+                 FROM registration_field_configuration WHERE id = :city",
+                [
+                    'id' => $region,
+                    'city' => $city,
+                    'title' => \MapasCulturais\i::__('Região'),
+                    'options' => json_encode(\MDC\Services\AddressRegion::REGIONS),
+                    'order' => $row['display_order'],
+                    'config' => json_encode([$mark => \MDC\Services\AddressRegion::REGION]),
+                ]
+            );
+        }
+
+        // A região pela UF dos cadastros que têm cidade e ainda não têm região.
+        $rows = $conn->fetchAllKeyValue(
+            'SELECT r.id, m.value FROM registration r
+                JOIN registration_meta m ON m.object_id = r.id AND m.key = :city
+                WHERE r.opportunity_id = :opportunity
+                AND NOT EXISTS (SELECT 1 FROM registration_meta x WHERE x.object_id = r.id AND x.key = :region)',
+            ['opportunity' => $opportunity->id, 'city' => "field_{$city}", 'region' => "field_{$region}"]
+        );
+        $filled = 0;
+
+        foreach ($rows as $registration => $value) {
+            $decoded = json_decode((string) $value, true);
+            $name = \MDC\Services\AddressRegion::of(\MDC\Services\AddressRegion::ufOf(is_string($decoded) ? $decoded : (string) $value));
+
+            if ($name === '') {
+                continue;
+            }
+
+            $conn->insert('registration_meta', [
+                'id' => $conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
+                'object_id' => $registration,
+                'key' => "field_{$region}",
+                'value' => $name,
+            ]);
+            $filled++;
+        }
+
         App::i()->log->info("mdc: região preenchida em {$filled} cadastros");
     },
 
@@ -647,8 +749,19 @@ return [
 
         // As três perguntas antigas viram país, estado e cidade, e cidade fora do Brasil; devolve o que não achou.
         $apply = function () use ($opportunity, $conn, $mark, $place, $brazil, $other, $convertAnswers): array {
-            if (!\MDC\Services\MasterAddress::markCity($opportunity)) {
+            // A pergunta de município única ganha a marca de cidade da mestra.
+            if (!$cityOfTheMaster = \MDC\Services\MasterAddress::cityIdOf($opportunity)) {
                 return ['city'];
+            }
+
+            $cityConfig = json_decode((string) $conn->fetchOne('SELECT config FROM registration_field_configuration WHERE id = :id', ['id' => $cityOfTheMaster]), true);
+            $cityConfig = is_array($cityConfig) ? $cityConfig : [];
+
+            if (($cityConfig[\MDC\Services\AddressRegion::MARK] ?? null) !== \MDC\Services\MasterAddress::CITY) {
+                $conn->executeStatement(
+                    'UPDATE registration_field_configuration SET config = :config WHERE id = :id',
+                    ['id' => $cityOfTheMaster, 'config' => json_encode([...$cityConfig, \MDC\Services\AddressRegion::MARK => \MDC\Services\MasterAddress::CITY])]
+                );
             }
 
             $rows = $conn->fetchAllAssociativeIndexed(
@@ -950,7 +1063,32 @@ return [
 
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
-        $filled = \MDC\Services\MasterPublicData::fillRegions();
+        $conn = App::i()->conn;
+        $uf = \MDC\Services\MasterPublicData::UF;
+        $regionKey = \MDC\Services\MasterPublicData::REGION;
+        $rows = $conn->fetchAllKeyValue(
+            'SELECT m.object_id, m.value FROM agent_meta m
+                WHERE m.key = :uf AND m.value <> \'\'
+                AND NOT EXISTS (SELECT 1 FROM agent_meta x WHERE x.object_id = m.object_id AND x.key = :region AND x.value <> \'\')',
+            ['uf' => $uf, 'region' => $regionKey]
+        );
+        $filled = 0;
+
+        foreach ($rows as $agent => $state) {
+            if (($region = \MDC\Services\AddressRegion::of((string) $state)) === '') {
+                continue;
+            }
+
+            $conn->executeStatement('DELETE FROM agent_meta WHERE object_id = :id AND key = :key', ['id' => $agent, 'key' => $regionKey]);
+            $conn->insert('agent_meta', [
+                'id' => $conn->fetchOne("SELECT nextval('agent_meta_id_seq')"),
+                'object_id' => $agent,
+                'key' => $regionKey,
+                'value' => $region,
+            ]);
+            $filled++;
+        }
+
         App::i()->log->info("mdc: região publicada em {$filled} perfis");
     },
 

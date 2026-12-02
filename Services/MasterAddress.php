@@ -64,33 +64,6 @@ class MasterAddress
         return is_string($value) ? $value : '';
     }
 
-    /**
-     * Marca a pergunta de município como a cidade da mestra, quando é a única e ainda não há marca.
-     *
-     * @return ?int o id da pergunta marcada; null sem uma pergunta única
-     */
-    static function markCity(Opportunity $opportunity): ?int
-    {
-        $id = self::cityIdOf($opportunity);
-        $conn = App::i()->conn;
-
-        if (!$id) {
-            return null;
-        }
-
-        $config = json_decode((string) $conn->fetchOne('SELECT config FROM registration_field_configuration WHERE id = :id', ['id' => $id]), true);
-        $config = is_array($config) ? $config : [];
-
-        if (($config[AddressRegion::MARK] ?? null) !== self::CITY) {
-            $conn->executeStatement(
-                'UPDATE registration_field_configuration SET config = :config WHERE id = :id',
-                ['id' => $id, 'config' => json_encode([...$config, AddressRegion::MARK => self::CITY])]
-            );
-        }
-
-        return $id;
-    }
-
     /** @param array<int, array{0: string, 1: array}> $fields id => [tipo, configuração] */
     private static function choose(array $fields): ?int
     {
