@@ -295,6 +295,42 @@ class FestivityCurationTest extends TestCase
         $this->assertContains('Cavalhada', array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'], 'Vale no formulário');
     }
 
+    function testTheOtherSubtypologyEntersTheQueueUnderItsTypologyAndBecomesASubtypology()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $tree = Node::TREE_FESTIVITY_CLASSIFICATION;
+        $segment = $this->nodeOf($tree, 'Celebrações e Rituais');
+        $carnaval = $this->nodeOf($tree, 'Carnaval');
+        $opportunity = $this->opportunityBuilder
+            ->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('etapa')
+                ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        [$registration] = $this->registrationDirector->createDraftRegistrations($opportunity, 1);
+        $registration->opportunity->registerRegistrationMetadata();
+        $registration->registerFieldsMetadata();
+        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('classificacao') => ['nodes' => [$segment->id, $carnaval->id], 'others' => [['parent' => $carnaval->id, 'text' => 'Bloco de rua']]]]);
+        $registration->save(true);
+
+        [$status, $queue] = $this->get('curationOthers', ['tree' => $tree]);
+        $this->assertSame(200, $status);
+        $this->assertSame([['Bloco de rua', $carnaval->id]], array_map(fn ($entry) => [$entry['text'], $entry['parent']], $queue), 'Na fila, escrita abaixo da tipologia');
+
+        [$status, $created] = $this->post('curationOtherCreate', ['tree' => $tree, 'parent' => $carnaval->id, 'key' => 'Bloco de rua', 'name' => 'Bloco de rua', 'place' => $carnaval->id]);
+        $this->assertSame(200, $status, 'Criada no lugar onde foi escrita');
+        $node = $this->nodeOf($tree, 'Bloco de rua');
+        $this->assertSame([3, 'Carnaval'], [$node->level, $node->parent->name], 'Uma subtipologia');
+        $this->assertNotContains('Bloco de rua', array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'], 'Não vira tipologia');
+        $this->assertSame([], $this->get('curationOthers', ['tree' => $tree])[1], 'Tratado, sai dos pendentes');
+    }
+
     function testTheGeneralOtherOfTheEconomyDoesNotMixWithTheActingOne()
     {
         $this->asCurator();
