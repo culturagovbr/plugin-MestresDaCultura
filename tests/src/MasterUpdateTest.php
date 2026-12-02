@@ -350,4 +350,14 @@ class MasterUpdateTest extends TestCase
         $this->app->em->clear();
         $this->assertNull((new ProgramSeal)->relationOfAgent($this->app->repo('Agent')->find($agent)), 'Excluída, sai da Rede');
     }
+
+    function testTheMasterFichaNamesThePersonData()
+    {
+        $body = $this->singlePageFor($this->registration()->owner->user);
+
+        $this->assertStringContainsString('<strong> CPF: </strong>', $body);
+        $this->assertStringContainsString('<strong> Data de nascimento: </strong>', $body);
+        $this->assertStringContainsString('<strong> Raça/Cor: </strong>', $body);
+        $this->assertStringNotContainsString('<strong> CPF ou CNPJ: </strong>', $body);
+    }
 }
