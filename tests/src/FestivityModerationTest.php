@@ -164,21 +164,25 @@ class FestivityModerationTest extends TestCase
     {
         $component = dirname((new \ReflectionClass(Moderation::class))->getFileName(), 2) . '/components/mdc-moderation-notice';
         $texts = require "{$component}/texts.php";
-        $festivity = array_filter($texts, fn ($key) => str_starts_with($key, 'festejo '), ARRAY_FILTER_USE_KEY);
+        $template = file_get_contents("{$component}/template.php");
 
-        // A lista de textos com versão de festejo, lida do componente.
-        $this->assertSame(1, preg_match('/const FESTIVITY_TEXTS = \[([^\]]*)\]/', file_get_contents("{$component}/script.js"), $match));
-        preg_match_all("/'([^']+)'/", $match[1], $keys);
-        $this->assertNotEmpty($keys[1]);
+        // As chaves do aviso, lidas do template; a carteirinha e o portfólio são só das mestras.
+        preg_match_all("/say\\('([^']+)'\\)/", $template, $said);
+        preg_match_all("/say\\(moderation\\.onTheAir \\? '([^']+)' : '([^']+)'\\)/", $template, $onTheAir);
+        $keys = array_diff(
+            array_unique([...$said[1], ...$onTheAir[1], ...$onTheAir[2], 'atualização available', 'atualização open', 'atualização sent', 'atualização closed']),
+            ['carteirinha nota', 'gerar carteirinha', 'portfólio nota', 'gerar portfólio']
+        );
+        $this->assertContains('aprovado texto', $keys);
 
-        foreach ($keys[1] as $key) {
-            $this->assertArrayHasKey("festejo {$key}", $festivity, "O festejo tem o seu \"{$key}\"");
-        }
-
-        $this->assertStringContainsStringIgnoringCase('festejo', implode(' ', $festivity));
-
-        foreach ($festivity as $key => $text) {
-            $this->assertDoesNotMatchRegularExpression('/mestr|Rede|perfil/iu', $text, $key);
+        // A chave que o festejo recebe, para o dono e para a gestão, na ordem do componente.
+        foreach ([false, true] as $manager) {
+            foreach ($keys as $key) {
+                $chain = $manager ? ["gestão festejo {$key}", "festejo {$key}", "gestão {$key}", $key] : ["festejo {$key}", $key];
+                $chosen = current(array_filter($chain, fn ($name) => isset($texts[$name])));
+                $this->assertNotFalse($chosen, $key);
+                $this->assertDoesNotMatchRegularExpression('/mestr|Rede|perfil/iu', $texts[$chosen], $chosen);
+            }
         }
     }
 
