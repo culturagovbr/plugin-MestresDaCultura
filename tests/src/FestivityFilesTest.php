@@ -10,7 +10,7 @@ use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityProfile;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
-use MDC\Services\FestivityUpdate;
+use MDC\Services\ApprovedUpdate;
 use MDC\Services\ProgramSeal;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
@@ -655,7 +655,7 @@ class FestivityFilesTest extends TestCase
         $this->login($this->app->repo('User')->find($owner->id));
         $this->assertFalse($this->app->repo('RegistrationFile')->find($first)->canUser('remove'), 'Fechado, o dono não troca');
 
-        $this->assertTrue(FestivityUpdate::open($this->registration()));
+        $this->assertTrue(ApprovedUpdate::open($this->registration()));
         $this->login($this->app->repo('User')->find($owner->id));
         $file = $this->app->repo('RegistrationFile')->find($first);
         $this->assertTrue($file->owner->canUser('sendEditableFields'));

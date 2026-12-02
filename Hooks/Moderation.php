@@ -36,14 +36,14 @@ final class Moderation
     }
 
     // Na fase de moderação dos festejos, a gestão libera ou fecha a atualização, com período opcional
-    // (Services\FestivityUpdate::window).
+    // (Services\ApprovedUpdate::window).
     private static function configureTheUpdatePeriod(Plugin $plugin): void
     {
         $app = App::i();
 
         $app->hook('entity(EvaluationMethodConfiguration).validationErrors', function (&$errors) {
             /** @var \MapasCulturais\Entities\EvaluationMethodConfiguration $this */
-            $errors += Services\FestivityUpdate::periodErrors($this->{Services\FestivityUpdate::FROM_KEY}, $this->{Services\FestivityUpdate::UNTIL_KEY});
+            $errors += Services\ApprovedUpdate::periodErrors($this->{Services\ApprovedUpdate::FROM_KEY}, $this->{Services\ApprovedUpdate::UNTIL_KEY});
         });
 
         $app->hook('component(opportunity-phase-config-evaluation).documentary-config:before', function () use ($plugin) {
@@ -52,8 +52,8 @@ final class Moderation
 
             if ($festivity) {
                 $ids = htmlspecialchars(json_encode($festivity), ENT_QUOTES);
-                $this->import('mdc-festivity-update-config');
-                echo "<section v-if=\"{$ids}.includes(Number(phase.id))\" class=\"evaluation-section col-12\"><mdc-festivity-update-config :entity=\"phase\"></mdc-festivity-update-config></section>";
+                $this->import('mdc-update-config');
+                echo "<section v-if=\"{$ids}.includes(Number(phase.id))\" class=\"evaluation-section col-12\"><mdc-update-config :entity=\"phase\"></mdc-update-config></section>";
             }
         });
     }
@@ -67,14 +67,14 @@ final class Moderation
 
             if (Plugin::isTheme() && $this->controller->id === 'registration' && $this->controller->action === 'registrationEdit'
                 && $registration instanceof Registration && isset($this->jsObject['requestedEntity'])) {
-                $this->jsObject['requestedEntity']['editableFields'] = Services\FestivityUpdate::writable($registration);
+                $this->jsObject['requestedEntity']['editableFields'] = Services\ApprovedUpdate::writable($registration);
             }
         });
 
         App::i()->hook('template(registration.registrationEdit.opportunity-header):after', function () {
             $registration = $this->controller->requestedEntity ?? null;
 
-            if (!Plugin::isTheme() || !$registration instanceof Registration || Services\FestivityUpdate::situationOf($registration) !== Services\FestivityUpdate::OPEN) {
+            if (!Plugin::isTheme() || !$registration instanceof Registration || Services\ApprovedUpdate::situationOf($registration) !== Services\ApprovedUpdate::OPEN) {
                 return;
             }
 
@@ -84,11 +84,11 @@ final class Moderation
     }
 
     // Na avaliação do festejo já aprovado, a faixa acima da ficha com as datas e os campos alterados
-    // (Services\FestivityChange).
+    // (Services\ApprovedChange).
     private static function showTheChangeToTheModerator(Plugin $plugin): void
     {
         App::i()->hook('template(registration.evaluation.registration-evaluation-view):before', function ($entity = null) {
-            $change = Plugin::isTheme() && $entity instanceof Registration ? Services\FestivityChange::of($entity) : null;
+            $change = Plugin::isTheme() && $entity instanceof Registration ? Services\ApprovedChange::of($entity) : null;
 
             if (!$change) {
                 return;
@@ -303,7 +303,7 @@ final class Moderation
     }
 
     // Na correção aberta, o PUT, o PATCH e o POST gravam só os campos reabertos e o anexo só o reaberto; no festejo
-    // já aprovado, só os que seguem liberados para a comissão (Services\FestivityUpdate::writable).
+    // já aprovado, só os que seguem liberados para a comissão (Services\ApprovedUpdate::writable).
     private static function writeOnlyTheReopenedFields(Plugin $plugin): void
     {
         $app = App::i();
@@ -314,7 +314,7 @@ final class Moderation
         $app->hook('PUT(registration.single):data, PATCH(registration.single):data, POST(registration.index):data', function (&$data) use ($isOpen) {
             /** @var \MapasCulturais\Controllers\Registration $this */
             if ($isOpen($this->requestedEntity)) {
-                $data = array_intersect_key($data, array_flip([...Services\FestivityUpdate::writable($this->requestedEntity), 'editableFields']));
+                $data = array_intersect_key($data, array_flip([...Services\ApprovedUpdate::writable($this->requestedEntity), 'editableFields']));
             }
         });
 
@@ -324,7 +324,7 @@ final class Moderation
             $registration = $this->requestedEntity;
 
             if ($registration instanceof Registration && $registration->status > 0 && $plugin->programOpportunities()->includes($registration)) {
-                $open = $isOpen($registration) ? Services\FestivityUpdate::writable($registration) : [];
+                $open = $isOpen($registration) ? Services\ApprovedUpdate::writable($registration) : [];
                 $this->postData = array_intersect_key($this->postData, array_flip($open));
             }
         });
@@ -333,7 +333,7 @@ final class Moderation
         $isClosed = function (RegistrationFile $file, $user = null) use ($app, $isOpen): bool {
             $groups = array_filter([$file->group, $app->em->getUnitOfWork()->getOriginalEntityData($file)['group'] ?? null]);
 
-            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, Services\FestivityUpdate::writable($file->owner));
+            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, Services\ApprovedUpdate::writable($file->owner));
         };
 
         $app->hook('can(RegistrationFile.<<modify|remove>>)', function ($user, &$result) use ($isClosed) {
@@ -419,9 +419,9 @@ final class Moderation
                             $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);
                         }
 
-                        if ($isOwner && ($update = Services\FestivityUpdate::situationOf($registration))) {
-                            $window = Services\FestivityUpdate::window($registration);
-                            $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\FestivityUpdate::editUrl($registration), 'opensAt' => $window['opensAt'], 'closedAt' => $window['closedAt']];
+                        if ($isOwner && ($update = Services\ApprovedUpdate::situationOf($registration))) {
+                            $window = Services\ApprovedUpdate::window($registration);
+                            $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\ApprovedUpdate::editUrl($registration), 'opensAt' => $window['opensAt'], 'closedAt' => $window['closedAt']];
                         }
                     }
                 }

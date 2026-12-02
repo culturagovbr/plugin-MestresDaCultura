@@ -7,7 +7,7 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
 use MDC\Services\FestivityPublication;
-use MDC\Services\FestivityUpdate;
+use MDC\Services\ApprovedUpdate;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -164,7 +164,7 @@ class FestivityUpdateTest extends TestCase
 
         $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
         $this->assertSame(409, $this->openAs($this->registration()->owner->user), 'Reenviada, espera a comissão');
-        $this->assertSame(FestivityUpdate::SENT, FestivityUpdate::situationOf($this->registration()));
+        $this->assertSame(ApprovedUpdate::SENT, ApprovedUpdate::situationOf($this->registration()));
     }
 
     function testOnlyAnApprovedFestivityOnTheAirIsUpdated()
@@ -205,13 +205,13 @@ class FestivityUpdateTest extends TestCase
     function testTheFichaOffersTheUpdateToTheOwner()
     {
         $owner = $this->registration()->owner->user;
-        $this->assertSame(FestivityUpdate::AVAILABLE, $this->noticeFor($owner)['update']['situation'] ?? null);
+        $this->assertSame(ApprovedUpdate::AVAILABLE, $this->noticeFor($owner)['update']['situation'] ?? null);
 
         $this->open();
-        $this->assertSame(FestivityUpdate::OPEN, $this->noticeFor($owner)['update']['situation'] ?? null);
+        $this->assertSame(ApprovedUpdate::OPEN, $this->noticeFor($owner)['update']['situation'] ?? null);
 
         $this->resendAs($owner);
-        $this->assertSame(FestivityUpdate::SENT, $this->noticeFor($owner)['update']['situation'] ?? null);
+        $this->assertSame(ApprovedUpdate::SENT, $this->noticeFor($owner)['update']['situation'] ?? null);
     }
 
     function testTheFormExitLeadsToMyFestivities()
@@ -226,7 +226,7 @@ class FestivityUpdateTest extends TestCase
         $this->app->conn->executeStatement("UPDATE opportunity SET avaliable_evaluation_fields = '{}' WHERE id = ?", [$this->registration()->opportunity->id]);
         $this->app->em->clear();
 
-        $this->assertNull(FestivityUpdate::situationOf($this->registration()));
+        $this->assertNull(ApprovedUpdate::situationOf($this->registration()));
         $this->assertSame(409, $this->openAs($this->registration()->owner->user));
     }
 
@@ -311,36 +311,36 @@ class FestivityUpdateTest extends TestCase
 
     function testTheManagementClosesTheUpdate()
     {
-        $this->configureUpdate([FestivityUpdate::OPEN_KEY => '0']);
+        $this->configureUpdate([ApprovedUpdate::OPEN_KEY => '0']);
 
-        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()));
+        $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()));
         $this->assertSame(409, $this->openAs($this->registration()->owner->user));
-        $this->assertSame(['situation' => FestivityUpdate::CLOSED, 'opensAt' => null, 'closedAt' => null], array_intersect_key($this->noticeFor($this->registration()->owner->user)['update'] ?? [], array_flip(['situation', 'opensAt', 'closedAt'])));
+        $this->assertSame(['situation' => ApprovedUpdate::CLOSED, 'opensAt' => null, 'closedAt' => null], array_intersect_key($this->noticeFor($this->registration()->owner->user)['update'] ?? [], array_flip(['situation', 'opensAt', 'closedAt'])));
     }
 
     function testTheUpdateFollowsThePeriodOfTheManagement()
     {
         $owner = $this->registration()->owner->user;
 
-        $this->configureUpdate([FestivityUpdate::FROM_KEY => '2099-03-01 08:00', FestivityUpdate::UNTIL_KEY => null]);
-        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()), 'Antes do início');
+        $this->configureUpdate([ApprovedUpdate::FROM_KEY => '2099-03-01 08:00', ApprovedUpdate::UNTIL_KEY => null]);
+        $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()), 'Antes do início');
         $this->assertSame('01/03/2099 às 08:00', $this->noticeFor($owner)['update']['opensAt'] ?? null);
 
-        $this->configureUpdate([FestivityUpdate::FROM_KEY => '2020-01-01 00:00', FestivityUpdate::UNTIL_KEY => '2021-06-30 18:00']);
-        $this->assertSame(FestivityUpdate::CLOSED, FestivityUpdate::situationOf($this->registration()), 'Depois do fim');
+        $this->configureUpdate([ApprovedUpdate::FROM_KEY => '2020-01-01 00:00', ApprovedUpdate::UNTIL_KEY => '2021-06-30 18:00']);
+        $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()), 'Depois do fim');
         $this->assertSame('30/06/2021 às 18:00', $this->noticeFor($owner)['update']['closedAt'] ?? null);
 
-        $this->configureUpdate([FestivityUpdate::UNTIL_KEY => '2099-12-31 23:59']);
-        $this->assertSame(FestivityUpdate::AVAILABLE, FestivityUpdate::situationOf($this->registration()), 'Dentro do período');
+        $this->configureUpdate([ApprovedUpdate::UNTIL_KEY => '2099-12-31 23:59']);
+        $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()), 'Dentro do período');
         $this->open();
     }
 
     function testAnUpdateAlreadyOpenGoesOnAfterTheClosing()
     {
         $this->open();
-        $this->configureUpdate([FestivityUpdate::OPEN_KEY => '0']);
+        $this->configureUpdate([ApprovedUpdate::OPEN_KEY => '0']);
 
-        $this->assertSame(FestivityUpdate::OPEN, FestivityUpdate::situationOf($this->registration()));
+        $this->assertSame(ApprovedUpdate::OPEN, ApprovedUpdate::situationOf($this->registration()));
         $this->fill($this->festivityName, self::UPDATED);
         $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
     }
@@ -348,13 +348,13 @@ class FestivityUpdateTest extends TestCase
     function testThePeriodCannotEndBeforeItStarts()
     {
         $phase = $this->registration()->opportunity->evaluationMethodConfiguration;
-        $phase->{FestivityUpdate::FROM_KEY} = '2026-12-10 10:00';
-        $phase->{FestivityUpdate::UNTIL_KEY} = '2026-12-01 10:00';
-        $this->assertArrayHasKey(FestivityUpdate::UNTIL_KEY, $phase->validationErrors);
+        $phase->{ApprovedUpdate::FROM_KEY} = '2026-12-10 10:00';
+        $phase->{ApprovedUpdate::UNTIL_KEY} = '2026-12-01 10:00';
+        $this->assertArrayHasKey(ApprovedUpdate::UNTIL_KEY, $phase->validationErrors);
 
-        $phase->{FestivityUpdate::UNTIL_KEY} = '2026-12-20 10:00';
-        $this->assertArrayNotHasKey(FestivityUpdate::UNTIL_KEY, $phase->validationErrors);
-        $this->assertTrue((bool) $phase->{FestivityUpdate::OPEN_KEY}, 'Começa liberada');
+        $phase->{ApprovedUpdate::UNTIL_KEY} = '2026-12-20 10:00';
+        $this->assertArrayNotHasKey(ApprovedUpdate::UNTIL_KEY, $phase->validationErrors);
+        $this->assertTrue((bool) $phase->{ApprovedUpdate::OPEN_KEY}, 'Começa liberada');
     }
 
     function testAnApprovedUpdateRecordsItsDateForTheOwnerAndTheCertificate()

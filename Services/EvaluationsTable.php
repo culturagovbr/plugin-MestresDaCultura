@@ -77,10 +77,10 @@ class EvaluationsTable
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Tipo')];
     }
 
-    // Nos festejos, cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (FestivityChange).
+    // Nos festejos, cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (ApprovedChange).
     static function markChanges(array &$registrations): void
     {
-        $changes = FestivityChange::isChange(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $registrations));
+        $changes = ApprovedChange::isChange(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $registrations));
 
         foreach ($registrations as &$registration) {
             if (is_array($registration) && isset($registration['id'])) {

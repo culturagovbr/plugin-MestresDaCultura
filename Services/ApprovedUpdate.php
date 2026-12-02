@@ -11,7 +11,7 @@ use MapasCulturais\i;
  * comissão, altera e reenvia. O festejo segue no ar com a versão aprovada até o parecer; o "ok" o atualiza, e o
  * "não ok" o tira do ar.
  */
-final class FestivityUpdate
+final class ApprovedUpdate
 {
     const AVAILABLE = 'available';
     const OPEN = 'open';

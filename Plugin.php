@@ -47,7 +47,7 @@ class Plugin extends \MapasCulturais\Plugin
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
         $this->registerModerationQueueOptions();
 
-        foreach (Services\FestivityUpdate::metadata() as $key => $definition) {
+        foreach (Services\ApprovedUpdate::metadata() as $key => $definition) {
             $this->registerEvauationMethodConfigurationMetadata($key, $definition);
         }
 

@@ -10,7 +10,7 @@ use MapasCulturais\Entities\Registration;
  * (FestivityPublication::APPROVED) e pelo envio da alteração: as datas do cadastro, da última aprovação e do envio
  * da alteração, e as perguntas e anexos que diferem da versão aprovada.
  */
-final class FestivityChange
+final class ApprovedChange
 {
     /**
      * @return ?array{registeredAt: ?string, approvedAt: ?string, sentAt: ?string, changed: list<string>} fora da

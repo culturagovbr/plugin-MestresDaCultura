@@ -5,7 +5,7 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFileConfiguration;
 use MapasCulturais\Entities\User;
-use MDC\Services\FestivityChange;
+use MDC\Services\ApprovedChange;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -75,7 +75,7 @@ class FestivityChangeTest extends TestCase
     {
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
 
-        return FestivityChange::of($this->registration());
+        return ApprovedChange::of($this->registration());
     }
 
     // A alteração da pergunta e do anexo enviada pelo dono.
@@ -99,20 +99,20 @@ class FestivityChangeTest extends TestCase
         $this->app->em->clear();
 
         $this->login($this->userDirector->createUser());
-        $this->assertSame(['Portfólio do festejo'], FestivityChange::of($this->registration())['changed']);
+        $this->assertSame(['Portfólio do festejo'], ApprovedChange::of($this->registration())['changed']);
     }
 
     function testANeverApprovedRegistrationIsNotAChange()
     {
         $this->assertNull($this->change());
-        $this->assertSame([$this->registrationId => false], FestivityChange::isChange([$this->registrationId]));
+        $this->assertSame([$this->registrationId => false], ApprovedChange::isChange([$this->registrationId]));
     }
 
     function testTheChangeShowsTheDatesAndWhatChanged()
     {
         $this->approve();
         $this->assertNull($this->change(), 'Na primeira aprovação, ainda não é alteração');
-        $this->assertSame([$this->registrationId => false], FestivityChange::isChange([$this->registrationId]));
+        $this->assertSame([$this->registrationId => false], ApprovedChange::isChange([$this->registrationId]));
 
         $owner = $this->registration()->owner->user;
         $this->openAs($owner);
@@ -129,7 +129,7 @@ class FestivityChangeTest extends TestCase
             'changed' => ['Nome do festejo', 'Portfólio do festejo'],
         ], $this->change());
         $this->assertNotSame('', $evaluatedAt);
-        $this->assertSame([$this->registrationId => true], FestivityChange::isChange([$this->registrationId]));
+        $this->assertSame([$this->registrationId => true], ApprovedChange::isChange([$this->registrationId]));
 
         $this->approveAgain();
         $this->assertSame([], $this->change()['changed'], 'Alteração aprovada, segue como alteração e igual à versão');

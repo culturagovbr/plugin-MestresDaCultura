@@ -17,7 +17,7 @@ use MDC\Services\FestivityPlace;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
 use MDC\Services\FestivitySearch;
-use MDC\Services\FestivityUpdate;
+use MDC\Services\ApprovedUpdate;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
@@ -370,13 +370,13 @@ class Controller extends \MapasCulturais\Controller
             $this->errorJson(i::__('Inscrição de festejo não encontrada.'), 404);
         }
 
-        FestivityUpdate::open($registration);
+        ApprovedUpdate::open($registration);
 
-        if (FestivityUpdate::situationOf($registration) !== FestivityUpdate::OPEN) {
+        if (ApprovedUpdate::situationOf($registration) !== ApprovedUpdate::OPEN) {
             $this->errorJson(i::__('O festejo não pode ser atualizado agora.'), 409);
         }
 
-        $this->json(['editUrl' => FestivityUpdate::editUrl($registration)]);
+        $this->json(['editUrl' => ApprovedUpdate::editUrl($registration)]);
     }
 
     // A gestão refaz a publicação do festejo que falhou e recebe a situação depois.
