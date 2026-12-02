@@ -6,9 +6,9 @@
 
 // Importado por `mdc-acting-field`; a recursão usa o registro global do componente.
 ?>
-<div class="mdc-acting-list">
+<div class="mdc-acting-list" role="group" :aria-labelledby="idPrefix + '-titulo'">
     <span class="mdc-acting-list__title">
-        {{acting.format('titulo nivel ' + level, label)}}
+        <span :id="idPrefix + '-titulo'">{{acting.format('titulo nivel ' + level, label)}}</span>
         <button type="button" class="mdc-help" :aria-expanded="helpOpen ? 'true' : 'false'" :aria-controls="idPrefix + '-ajuda'"
             :title="acting.text('ver explicacao')" :aria-label="acting.text('ver explicacao')" @click.prevent.stop="helpOpen = !helpOpen">?</button>
     </span>
