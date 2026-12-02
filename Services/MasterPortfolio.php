@@ -424,7 +424,7 @@ class MasterPortfolio
     private static function orderedFields(Opportunity $opportunity): array
     {
         $fields = $opportunity->registrationFieldConfigurations;
-        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder] <=> [$b->step?->displayOrder, $b->displayOrder]);
+        usort($fields, fn ($a, $b) => [$a->step?->displayOrder, $a->displayOrder, $a->id] <=> [$b->step?->displayOrder, $b->displayOrder, $b->id]);
 
         return array_combine(array_map(fn ($field) => $field->fieldName, $fields), $fields);
     }
