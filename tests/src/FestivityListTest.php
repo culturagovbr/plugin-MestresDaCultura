@@ -71,6 +71,8 @@ class FestivityListTest extends TestCase
     {
         $opportunity = $this->app->config[FestivityOpportunity::CONFIG_KEY];
         $drafts = array_map(fn () => $this->draftOf($this->owner, $opportunity), range(1, FestivityList::PAGE));
+        // O cadastro enviado fica com a data de ontem; os rascunhos, mais novos, vêm primeiro.
+        $this->app->conn->executeStatement("UPDATE registration SET update_timestamp = now() - interval '1 day' WHERE id = :id", ['id' => $this->registrationId]);
         $this->app->em->clear();
         $owner = $this->app->repo('User')->find($this->owner->id);
 
