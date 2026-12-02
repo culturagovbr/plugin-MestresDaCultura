@@ -354,7 +354,7 @@ class Controller extends \MapasCulturais\Controller
     }
 
     // Abre ao dono a atualização do cadastro aprovado (festejo ou mestra); já aberta, devolve o mesmo endereço.
-    function POST_openFestivityUpdate()
+    function POST_openApprovedUpdate()
     {
         $app = App::i();
 

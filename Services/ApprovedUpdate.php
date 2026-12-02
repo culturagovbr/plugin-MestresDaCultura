@@ -18,7 +18,7 @@ final class ApprovedUpdate
     const SENT = 'sent';
     const CLOSED = 'closed';
 
-    /** A configuração da gestão, na fase de moderação dos festejos: se está liberada e, opcional, o período. */
+    /** A configuração da gestão, na fase de moderação do programa: se está liberada e, opcional, o período. */
     const OPEN_KEY = 'mdcUpdateOpen';
     const FROM_KEY = 'mdcUpdateFrom';
     const UNTIL_KEY = 'mdcUpdateUntil';

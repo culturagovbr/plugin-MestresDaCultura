@@ -49,7 +49,7 @@ class FestivityUpdateTest extends TestCase
     {
         $this->login($this->app->repo('User')->find($user->id));
         $this->app->reset();
-        $this->app->run($this->requestFactory->POST('mdc', 'openFestivityUpdate', payload: ['id' => $this->registrationId]), false);
+        $this->app->run($this->requestFactory->POST('mdc', 'openApprovedUpdate', payload: ['id' => $this->registrationId]), false);
 
         return $this->app->response->getStatusCode();
     }
@@ -140,7 +140,7 @@ class FestivityUpdateTest extends TestCase
 
         $this->logout();
         $this->app->reset();
-        $this->app->run($this->requestFactory->POST('mdc', 'openFestivityUpdate', payload: ['id' => $this->registrationId]), false);
+        $this->app->run($this->requestFactory->POST('mdc', 'openApprovedUpdate', payload: ['id' => $this->registrationId]), false);
         $this->assertSame(401, $this->app->response->getStatusCode());
 
         $this->assertEmpty((array) $this->registration()->editableFields);
@@ -261,7 +261,7 @@ class FestivityUpdateTest extends TestCase
         $this->app->run($this->requestFactory->GET('registration', 'registrationEdit', [$this->registrationId]), false);
 
         $body = (string) $this->app->response->getBody();
-        $this->assertStringContainsString('mdc-festivity-change--owner', $body);
+        $this->assertStringContainsString('mdc-approved-change--owner', $body);
         $this->assertStringContainsString('campos liberados para a modera', $body);
     }
 

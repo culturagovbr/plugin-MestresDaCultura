@@ -58,7 +58,7 @@ app.component('mdc-moderation-notice', {
             let ok = false;
 
             try {
-                const response = await new API().POST(Utils.createUrl('mdc', 'openFestivityUpdate'), { id: this.update.id });
+                const response = await new API().POST(Utils.createUrl('mdc', 'openApprovedUpdate'), { id: this.update.id });
                 body = await response.json().catch(() => ({}));
                 ok = response.ok && !body.error && !!body.editUrl;
             } catch {

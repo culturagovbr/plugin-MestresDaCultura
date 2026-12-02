@@ -94,7 +94,7 @@ final class ApprovedChange
         $items = [];
 
         foreach ($opportunity->registrationFieldConfigurations as $field) {
-            if (!$registration->isFieldVisisble($field) || in_array($field->fieldType, FestivityPublication::ENTITY_FIELD_TYPES, true)) {
+            if (!$registration->isFieldVisisble($field) || in_array($field->fieldType, ApprovedVersion::ENTITY_FIELD_TYPES, true)) {
                 continue;
             }
 

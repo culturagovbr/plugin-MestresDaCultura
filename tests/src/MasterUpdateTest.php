@@ -72,7 +72,7 @@ class MasterUpdateTest extends TestCase
     {
         $this->login($this->app->repo('User')->find($user->id));
         $this->app->reset();
-        $this->app->run($this->requestFactory->POST('mdc', 'openFestivityUpdate', payload: ['id' => $this->registrationId]), false);
+        $this->app->run($this->requestFactory->POST('mdc', 'openApprovedUpdate', payload: ['id' => $this->registrationId]), false);
 
         return $this->app->response->getStatusCode();
     }

@@ -20,8 +20,8 @@ class RegistrationsTable
     const FESTIVITY = 'mdcFestivity';
     const CITY = 'mdcFestivityCity';
 
-    /** A data da última atualização aprovada do festejo. */
-    const UPDATED = 'mdcFestivityUpdated';
+    /** A data da última atualização aprovada do cadastro. */
+    const UPDATED = 'mdcApprovedUpdated';
 
     /** Colunas à vista no padrão do programa, cada uma depois da outra indicada. */
     const PLACED_AFTER = [self::MODERATION => 'agent', 'updateTimestamp' => 'status'];
@@ -71,7 +71,10 @@ class RegistrationsTable
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Publicação')];
     }
 
-    /** @return array<string, array> as propriedades só de leitura do nome e da cidade do festejo */
+    /**
+     * @return array<string, array> as propriedades só de leitura do nome e da cidade do festejo e da última atualização
+     * aprovada, que também vai à lista das mestras
+     */
     static function festivityProperties(): array
     {
         $property = ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true];

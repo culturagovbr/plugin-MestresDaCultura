@@ -57,8 +57,8 @@ final class Moderation
         });
     }
 
-    // No formulário da atualização do festejo, o aviso de que só os campos liberados para a moderação mudam, e os que
-    // deixaram de ser liberados aparecem bloqueados.
+    // No formulário da atualização do cadastro aprovado, o aviso de que só os campos liberados para a moderação mudam,
+    // e os que deixaram de ser liberados aparecem bloqueados.
     private static function warnTheOwnerOfTheReleasedFields(Plugin $plugin): void
     {
         App::i()->hook('mapas.printJsObject:before', function () {
@@ -78,11 +78,11 @@ final class Moderation
             }
 
             $text = i::__('Nesta atualização, só os campos liberados para a moderação podem ser alterados; os demais ficam bloqueados.');
-            echo '<div class="mdc-festivity-change mdc-festivity-change--owner" v-pre role="note"><p class="mdc-festivity-change__fields">' . htmlspecialchars($text, ENT_QUOTES) . '</p></div>';
+            echo '<div class="mdc-approved-change mdc-approved-change--owner" v-pre role="note"><p class="mdc-approved-change__fields">' . htmlspecialchars($text, ENT_QUOTES) . '</p></div>';
         });
     }
 
-    // Na avaliação do festejo já aprovado, a faixa acima da ficha com as datas e os campos alterados
+    // Na avaliação do cadastro já aprovado, a faixa acima da ficha com as datas e os campos alterados
     // (Services\ApprovedChange).
     private static function showTheChangeToTheModerator(Plugin $plugin): void
     {
@@ -101,15 +101,15 @@ final class Moderation
             $changed = $change['changed'] ? i::__('Campos alterados: ') . implode(', ', $change['changed']) : i::__('Nenhum campo da ficha foi alterado.');
             $html = fn (string $text) => htmlspecialchars($text, ENT_QUOTES);
 
-            echo '<div class="mdc-festivity-change" v-pre role="note">';
-            echo '<strong class="mdc-festivity-change__title">' . $html(i::__('Alteração de cadastro aprovado')) . '</strong>';
-            echo '<ul class="mdc-festivity-change__dates">';
+            echo '<div class="mdc-approved-change" v-pre role="note">';
+            echo '<strong class="mdc-approved-change__title">' . $html(i::__('Alteração de cadastro aprovado')) . '</strong>';
+            echo '<ul class="mdc-approved-change__dates">';
 
             foreach ($dates as $label => $date) {
                 echo '<li>' . $html($label) . ' <b>' . $html($date) . '</b></li>';
             }
 
-            echo '</ul><p class="mdc-festivity-change__fields">' . $html($changed) . '</p></div>';
+            echo '</ul><p class="mdc-approved-change__fields">' . $html($changed) . '</p></div>';
         });
     }
 
@@ -308,7 +308,7 @@ final class Moderation
         App::i()->hook('entity(Registration).<<validationErrors|sendValidationErrors>>', $onlyReopened, 100);
     }
 
-    // Na correção aberta, o PUT, o PATCH e o POST gravam só os campos reabertos e o anexo só o reaberto; no festejo
+    // Na correção aberta, o PUT, o PATCH e o POST gravam só os campos reabertos e o anexo só o reaberto; no cadastro
     // já aprovado, só os que seguem liberados para a comissão (Services\ApprovedUpdate::writable).
     private static function writeOnlyTheReopenedFields(Plugin $plugin): void
     {

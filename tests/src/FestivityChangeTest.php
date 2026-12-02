@@ -66,7 +66,7 @@ class FestivityChangeTest extends TestCase
     {
         $this->login($this->app->repo('User')->find($user->id));
         $this->app->reset();
-        $this->app->run($this->requestFactory->POST('mdc', 'openFestivityUpdate', payload: ['id' => $this->registrationId]), false);
+        $this->app->run($this->requestFactory->POST('mdc', 'openApprovedUpdate', payload: ['id' => $this->registrationId]), false);
         $this->assertSame(200, $this->app->response->getStatusCode());
     }
 
@@ -162,7 +162,7 @@ class FestivityChangeTest extends TestCase
 
     function testTheEvaluationPageShowsTheChangeAboveTheForm()
     {
-        $this->assertStringNotContainsString('mdc-festivity-change', $this->banner(), 'Cadastro novo, sem faixa');
+        $this->assertStringNotContainsString('mdc-approved-change', $this->banner(), 'Cadastro novo, sem faixa');
 
         $this->approve();
         $owner = $this->registration()->owner->user;

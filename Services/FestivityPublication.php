@@ -72,9 +72,6 @@ class FestivityPublication
         FestivityMastersField::SLUG => FestivityMastersField::class,
     ];
 
-    // Os tipos de campo que gravam em outra entidade e ficam fora da versão aprovada.
-    const ENTITY_FIELD_TYPES = ApprovedVersion::ENTITY_FIELD_TYPES;
-
     // O tamanho da coluna do nome do evento.
     const NAME_LIMIT = 255;
 
