@@ -130,9 +130,7 @@ class FestivityList
         ) : [];
         $text = fn (?string $value) => is_string($decoded = json_decode((string) $value, true)) ? $decoded : (string) $value;
 
-        $updated = ApprovedVersion::updatedAtOf($ids);
-
-        return array_combine($ids, array_map(fn (int $id) => ['name' => $names[$id] ?? '', 'city' => $text($cities[$id] ?? null), 'updated' => $updated[$id] ?? ''], $ids));
+        return array_combine($ids, array_map(fn (int $id) => ['name' => $names[$id] ?? '', 'city' => $text($cities[$id] ?? null)], $ids));
     }
 
     /**

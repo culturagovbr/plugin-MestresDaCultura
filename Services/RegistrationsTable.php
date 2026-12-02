@@ -103,15 +103,14 @@ class RegistrationsTable
     }
 
     /**
-     * @param array{name?: string, city?: string, updated?: string} $festivity
-     * @return array<string, string> o nome, a cidade e a data da última atualização aprovada, escapados
+     * @param array{name?: string, city?: string} $festivity
+     * @return array<string, string> o nome e a cidade, escapados
      */
     static function festivityCells(array $festivity): array
     {
         return array_map(fn ($text) => htmlspecialchars((string) $text, ENT_QUOTES), [
             self::FESTIVITY => $festivity['name'] ?? '',
             self::CITY => $festivity['city'] ?? '',
-            self::UPDATED => $festivity['updated'] ?? '',
         ]);
     }
 

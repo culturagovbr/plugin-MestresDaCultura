@@ -85,9 +85,7 @@ final class Management
                     Services\RegistrationsTable::addFestivity($headers);
                     $after += [Services\RegistrationsTable::FESTIVITY => 'number', Services\RegistrationsTable::CITY => Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::UPDATED => 'updateTimestamp'];
                     $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY, Services\RegistrationsTable::UPDATED];
-                }
-
-                if (!($program->registrationPhaseOf($opportunity) instanceof Services\FestivityOpportunity)) {
+                } else {
                     Services\RegistrationsTable::addUpdated($headers);
                     $after[Services\RegistrationsTable::UPDATED] = 'updateTimestamp';
                     $added[] = Services\RegistrationsTable::UPDATED;
@@ -121,7 +119,7 @@ final class Management
                 $publication = $festivity && $showsPublication($opportunity);
                 $ids = $festivity ? array_values(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result))) : [];
                 $states = $publication ? Services\FestivityPublication::statesOf($ids) : [];
-                $updated = $festivity ? [] : Services\ApprovedVersion::updatedAtOf(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result));
+                $updated = Services\ApprovedVersion::updatedAtOf(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result));
                 $summaries = $ids && $program->registrationPhaseOf($opportunity) && $opportunity->canUser('@control')
                     ? Services\FestivityList::summaries($opportunity, $ids)
                     : [];
@@ -135,7 +133,7 @@ final class Management
                         $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
                     }
 
-                    if (!$festivity && is_array($row) && isset($row['id'])) {
+                    if (is_array($row) && isset($row['id'])) {
                         $row[Services\RegistrationsTable::UPDATED] = $updated[(int) $row['id']] ?? '';
                     }
 
