@@ -670,9 +670,12 @@ return [
             }
 
             $festivity = $marked['festivity'] ?? null;
-            // Acha o país pelo título, entre as perguntas de texto do festejo.
-            $country = $festivity ? (array_keys(array_filter($rows, fn ($row) => $row['field_type'] === 'text'
-                && $row['conditional_field'] === "field_{$festivity}" && trim((string) $row['title']) === 'Onde acontece? País'))[0] ?? null) : null;
+            // O país é a pergunta de texto do festejo sem marca; com mais de uma, a de título "Onde acontece? País".
+            $texts = $festivity ? array_filter($rows, fn ($row, $id) => $row['field_type'] === 'text' && $row['conditional_field'] === "field_{$festivity}"
+                && !in_array($id, [$marked['festivityName'] ?? null, $marked['festivityCity'] ?? null], true), ARRAY_FILTER_USE_BOTH) : [];
+            $country = count($texts) === 1
+                ? array_key_first($texts)
+                : (array_keys(array_filter($texts, fn ($row) => trim((string) $row['title']) === 'Onde acontece? País'))[0] ?? null);
             $state = $marked['festivityState'] ?? null;
             $city = $marked['festivityCity'] ?? null;
 
