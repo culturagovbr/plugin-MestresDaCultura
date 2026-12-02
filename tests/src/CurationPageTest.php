@@ -32,7 +32,7 @@ class CurationPageTest extends TestCase
 
         foreach ([
             Node::TREE_ACTING => [['Segmento', 'Tipologia', 'Subtipologia', 'Atividade'], 'Atuação Cultural', 'atuacao.json', true],
-            Node::TREE_FESTIVITY_CLASSIFICATION => [['Segmento', 'Tipologia'], 'Classificação do festejo', 'festejos-classificacao.json', true],
+            Node::TREE_FESTIVITY_CLASSIFICATION => [['Segmento', 'Tipologia', 'Subtipologia'], 'Classificação do festejo', 'festejos-classificacao.json', true],
             Node::TREE_FESTIVITY_ECONOMY => [['Segmento', 'Atividade'], 'Economia criativa do festejo', 'festejos-economia.json', true],
         ] as $tree => [$levels, $root, $file, $queue]) {
             [$status, $definition] = $this->open(['tree' => $tree]);

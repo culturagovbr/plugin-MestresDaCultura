@@ -103,15 +103,33 @@ class FestivityCurationTest extends TestCase
         $this->assertContains('moveu de "Celebrações e Rituais" para "Cortejos"', array_merge(...array_column($history, 'changes')));
     }
 
-    function testTheFestivityTreesHaveTwoLevels()
+    function testTheClassificationHasThreeLevelsAndTheEconomyTwo()
     {
         $this->asCurator();
-        $classification = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+        $carnival = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
         $economy = $this->nodeOf(Node::TREE_FESTIVITY_ECONOMY, 'Áreas Técnicas');
 
-        $this->assertSame([400, ['error' => true, 'data' => 'Tipologia é o último nível da árvore: não há itens abaixo dela.']], $this->post('curationAdd', ['parent' => $classification->id, 'name' => 'Frevo']));
+        [$status, $created] = $this->post('curationAdd', ['parent' => $carnival->id, 'name' => 'Frevo']);
+        $this->assertSame(200, $status, 'A subtipologia entra abaixo da tipologia');
+        $this->assertSame([400, ['error' => true, 'data' => 'Subtipologia é o último nível da árvore: não há itens abaixo dela.']], $this->post('curationAdd', ['parent' => $created['id'], 'name' => 'Passo']));
+
         [$status, $message] = $this->post('curationMove', ['id' => $economy->id, 'parent' => $this->nodeOf(Node::TREE_FESTIVITY_ECONOMY, 'Artesanato')->id]);
         $this->assertSame([400, ['error' => true, 'data' => 'O ramo não cabe nesse lugar: a árvore tem no máximo 2 níveis.']], [$status, $message]);
+    }
+
+    function testATypologyMovesUnderAnotherAndATypologyWithChildrenDoesNot()
+    {
+        $this->asCurator();
+        $carnival = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+        $moved = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Festas do Ciclo Junino');
+
+        $this->assertSame(200, $this->post('curationMove', ['id' => $moved->id, 'parent' => $carnival->id])[0], 'A tipologia vira subtipologia');
+        $this->assertSame(3, $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Festas do Ciclo Junino')->level);
+        $typologies = array_column(FestivityFields::classification(), 'tipologias', 'segmento')['Celebrações e Rituais'];
+        $this->assertNotContains('Festas do Ciclo Junino', $typologies, 'A subtipologia não entra na lista das tipologias');
+
+        [$status, $message] = $this->post('curationMove', ['id' => $carnival->id, 'parent' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Festas do Ciclo Natalino')->id]);
+        $this->assertSame([400, ['error' => true, 'data' => 'O ramo não cabe nesse lugar: a árvore tem no máximo 3 níveis.']], [$status, $message]);
     }
 
     function testTheTreeComesFromTheClosedListAndAnItemStaysInItsTree()
@@ -208,6 +226,14 @@ class FestivityCurationTest extends TestCase
         $this->post('curationDisable', ['id' => $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval')->id]);
         [, $exported] = $this->get('curationExport', ['tree' => Node::TREE_FESTIVITY_CLASSIFICATION]);
         $this->assertNotContains('Carnaval', $exported['itens'][0]['tipologias'], 'Só os ativos');
+        $this->assertArrayNotHasKey('subtipologias', $exported['itens'][0], 'Sem subtipologia, sem a chave');
+
+        $junino = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Festas do Ciclo Junino');
+        $this->post('curationAdd', ['parent' => $junino->id, 'name' => 'Quadrilha']);
+        [, $exported] = $this->get('curationExport', ['tree' => Node::TREE_FESTIVITY_CLASSIFICATION]);
+        $this->assertSame(['Festas do Ciclo Junino' => ['Quadrilha']], $exported['itens'][0]['subtipologias'], 'A subtipologia sai abaixo da tipologia');
+        $this->assertContains('Festas do Ciclo Junino', $exported['itens'][0]['tipologias']);
+        $this->assertNotContains('Quadrilha', $exported['itens'][0]['tipologias']);
     }
 
     function testTheQueueAndTheMarksStayInTheirTree()

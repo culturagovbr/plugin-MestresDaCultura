@@ -165,6 +165,26 @@ class FestivityTreeTest extends TestCase
         $this->assertSame(['Festas de Santos/Devocional'], (array) $event->{FestivityFields::TYPOLOGIES});
     }
 
+    // A tipologia gravada que vira subtipologia mantém o festejo aprovado no ar, com a tipologia gravada.
+    function testAnApprovedFestivityWhoseTypologyBecameASubtypologyIsRepublished()
+    {
+        $event = $this->draft();
+        $this->complete($event);
+        $this->publishThroughApproval($event);
+        $typology = ((array) $event->{FestivityFields::TYPOLOGIES})[0];
+        $parent = $this->nodeOf(Node::TREE_FESTIVITY_CLASSIFICATION, 'Carnaval');
+        $this->app->conn->executeStatement('UPDATE mdc_tree_node SET parent_id = ?, level = 3 WHERE tree = ? AND name = ?', [$parent->id, Node::TREE_FESTIVITY_CLASSIFICATION, $typology]);
+        $this->app->conn->executeStatement('UPDATE event SET status = ? WHERE id = ?', [Event::STATUS_DRAFT, $event->id]);
+
+        $this->publishThroughApproval($this->app->repo('Event')->find($event->id));
+        $this->app->em->clear();
+        $event = $this->app->repo('Event')->find($event->id);
+
+        $this->assertSame(Event::STATUS_ENABLED, $event->status, 'De volta ao ar');
+        $this->assertSame([$typology], (array) $event->{FestivityFields::TYPOLOGIES});
+        $this->assertArrayNotHasKey(FestivityFields::TYPOLOGIES, $event->validationErrors);
+    }
+
     // Renomeada a tipologia gravada, o festejo segue válido; a tipologia nova que não é do segmento continua recusada.
     function testARenamedTypologyKeepsTheApprovedFestivityValid()
     {
