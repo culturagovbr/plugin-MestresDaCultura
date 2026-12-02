@@ -28,4 +28,5 @@ return [
     'ver lei' => i::__('Ver a lei'),
     'recursos' => i::__('Fontes de Fomento'),
     'fonte anos' => i::__('%s (%s)'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

@@ -21,6 +21,7 @@ $this->import('
     <p>{{ format('certifica', profile.knownAs || profile.name) }}</p>
     <a class="button button--primary button--icon" :href="profile.certificateUrl" target="_blank" rel="noopener">
         <mc-icon name="print"></mc-icon> {{ text('ver certificado') }}
+        <span class="sr-only">{{ text('nova aba') }}</span>
     </a>
 </section>
 
@@ -33,7 +34,7 @@ $this->import('
     <h3>{{ text('festejos') }}</h3>
     <ul class="mdc-master-profile__festivities">
         <li v-for="festivity in profile.festivities" :key="festivity.id">
-            <a :href="festivity.url" target="_blank" rel="noopener">{{ festivity.name }}</a>
+            <a :href="festivity.url" target="_blank" rel="noopener">{{ festivity.name }}<span class="sr-only">{{ text('nova aba') }}</span></a>
             <small v-if="festivity.place">{{ festivity.place }}</small>
         </li>
     </ul>

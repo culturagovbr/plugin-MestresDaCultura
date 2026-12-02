@@ -25,6 +25,7 @@ $this->import('
                 <p class="mdc-moderation-notice__note">{{ say('certificado nota') }}</p>
                 <a class="button button--primary button--icon" :href="moderation.certificateUrl" target="_blank" rel="noopener">
                     <mc-icon name="print"></mc-icon> {{ say('ver certificado') }}
+                    <span class="sr-only">{{ text('nova aba') }}</span>
                 </a>
             </footer>
 
@@ -32,6 +33,7 @@ $this->import('
                 <p class="mdc-moderation-notice__note">{{ say('carteirinha nota') }}</p>
                 <a class="button button--primary-outline button--icon" :href="moderation.cardUrl" target="_blank" rel="noopener">
                     <mc-icon name="mdc-id-card"></mc-icon> {{ say('gerar carteirinha') }}
+                    <span class="sr-only">{{ text('nova aba') }}</span>
                 </a>
             </footer>
 
@@ -39,6 +41,7 @@ $this->import('
                 <p class="mdc-moderation-notice__note">{{ say('portfólio nota') }}</p>
                 <a class="button button--primary-outline button--icon" :href="moderation.portfolioUrl" target="_blank" rel="noopener">
                     <mc-icon name="agent-1"></mc-icon> {{ say('gerar portfólio') }}
+                    <span class="sr-only">{{ text('nova aba') }}</span>
                 </a>
             </footer>
 

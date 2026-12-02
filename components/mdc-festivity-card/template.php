@@ -4,6 +4,8 @@
  * @var MapasCulturais\Themes\BaseV2\Theme $this
  */
 
+use MapasCulturais\i;
+
 $this->import('
     mc-icon
 ');
@@ -17,4 +19,5 @@ $this->import('
         <span v-if="festivity.classification" class="mdc-festivity-card__info">{{ festivity.classification }}</span>
         <span v-if="festivity.details" class="mdc-festivity-card__info">{{ festivity.details }}</span>
     </span>
+    <span class="sr-only"><?php i::_e('(abre em nova aba)') ?></span>
 </a>

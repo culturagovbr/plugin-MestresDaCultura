@@ -12,4 +12,5 @@ return [
     'resposta anterior' => i::__('Resposta anterior:'),
     'saiu' => i::__('O festejo escolhido saiu do Calendário. Escolha outro.'),
     'falha busca' => i::__('Não foi possível buscar agora. Tente de novo.'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

@@ -9,4 +9,5 @@ return [
     'ver certificado' => i::__('Ver certificado'),
     'atuação' => i::__('Atuação Cultural'),
     'festejos' => i::__('Festejos'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

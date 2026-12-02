@@ -71,4 +71,5 @@ return [
     'gestão festejo aviso título' => i::__('O cadastro do festejo está pendente de moderação.'),
     'gestão festejo aviso texto' => i::__('Um ou mais dados não foram comprovados e voltaram para o responsável corrigir e reenviar antes da publicação do festejo no Calendário.'),
     'gestão festejo em análise texto' => i::__('O cadastro do festejo foi enviado e está com a equipe do Calendário de Festejos Populares, que confere as informações e os documentos.'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

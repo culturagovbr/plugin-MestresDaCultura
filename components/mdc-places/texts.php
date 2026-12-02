@@ -15,4 +15,5 @@ return [
     'carregar mais' => i::__('Carregar mais'),
     'carregando' => i::__('Carregando...'),
     'falha ao carregar' => i::__('Não foi possível carregar mais locais.'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

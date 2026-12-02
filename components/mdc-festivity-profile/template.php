@@ -36,6 +36,7 @@ $this->import('
                     <img v-if="master.avatar" :src="master.avatar" alt="" class="mdc-festivity-profile__avatar">
                     <span v-else class="mdc-festivity-profile__avatar mdc-festivity-profile__avatar--empty"><mc-icon name="agent"></mc-icon></span>
                     <span><strong>{{ master.name }}</strong><small v-if="master.city">{{ master.city }}</small></span>
+                    <span class="sr-only">{{ text('nova aba') }}</span>
                 </a>
             </li>
         </ul>
@@ -72,6 +73,7 @@ $this->import('
         <p>{{ format('certifica desde', profile.inCalendarSince) }}</p>
         <a class="button button--primary button--icon" :href="profile.certificateUrl" target="_blank" rel="noopener">
             <mc-icon name="print"></mc-icon> {{ text('ver certificado') }}
+            <span class="sr-only">{{ text('nova aba') }}</span>
         </a>
     </section>
 
@@ -86,7 +88,7 @@ $this->import('
                     <a v-if="profile.phone" :href="'tel:' + profile.phone.replace(/[^0-9+]/g, '')">{{ profile.phone }}</a>
                 </dd>
             </template>
-            <template v-if="profile.law"><dt>{{ text('reconhecimento') }}</dt><dd>{{ text('lei propria') }} <a v-if="profile.lawUrl" :href="profile.lawUrl" target="_blank" rel="noopener">{{ text('ver lei') }}</a></dd></template>
+            <template v-if="profile.law"><dt>{{ text('reconhecimento') }}</dt><dd>{{ text('lei propria') }} <a v-if="profile.lawUrl" :href="profile.lawUrl" target="_blank" rel="noopener">{{ text('ver lei') }}<span class="sr-only">{{ text('nova aba') }}</span></a></dd></template>
             <template v-if="profile.funding.length">
                 <dt>{{ text('recursos') }}</dt>
                 <dd><span v-for="source in profile.funding" :key="source.label" class="mdc-festivity-profile__funding">{{ source.years ? format('fonte anos', source.label, source.years) : source.label }}</span></dd>

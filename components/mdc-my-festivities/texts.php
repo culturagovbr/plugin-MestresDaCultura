@@ -20,4 +20,5 @@ return [
     'aba approved' => i::__('Aprovados'),
     'aba vazia' => i::__('Nenhum festejo nesta situação.'),
     'falha ao carregar' => i::__('Não foi possível carregar mais festejos.'),
+    'nova aba' => i::__('(abre em nova aba)'),
 ];

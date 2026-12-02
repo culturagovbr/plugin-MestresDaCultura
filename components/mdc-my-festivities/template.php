@@ -24,7 +24,7 @@ $this->import('
                 </div>
                 <div class="registro-row__actions">
                     <mc-status :status-name="statusOf(festivity)"></mc-status>
-                    <a v-if="festivity.eventUrl" :href="festivity.eventUrl" target="_blank" rel="noopener" class="button button--sm button--text">{{ text('ver festejo') }}</a>
+                    <a v-if="festivity.eventUrl" :href="festivity.eventUrl" target="_blank" rel="noopener" class="button button--sm button--text">{{ text('ver festejo') }}<span class="sr-only">{{ text('nova aba') }}</span></a>
                     <mc-confirm-button v-if="festivity.draft" @confirm="remove(festivity, tab)">
                         <template #button="modal">
                             <button type="button" class="button button--sm button--text button--text-danger" :aria-label="`${text('excluir')}: ${festivity.title}`" @click="modal.open()">{{ text('excluir') }}</button>
@@ -33,7 +33,7 @@ $this->import('
                             {{ text('confirmar exclusão').replace('%s', () => festivity.title) }}
                         </template>
                     </mc-confirm-button>
-                    <a :href="festivity.editUrl" target="_blank" rel="noopener" class="button button--sm button--primary-outline">{{ text('abrir cadastro') }}</a>
+                    <a :href="festivity.editUrl" target="_blank" rel="noopener" class="button button--sm button--primary-outline">{{ text('abrir cadastro') }}<span class="sr-only">{{ text('nova aba') }}</span></a>
                 </div>
             </div>
             <div v-if="list.more" class="mdc-my-festivities__more">

@@ -7,7 +7,7 @@
 <div class="mdc-festivity-field">
     <div v-if="chosen" class="mdc-festivity-field__chosen">
         <span>
-            <a ref="chosen" :href="chosen.singleUrl" target="_blank" rel="noopener">{{ chosen.name }}</a>
+            <a ref="chosen" :href="chosen.singleUrl" target="_blank" rel="noopener">{{ chosen.name }}<span class="sr-only">{{ text('nova aba') }}</span></a>
             <small v-if="placeOf(chosen)">{{ placeOf(chosen) }}</small>
         </span>
         <button v-if="!disabled" type="button" class="button button--text button--sm" @click="clear">{{ text('trocar') }}</button>
@@ -30,7 +30,7 @@
             <!-- Região viva, sempre na página. -->
             <p class="mdc-festivity-field__empty" role="status">
                 <template v-if="searchFailed">{{ text('falha busca') }}</template>
-                <template v-else-if="searched && !results.length">{{ text('nenhum') }} <a :href="formUrl" target="_blank" rel="noopener">{{ text('cadastre') }}</a></template>
+                <template v-else-if="searched && !results.length">{{ text('nenhum') }} <a :href="formUrl" target="_blank" rel="noopener">{{ text('cadastre') }}<span class="sr-only">{{ text('nova aba') }}</span></a></template>
             </p>
         </template>
     </template>
