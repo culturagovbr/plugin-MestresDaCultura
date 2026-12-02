@@ -49,6 +49,98 @@ class FestivityClassificationFieldTest extends TestCase
         ];
     }
 
+    // Cria a subtipologia abaixo da tipologia, como a curadoria.
+    private function subtypology(string $name, string $typology): int
+    {
+        $this->app->disableAccessControl();
+
+        try {
+            $node = new Node;
+            $node->parent = $this->app->repo(Node::class)->find($this->idOf($typology));
+            $node->name = $name;
+            $node->save(true);
+        } finally {
+            $this->app->enableAccessControl();
+        }
+
+        $this->app->em->clear();
+
+        return $node->id;
+    }
+
+    function testASubtypologyStaysUnderItsTypologyAndDoesNotCountAsOne()
+    {
+        $frevo = $this->subtypology('Frevo', 'Carnaval');
+        [$registration, $field] = $this->draftWithField();
+        $choice = $this->choice(['Carnaval', 'Congadas']);
+        $choice['nodes'][] = $frevo;
+
+        $registration = $this->answer($registration, $field, $choice);
+
+        $this->assertSame(['id' => $frevo, 'parent' => $this->idOf('Carnaval'), 'name' => 'Frevo'], $registration->$field['nodes'][3]);
+        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors(), 'Duas tipologias e uma subtipologia');
+        $this->assertSame(
+            "Segmento: Celebrações e Rituais\nTipologias: Carnaval, Congadas\nSubtipologias: Carnaval › Frevo",
+            FestivityClassificationField::toText($registration->$field)
+        );
+    }
+
+    function testSavingRefusesASubtypologyOutOfPlace()
+    {
+        $frevo = $this->subtypology('Frevo', 'Carnaval');
+        $passo = $this->subtypology('Passo', 'Frevo');
+        [$registration, $field] = $this->draftWithField();
+        $carnaval = $this->idOf('Carnaval');
+        $invalid = 'A classificação tem itens inválidos. Recarregue a página e confira a seleção.';
+        $with = fn (array $extra) => array_merge_recursive($this->choice(['Carnaval']), $extra);
+
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['nodes' => [$frevo, $passo]])), 'Abaixo da subtipologia');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['nodes' => [$frevo], 'others' => [['parent' => $frevo, 'text' => 'X']]])), 'Texto abaixo da subtipologia');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['others' => [['parent' => $carnaval, 'text' => 'A'], ['parent' => $carnaval, 'text' => 'B']]])), 'Dois textos na tipologia');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['nodes' => [$frevo], 'more' => [['at' => "n{$carnaval}", 'unidentified' => true]]])), '"Não identificado" com a subtipologia');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['more' => [['at' => 'n' . $this->idOf('Congadas'), 'unidentified' => true]]])), '"Não identificado" em tipologia não marcada');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $with(['more' => [['at' => 'n' . $this->idOf(self::SEGMENT), 'unidentified' => true]]])), '"Não identificado" no segmento');
+        $this->assertSame([], $this->errorsOf($registration, $field, $with(['others' => [['parent' => $carnaval, 'text' => 'Bloco de rua']]])), 'Um texto na tipologia');
+    }
+
+    function testSendingRequiresTheSubtypologyWhereTheTypologyHasThem()
+    {
+        $this->subtypology('Frevo', 'Carnaval');
+        [$registration, $field] = $this->draftWithField();
+        $carnaval = $this->idOf('Carnaval');
+        $missing = 'Escolha a subtipologia de: Carnaval. Se não estiver na lista, marque "Não identificado" ou escreva a subtipologia.';
+
+        $registration = $this->answer($registration, $field, $this->choice(['Carnaval', 'Congadas']));
+        $this->assertContains($missing, $registration->getSendValidationErrors()[$field] ?? [], 'Congadas não tem subtipologia');
+
+        $unidentified = $this->answer($registration, $field, $this->choice(['Carnaval']) + ['more' => [['at' => "n{$carnaval}", 'unidentified' => 1]]]);
+        $this->assertSame([['at' => "n{$carnaval}", 'unidentified' => true]], $unidentified->$field['more']);
+        $this->assertArrayNotHasKey($field, $unidentified->getSendValidationErrors(), '"Não identificado" basta');
+        $this->assertSame("Segmento: Celebrações e Rituais\nTipologias: Carnaval\nSubtipologias: Carnaval › Não identificado", FestivityClassificationField::toText($unidentified->$field));
+
+        $written = $this->choice(['Carnaval']);
+        $written['others'][] = ['parent' => $carnaval, 'text' => 'Bloco de rua'];
+        $written = $this->answer($registration, $field, $written);
+        $this->assertArrayNotHasKey($field, $written->getSendValidationErrors(), 'O texto basta');
+        $this->assertSame("Segmento: Celebrações e Rituais\nTipologias: Carnaval\nSubtipologias: Carnaval › Outra: Bloco de rua", FestivityClassificationField::toText($written->$field));
+
+        $this->curation('UPDATE mdc_tree_node SET status = ? WHERE name = ? AND tree = ?', [Node::STATUS_DISABLED, 'Frevo', Node::TREE_FESTIVITY_CLASSIFICATION]);
+        $this->assertArrayNotHasKey($field, $this->answer($this->reload($registration), $field, $this->choice(['Carnaval']))->getSendValidationErrors(), 'A subtipologia desativada não cobra');
+    }
+
+    function testTheDraftSavesWithoutTheSubtypology()
+    {
+        $this->subtypology('Frevo', 'Carnaval');
+        [$registration, $field] = $this->draftWithField();
+        $choice = $this->choice(['Carnaval']);
+
+        $this->app->reset();
+        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$registration->id], [$field => $choice]), false);
+
+        $this->assertSame(200, $this->app->response->getStatusCode(), 'O rascunho grava sem a subtipologia');
+        $this->assertSame($choice['nodes'], array_column($this->reload($registration)->$field['nodes'], 'id'));
+    }
+
     function testStoresTheMirrorWithTheNamesOfTheTree()
     {
         [$registration, $field] = $this->draftWithField();
