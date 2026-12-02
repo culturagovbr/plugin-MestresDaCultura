@@ -51,6 +51,12 @@ class ProgramApproval
             return;
         }
 
+        $this->takeOffTheAir($registration);
+    }
+
+    // Tira do ar: o festejo sai do Calendário; a mestra perde o selo e os dados públicos.
+    private function takeOffTheAir(Registration $registration): void
+    {
         $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
@@ -62,15 +68,15 @@ class ProgramApproval
         }
     }
 
-    // O cadastro vai ser excluído: o festejo vai para a lixeira; a mestra aprovada perde o selo e os dados públicos.
+    // O cadastro vai ser excluído: o festejo vai para a lixeira; a mestra no ar perde o selo e os dados públicos.
     function removing(Registration $registration): void
     {
         $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
             $this->publication->sync($registration, removing: true);
-        } elseif ($program && $registration->status === Registration::STATUS_APPROVED) {
-            $this->revoke($registration);
+        } elseif ($program && ApprovedVersion::isPublic($registration)) {
+            $this->takeOffTheAir($registration);
         }
     }
 }
