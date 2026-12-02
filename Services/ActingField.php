@@ -2,7 +2,6 @@
 
 namespace MDC\Services;
 
-use MapasCulturais\App;
 use MapasCulturais\Definitions\Metadata as MetadataDefinition;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
@@ -82,17 +81,9 @@ class ActingField
             return self::staleMessage($removed);
         }
 
-        $incomplete = self::isSaving() ? [] : self::incompletePaths($value);
+        $incomplete = TreeMirror::isSaving() ? [] : self::incompletePaths($value);
 
         return $incomplete ? self::incompleteMessage($incomplete) : null;
-    }
-
-    // A requisição grava a inscrição (PATCH, PUT ou POST em `registration/single`).
-    private static function isSaving(): bool
-    {
-        $controller = App::i()->view->controller ?? null;
-
-        return $controller?->id === 'registration' && $controller->action === 'single';
     }
 
     /**

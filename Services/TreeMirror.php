@@ -129,6 +129,14 @@ final class TreeMirror
         return $this->removedFromTree(['nodes' => array_values($new), 'others' => []]);
     }
 
+    // A requisição grava a inscrição (PATCH, PUT ou POST em `registration/single`).
+    static function isSaving(): bool
+    {
+        $controller = App::i()->view->controller ?? null;
+
+        return $controller?->id === 'registration' && $controller->action === 'single';
+    }
+
     // Confere só a estrutura do espelho.
     static function isValid(mixed $value): bool
     {
