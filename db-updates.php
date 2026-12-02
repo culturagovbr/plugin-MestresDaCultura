@@ -670,6 +670,7 @@ return [
             }
 
             $festivity = $marked['festivity'] ?? null;
+            // Acha o país pelo título, entre as perguntas de texto do festejo.
             $country = $festivity ? (array_keys(array_filter($rows, fn ($row) => $row['field_type'] === 'text'
                 && $row['conditional_field'] === "field_{$festivity}" && trim((string) $row['title']) === 'Onde acontece? País'))[0] ?? null) : null;
             $state = $marked['festivityState'] ?? null;
@@ -823,38 +824,50 @@ return [
                     continue;
                 }
 
-                $registrations = $conn->fetchAllKeyValue('SELECT id, agent_id FROM registration WHERE opportunity_id = :id AND status > 0', ['id' => $opportunity->id]);
+                // As respostas vazias de fotos e vídeos das inscrições enviadas, agrupadas pelo agente.
+                $empty = $conn->fetchAllAssociative(
+                    "SELECT r.id AS registration, r.agent_id AS agent, f.id AS field
+                       FROM registration r
+                       CROSS JOIN unnest(CAST(:fields AS int[])) AS f(id)
+                       LEFT JOIN registration_meta m ON m.object_id = r.id AND m.key = 'field_' || f.id
+                      WHERE r.opportunity_id = :id AND r.status > 0 AND COALESCE(trim(m.value), '') IN ('', '[]', 'null')
+                      ORDER BY r.agent_id",
+                    ['id' => $opportunity->id, 'fields' => '{' . implode(',', array_map('intval', array_keys($fields))) . '}']
+                );
+                $agent = null;
 
-                foreach ($registrations as $registration => $agentId) {
-                    if (!$agent = $app->repo('Agent')->find($agentId)) {
+                foreach ($empty as $index => $row) {
+                    if ($index > 0 && $index % 50 === 0) {
+                        $app->em->clear();
+                        $agent = null;
+                    }
+
+                    if ($agent?->id !== (int) $row['agent']) {
+                        $agent = $app->repo('Agent')->find((int) $row['agent']);
+                    }
+
+                    if (!$agent) {
                         continue;
                     }
 
-                    foreach ($fields as $fieldId => $entityField) {
-                        $key = "field_{$fieldId}";
-                        $answer = trim((string) $conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration, 'key' => $key]));
+                    $key = "field_{$row['field']}";
 
-                        if (!in_array($answer, ['', '[]', 'null'], true)) {
-                            continue;
-                        }
+                    // No formato que o campo do agente grava na resposta.
+                    $items = $fields[$row['field']] === '@videos'
+                        ? array_map(fn ($video) => ['id' => $video->id, 'title' => $video->title, 'value' => $video->value, 'group' => $video->group], $agent->getMetaLists('videos') ?: [])
+                        : array_map(fn ($file) => ['id' => $file->id, 'name' => $file->name, 'url' => $file->url, 'description' => $file->description], $agent->getFiles('gallery') ?: []);
 
-                        // No formato que o campo do agente grava na resposta.
-                        $items = $entityField === '@videos'
-                            ? array_map(fn ($video) => ['id' => $video->id, 'title' => $video->title, 'value' => $video->value, 'group' => $video->group], $agent->getMetaLists('videos') ?: [])
-                            : array_map(fn ($file) => ['id' => $file->id, 'name' => $file->name, 'url' => $file->url, 'description' => $file->description], $agent->getFiles('gallery') ?: []);
-
-                        if (!$items) {
-                            continue;
-                        }
-
-                        $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration, 'key' => $key]);
-                        $conn->insert('registration_meta', [
-                            'id' => $conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
-                            'object_id' => $registration,
-                            'key' => $key,
-                            'value' => json_encode(array_values($items)),
-                        ]);
+                    if (!$items) {
+                        continue;
                     }
+
+                    $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $row['registration'], 'key' => $key]);
+                    $conn->insert('registration_meta', [
+                        'id' => $conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
+                        'object_id' => $row['registration'],
+                        'key' => $key,
+                        'value' => json_encode(array_values($items)),
+                    ]);
                 }
             }
         } finally {
@@ -1634,7 +1647,11 @@ return [
         $app->disableAccessControl();
 
         try {
-            foreach (array_map('intval', $ids) as $id) {
+            foreach (array_map('intval', $ids) as $index => $id) {
+                if ($index > 0 && $index % 50 === 0) {
+                    $app->em->clear();
+                }
+
                 $registration = $app->repo('Registration')->find($id);
                 \MDC\Services\ApprovedVersion::store($id, \MDC\Services\ApprovedVersion::MASTER, [
                     'evaluatedAt' => \MDC\Services\ApprovedVersion::evaluatedAt($id),
