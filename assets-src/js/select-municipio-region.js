@@ -1,4 +1,6 @@
 // Na lista de estados da cidade da mestra, só os da região escolhida; a cidade de fora da região é limpa.
+import { patchTemplate } from './lib/patch-template';
+
 (function () {
     const component = app.component('select-municipio');
 
@@ -7,11 +9,6 @@
     }
 
     const loadStates = component.methods.loadStates;
-
-    // A lista de estados é recriada a cada região, como a de municípios a cada estado.
-    if (typeof component.template === 'string') {
-        component.template = component.template.replace('<mc-select placeholder', `<mc-select :key="'state-select-' + (mdcRegion || '')" placeholder`);
-    }
 
     component.methods.loadStates = function () {
         loadStates.call(this);
@@ -32,7 +29,8 @@
         }
     };
 
-    component.mixins = [...(component.mixins ?? []), {
+    // A lista de estados é recriada a cada região, como a de municípios a cada estado.
+    patchTemplate('select-municipio', [['<mc-select placeholder', `<mc-select :key="'state-select-' + (mdcRegion || '')" placeholder`]], {
         computed: {
             // A resposta da pergunta da região, só na pergunta da cidade da mestra; as duas achadas pela marca.
             mdcRegion() {
@@ -49,5 +47,5 @@
                 this.mdcFilterStates();
             },
         },
-    }];
+    });
 })();
