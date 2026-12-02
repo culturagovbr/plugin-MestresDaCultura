@@ -86,36 +86,74 @@
             "displayOrder": 0,
             "metadata": []
           },
-          "STEP(9o)": {
-            "name": "Impacto Cultural, Social e Econômico",
-            "displayOrder": 2,
-            "metadata": []
-          },
           "STEP(9p)": {
             "name": "Sobre o Realizador",
+            "displayOrder": 4,
+            "metadata": []
+          },
+          "STEP(9o)": {
+            "name": "Impacto Cultural, Social e Econômico",
             "displayOrder": 3,
             "metadata": []
           },
-          "STEP(9q)": {
-            "name": "Marcadores Sociais",
-            "displayOrder": 4,
+          "STEP(b5)": {
+            "name": "Calendário e Agenda",
+            "displayOrder": 2,
+            "metadata": []
+          },
+          "STEP(9n)": {
+            "name": "Localização",
+            "displayOrder": 1,
             "metadata": []
           },
           "STEP(9r)": {
             "name": "Apresentação e LGPD",
             "displayOrder": 5,
             "metadata": []
-          },
-          "STEP(9n)": {
-            "name": "Localização e agenda",
-            "displayOrder": 1,
-            "metadata": []
           }
         },
         "fields": {
-          "FIELD(qn)": {
+          "FIELD(rs)": {
+            "step": "STEP(9p)",
+            "title": "CNPJ",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "cnpj",
+            "displayOrder": 56,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoCnpj"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Órgão Público"
+          },
+          "FIELD(qq)": {
             "step": "STEP(9o)",
-            "title": "O festejo atende aos requisitos de acessibilidade?",
+            "title": "Espaços de acolhimento disponíveis",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-acolhimento",
+            "displayOrder": 34,
+            "fieldOptions": [],
+            "config": {
+              "mdcBlock": "acolhimento"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(qp)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(ru)": {
+            "step": "STEP(9o)",
+            "title": "O festejo é reconhecido pelo poder público local com legislação própria?",
             "description": "",
             "maxSize": null,
             "required": false,
@@ -126,9 +164,58 @@
               "Não"
             ],
             "config": {
-              "mdcEventKey": "mdcFestejoTemAcessibilidade",
-              "mdcBlock": "acessibilidade"
+              "mdcEventKey": "mdcFestejoLei"
             },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sf)": {
+            "step": "STEP(9o)",
+            "title": "O festejo conta com a participação, articulação ou parceria com algum Ponto ou Pontão de Cultura?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 28,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoPonto"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qj)": {
+            "step": "STEP(9m)",
+            "title": "Classificação do festejo",
+            "description": "O Festejo será classificado em Segmentos e Tipologias. Selecione o segmento do seu festejo. Após selecionar um dos segmentos, você poderá classificar o seu Festejo em até duas Tipologias. Caso não identifique a opção que melhor se enquadre, você poderá indicar a melhor tipologia no campo \"Outra tipologia\". A sua proposta passará pela etapa de moderação da equipe do Calendário dos Festejos, para fins de padronização.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-classificacao",
+            "displayOrder": 4,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qm)": {
+            "step": "STEP(9o)",
+            "title": "Quais atividades da economia da cultura, criativa e solidária são envolvidas para a realização do festejo?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "mdc-festejo-economia",
+            "displayOrder": 22,
+            "fieldOptions": [],
+            "config": [],
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -151,20 +238,24 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(qj)": {
-            "step": "STEP(9m)",
-            "title": "Classificação do festejo",
+          "FIELD(qt)": {
+            "step": "STEP(9o)",
+            "title": "Em que anos o festejo recebeu recursos da Lei Rouanet?",
             "description": "",
             "maxSize": null,
             "required": true,
-            "fieldType": "mdc-festejo-classificacao",
-            "displayOrder": 4,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 38,
             "fieldOptions": [],
-            "config": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoRouanetAnos"
+            },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": false
+            "conditional": true,
+            "conditionalField": "FIELD(qs)",
+            "conditionalValue": "Sim"
           },
           "FIELD(qr)": {
             "step": "STEP(9m)",
@@ -183,14 +274,54 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(qm)": {
+          "FIELD(qn)": {
             "step": "STEP(9o)",
-            "title": "Quais atividades da economia da cultura, criativa e solidária são envolvidas para a realização do festejo?",
+            "title": "O festejo atende aos requisitos de acessibilidade?",
             "description": "",
             "maxSize": null,
             "required": false,
-            "fieldType": "mdc-festejo-economia",
-            "displayOrder": 15,
+            "fieldType": "select",
+            "displayOrder": 31,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoTemAcessibilidade",
+              "mdcBlock": "acessibilidade"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sg)": {
+            "step": "STEP(9o)",
+            "title": "Qual o nome do Ponto ou Pontão de Cultura?",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 29,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoPontoNome"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(sf)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(xh)": {
+            "step": "STEP(9n)",
+            "title": "Onde acontece o seu Festejo",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 10,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -198,14 +329,372 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(sp)": {
-            "step": "STEP(9q)",
-            "title": "Marcadores Sociais",
+          "FIELD(xi)": {
+            "step": "STEP(9n)",
+            "title": "País",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 11,
+            "fieldOptions": [
+              "Brasil",
+              "Outro (informar)"
+            ],
+            "config": {
+              "viewMode": "select",
+              "mdcBlock": "endereco"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(xj)": {
+            "step": "STEP(9n)",
+            "title": "Informe o país",
+            "description": "",
+            "maxSize": 56,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 12,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xi)",
+            "conditionalValue": "Outro (informar)"
+          },
+          "FIELD(xk)": {
+            "step": "STEP(9n)",
+            "title": "Região",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 13,
+            "fieldOptions": [
+              "Norte",
+              "Nordeste",
+              "Centro-Oeste",
+              "Sudeste",
+              "Sul"
+            ],
+            "config": {
+              "mdcAddress": "region",
+              "mdcBlock": "endereco"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xi)",
+            "conditionalValue": "Brasil"
+          },
+          "FIELD(xl)": {
+            "step": "STEP(9n)",
+            "title": "Estado e cidade",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "municipio",
+            "displayOrder": 14,
+            "fieldOptions": [],
+            "config": {
+              "mdcAddress": "city",
+              "mdcBlock": "endereco"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xi)",
+            "conditionalValue": "Brasil"
+          },
+          "FIELD(se)": {
+            "step": "STEP(9n)",
+            "title": "Território",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 15,
+            "fieldOptions": [
+              "Urbano",
+              "Rural",
+              "Comunidade Quilombola",
+              "Território Indígena",
+              "Território Tradicional de Matriz Africana",
+              "Periferia Urbana",
+              "Outro (informar)"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoTerritorio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(xm)": {
+            "step": "STEP(9n)",
+            "title": "Informe o Território",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 16,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(se)",
+            "conditionalValue": "Outro (informar)"
+          },
+          "FIELD(sd)": {
+            "step": "STEP(9n)",
+            "title": "Local de realização do Festejo",
+            "description": "Espaço público: praça, rua, largo. Espaço próprio: sede, terreiro, casa do grupo. Espaço alugado: clube, salão. Itinerante: cortejo que passa por vários lugares.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 17,
+            "fieldOptions": [
+              "Espaço público",
+              "Espaço próprio",
+              "Espaço alugado",
+              "Itinerante"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoTipoLocal"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sa)": {
+            "step": "STEP(b5)",
+            "title": "Agenda do festejo",
+            "description": "Apresente na Agenda de Festejo a programação composta por data, horário e local de realização do seu Festejo. Se o seu festejo acontece mensalmente, indique a programação de cada mês*.\n\nMantenha a sua agenda sempre atualizada, isso conta para o engajamento do seu festejo no nosso calendário.\n\n*Você poderá reprogramar ou ajustar a agenda sempre que necessário.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-agenda",
+            "displayOrder": 20,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qv)": {
+            "step": "STEP(9o)",
+            "title": "Em que anos o festejo recebeu recursos da PNAB?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 40,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoPnabAnos"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(qu)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(qx)": {
+            "step": "STEP(9o)",
+            "title": "Em que anos o festejo recebeu recursos das leis de incentivo dos estados, DF ou municípios?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-festejo-anos",
+            "displayOrder": 42,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoIncentivoLocalAnos"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(qw)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(ra)": {
+            "step": "STEP(9p)",
+            "title": "Gênero e identidade de gênero",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 71,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(r9)",
+            "conditionalValue": "Outro"
+          },
+          "FIELD(so)": {
+            "step": "STEP(9p)",
+            "title": "Quem realiza",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 60,
+            "displayOrder": 45,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s8)": {
+            "step": "STEP(9o)",
+            "title": "O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 26,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoComMestres",
+              "mdcBlock": "mestres"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sk)": {
+            "step": "STEP(9o)",
+            "title": "Economia da cultura",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 21,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sl)": {
+            "step": "STEP(9o)",
+            "title": "Reconhecimento e parcerias",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 23,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(sm)": {
+            "step": "STEP(9o)",
+            "title": "Acessibilidade e acolhimento",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 30,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(si)": {
+            "step": "STEP(9m)",
+            "title": "História e porte",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 5,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qu)": {
+            "step": "STEP(9o)",
+            "title": "O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 39,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoPnab"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xn)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(qy)": {
+            "step": "STEP(9o)",
+            "title": "O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 43,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoOutrasFontes"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xn)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(sh)": {
+            "step": "STEP(9m)",
+            "title": "Apresentação do festejo",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 1,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -214,13 +703,13 @@
             "conditional": false
           },
           "FIELD(rh)": {
-            "step": "STEP(9q)",
+            "step": "STEP(9p)",
             "title": "Indique qual povo ou comunidade tradicional pertence:",
             "description": "",
             "maxSize": null,
             "required": true,
             "fieldType": "agent-owner-field",
-            "displayOrder": 69,
+            "displayOrder": 78,
             "fieldOptions": [
               "Andirobeiros",
               "Apanhadores de flores sempre vivas",
@@ -265,14 +754,14 @@
             "conditionalField": "FIELD(rg)",
             "conditionalValue": "Sim"
           },
-          "FIELD(sq)": {
-            "step": "STEP(9r)",
-            "title": "Apresentação e Portfólio",
+          "FIELD(sp)": {
+            "step": "STEP(9p)",
+            "title": "Marcadores Sociais",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 70,
+            "displayOrder": 69,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -280,14 +769,14 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(si)": {
-            "step": "STEP(9m)",
-            "title": "História e porte",
+          "FIELD(sq)": {
+            "step": "STEP(9r)",
+            "title": "Apresentação e Portfólio",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 5,
+            "displayOrder": 79,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -296,13 +785,13 @@
             "conditional": false
           },
           "FIELD(sj)": {
-            "step": "STEP(9n)",
-            "title": "Quando e onde acontece",
+            "step": "STEP(b5)",
+            "title": "Calendário e Agenda",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 10,
+            "displayOrder": 18,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -311,94 +800,13 @@
             "conditional": false
           },
           "FIELD(s7)": {
-            "step": "STEP(9n)",
+            "step": "STEP(b5)",
             "title": "Quando o festejo costuma acontecer",
-            "description": "A periodicidade e o mês, ou os meses, de sempre.",
+            "description": "Indique a periodicidade de realização do festejo.",
             "maxSize": null,
             "required": false,
             "fieldType": "mdc-festejo-periodo",
-            "displayOrder": 11,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(sk)": {
-            "step": "STEP(9o)",
-            "title": "Economia da cultura",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 14,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(sl)": {
-            "step": "STEP(9o)",
-            "title": "Reconhecimento e parcerias",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 16,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(sh)": {
-            "step": "STEP(9m)",
-            "title": "Apresentação do festejo",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 1,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s8)": {
-            "step": "STEP(9o)",
-            "title": "O festejo conta com a presença de Mestras e Mestres das culturas tradicionais e populares na organização, produção e programação cultural?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
             "displayOrder": 19,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoComMestres",
-              "mdcBlock": "mestres"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(sm)": {
-            "step": "STEP(9o)",
-            "title": "Acessibilidade e acolhimento",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 23,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -408,12 +816,12 @@
           },
           "FIELD(sn)": {
             "step": "STEP(9o)",
-            "title": "Recursos públicos",
+            "title": "Fontes de Fomento",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 28,
+            "displayOrder": 35,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -421,157 +829,106 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(so)": {
+          "FIELD(rn)": {
             "step": "STEP(9p)",
-            "title": "Quem realiza",
+            "title": "CNPJ",
             "description": "",
             "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 37,
+            "required": true,
+            "fieldType": "cnpj",
+            "displayOrder": 51,
             "fieldOptions": [],
-            "config": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoCnpj"
+            },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": false
+            "conditional": true,
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
           },
-          "FIELD(ru)": {
-            "step": "STEP(9o)",
-            "title": "O festejo é reconhecido pelo poder público local com legislação própria?",
+          "FIELD(ro)": {
+            "step": "STEP(9p)",
+            "title": "A instituição é Ponto de Cultura?",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 17,
+            "displayOrder": 52,
             "fieldOptions": [
               "Sim",
               "Não"
             ],
             "config": {
-              "mdcEventKey": "mdcFestejoLei"
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": false
+            "conditional": true,
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
           },
-          "FIELD(sf)": {
-            "step": "STEP(9o)",
-            "title": "O festejo conta com a participação, articulação ou parceria com algum Ponto ou Pontão de Cultura?",
+          "FIELD(rq)": {
+            "step": "STEP(9p)",
+            "title": "A instituição é Ponto de Cultura?",
             "description": "",
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 21,
+            "displayOrder": 54,
             "fieldOptions": [
               "Sim",
               "Não"
             ],
             "config": {
-              "mdcEventKey": "mdcFestejoPonto"
+              "mdcEventKey": "mdcFestejoInstituicaoPonto"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": false
+            "conditional": true,
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Grupo/Coletivo Cultural"
           },
-          "FIELD(sg)": {
-            "step": "STEP(9o)",
-            "title": "Qual o nome do Ponto ou Pontão de Cultura?",
+          "FIELD(rp)": {
+            "step": "STEP(9p)",
+            "title": "Nome do grupo ou coletivo",
             "description": "",
-            "maxSize": 255,
+            "maxSize": null,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 22,
+            "displayOrder": 53,
             "fieldOptions": [],
             "config": {
-              "mdcEventKey": "mdcFestejoPontoNome"
+              "mdcEventKey": "mdcFestejoInstituicao"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": true,
-            "conditionalField": "FIELD(sf)",
-            "conditionalValue": "Sim"
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Grupo/Coletivo Cultural"
           },
-          "FIELD(qv)": {
-            "step": "STEP(9o)",
-            "title": "Em que anos o festejo recebeu recursos da PNAB?",
+          "FIELD(rr)": {
+            "step": "STEP(9p)",
+            "title": "Nome do órgão público",
             "description": "",
             "maxSize": null,
             "required": true,
-            "fieldType": "mdc-festejo-anos",
-            "displayOrder": 32,
+            "fieldType": "text",
+            "displayOrder": 55,
             "fieldOptions": [],
             "config": {
-              "mdcEventKey": "mdcFestejoPnabAnos"
+              "mdcEventKey": "mdcFestejoInstituicao"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": true,
-            "conditionalField": "FIELD(qu)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(qw)": {
-            "step": "STEP(9o)",
-            "title": "O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 33,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoIncentivoLocal"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(qx)": {
-            "step": "STEP(9o)",
-            "title": "Em que anos o festejo recebeu recursos das leis de incentivo dos estados, DF ou municípios?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "mdc-festejo-anos",
-            "displayOrder": 34,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoIncentivoLocalAnos"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(qw)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(qy)": {
-            "step": "STEP(9o)",
-            "title": "O festejo já foi realizado com outras fontes de recursos públicos, inclusive emenda parlamentar?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 35,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoOutrasFontes"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
+            "conditionalField": "FIELD(ri)",
+            "conditionalValue": "Órgão Público"
           },
           "FIELD(qz)": {
             "step": "STEP(9o)",
@@ -580,7 +937,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "mdc-festejo-anos",
-            "displayOrder": 36,
+            "displayOrder": 44,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoOutrasFontesAnos"
@@ -592,6 +949,416 @@
             "conditionalField": "FIELD(qy)",
             "conditionalValue": "Sim"
           },
+          "FIELD(xn)": {
+            "step": "STEP(9o)",
+            "title": "O festejo conta ou já contou com fomento público?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 36,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(qs)": {
+            "step": "STEP(9o)",
+            "title": "O festejo já foi realizado com recursos captados pela Lei Rouanet?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 37,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoRouanet"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xn)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(qw)": {
+            "step": "STEP(9o)",
+            "title": "O festejo já foi realizado com recursos das Leis de Incentivo à Cultura dos Estados, do DF ou dos Municípios?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 41,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "mdcEventKey": "mdcFestejoIncentivoLocal"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(xn)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(rv)": {
+            "step": "STEP(9r)",
+            "title": "Instagram",
+            "description": "Redes sociais: preencha só as que o festejo usa, com o endereço ou o nome de usuário.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 81,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "instagram"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rw)": {
+            "step": "STEP(9r)",
+            "title": "X (antigo Twitter)",
+            "description": "Endereço em x.com ou nome de usuário.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 82,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "twitter"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rx)": {
+            "step": "STEP(9r)",
+            "title": "Facebook",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 83,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "facebook"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ry)": {
+            "step": "STEP(9r)",
+            "title": "Vimeo",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 84,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "vimeo"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rz)": {
+            "step": "STEP(9r)",
+            "title": "YouTube",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 85,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "youtube"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s0)": {
+            "step": "STEP(9r)",
+            "title": "LinkedIn",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 86,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "linkedin"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s1)": {
+            "step": "STEP(9r)",
+            "title": "Spotify",
+            "description": "Endereço em open.spotify.com ou identificador do Spotify.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 87,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "spotify"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s2)": {
+            "step": "STEP(9r)",
+            "title": "Pinterest",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 88,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "pinterest"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s3)": {
+            "step": "STEP(9r)",
+            "title": "TikTok",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 89,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "tiktok"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s4)": {
+            "step": "STEP(9r)",
+            "title": "Fediverso (Mastodon e outros)",
+            "description": "Endereço completo do perfil, como https://servidor/@usuario.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "text",
+            "displayOrder": 90,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "fediverso"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(s6)": {
+            "step": "STEP(9r)",
+            "title": "Declaro que as informações deste cadastro são verdadeiras e de minha responsabilidade e autorizo que, depois de aprovado pela moderação, o festejo entre no Calendário de Festejos Populares do Brasil, nos termos da Lei Geral de Proteção de Dados (LGPD).",
+            "description": "Entram no Calendário os dados públicos deste cadastro e as fotos e os vídeos, para divulgação. Seus dados pessoais não ficam públicos, a não ser o e-mail e o telefone que você autorizou.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "checkbox",
+            "displayOrder": 95,
+            "fieldOptions": [],
+            "config": {
+              "mdcEventKey": "mdcFestejoAceite"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rd)": {
+            "step": "STEP(9p)",
+            "title": "Raça/Cor",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 74,
+            "fieldOptions": [
+              "Branca:Pessoa branca",
+              "Preta:Pessoa preta",
+              "Parda:Pessoa parda",
+              "Amarela:Pessoa amarela",
+              "Indígena:Pessoa indígena"
+            ],
+            "config": {
+              "entityField": "raca",
+              "viewMode": "select"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(re)": {
+            "step": "STEP(9p)",
+            "title": "Você é uma pessoa com deficiência?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 75,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rf)": {
+            "step": "STEP(9p)",
+            "title": "Indique o tipo de deficiência:",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 76,
+            "fieldOptions": [
+              "Física-motora:Física",
+              "Auditiva",
+              "Visual",
+              "Intelectual",
+              "Múltipla",
+              "Transtorno do Espectro Autista:TEA"
+            ],
+            "config": {
+              "entityField": "pessoaDeficiente"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(re)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(rg)": {
+            "step": "STEP(9p)",
+            "title": "Trata-se de pessoa pertencente a povos ou comunidades tradicionais?",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "select",
+            "displayOrder": 77,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(r9)": {
+            "step": "STEP(9p)",
+            "title": "Gênero e identidade de gênero",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 70,
+            "fieldOptions": [
+              "Feminina:Mulher cisgênera",
+              "Masculina:Homem cisgênero",
+              "Mulher transgênera",
+              "Homem transgênero",
+              "Não binárie:Pessoa não binária",
+              "Travesti",
+              "Prefiro não declarar:Não desejo informar",
+              "Outro"
+            ],
+            "config": {
+              "entityField": "genero",
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rb)": {
+            "step": "STEP(9p)",
+            "title": "Orientação sexual",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 72,
+            "fieldOptions": [
+              "Lésbica",
+              "Gay",
+              "Bissexual",
+              "Assexual",
+              "Panssexual",
+              "Heterossexual",
+              "Prefiro não declarar:Não desejo informar",
+              "Outra:Outro"
+            ],
+            "config": {
+              "entityField": "orientacaoSexual",
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(rc)": {
+            "step": "STEP(9p)",
+            "title": "Orientação sexual",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 73,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(rb)",
+            "conditionalValue": "Outra"
+          },
           "FIELD(r0)": {
             "step": "STEP(9p)",
             "title": "Pessoa responsável",
@@ -599,7 +1366,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 50,
+            "displayOrder": 59,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -614,7 +1381,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "agent-owner-field",
-            "displayOrder": 51,
+            "displayOrder": 60,
             "fieldOptions": [],
             "config": {
               "entityField": "nomeCompleto"
@@ -631,27 +1398,10 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 52,
+            "displayOrder": 61,
             "fieldOptions": [],
             "config": {
               "entityField": "dataDeNascimento"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(r3)": {
-            "step": "STEP(9p)",
-            "title": "E-mail (privado)",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 53,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "emailPrivado"
             },
             "categories": [],
             "registrationRanges": [],
@@ -675,6 +1425,23 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(r3)": {
+            "step": "STEP(9p)",
+            "title": "E-mail (privado)",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 62,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "emailPrivado"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
           "FIELD(r4)": {
             "step": "STEP(9p)",
             "title": "Telefone (privado)",
@@ -682,7 +1449,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 55,
+            "displayOrder": 64,
             "fieldOptions": [],
             "config": {
               "entityField": "telefone1"
@@ -699,7 +1466,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "checkbox",
-            "displayOrder": 56,
+            "displayOrder": 65,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -714,7 +1481,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 85,
+            "displayOrder": 94,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -762,53 +1529,6 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(sd)": {
-            "step": "STEP(9m)",
-            "title": "Onde o festejo é realizado",
-            "description": "Espaço público: praça, rua, largo. Espaço próprio: sede, terreiro, casa do grupo. Espaço alugado: clube, salão. Itinerante: cortejo que passa por vários lugares.",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 9,
-            "fieldOptions": [
-              "Espaço público",
-              "Espaço próprio",
-              "Espaço alugado",
-              "Itinerante"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoTipoLocal"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(se)": {
-            "step": "STEP(9n)",
-            "title": "Território em que o festejo é realizado",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 13,
-            "fieldOptions": [
-              "Urbano",
-              "Rural",
-              "Comunidade Quilombola",
-              "Território Indígena",
-              "Território Tradicional de Matriz Africana",
-              "Periferia Urbana",
-              "Outro (informar)"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoTerritorio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
           "FIELD(qo)": {
             "step": "STEP(9o)",
             "title": "Requisitos de acessibilidade",
@@ -816,7 +1536,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "mdc-festejo-acessibilidade",
-            "displayOrder": 25,
+            "displayOrder": 32,
             "fieldOptions": [],
             "config": {
               "mdcBlock": "acessibilidade"
@@ -835,7 +1555,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "select",
-            "displayOrder": 26,
+            "displayOrder": 33,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -849,78 +1569,24 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(qq)": {
-            "step": "STEP(9o)",
-            "title": "Espaços de acolhimento disponíveis",
+          "FIELD(ri)": {
+            "step": "STEP(9p)",
+            "title": "Tipo de realizador do festejo",
             "description": "",
             "maxSize": null,
             "required": true,
-            "fieldType": "mdc-festejo-acolhimento",
-            "displayOrder": 27,
-            "fieldOptions": [],
-            "config": {
-              "mdcBlock": "acolhimento"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(qp)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(qs)": {
-            "step": "STEP(9o)",
-            "title": "O festejo já foi realizado com recursos captados pela Lei Rouanet?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
             "fieldType": "select",
-            "displayOrder": 29,
+            "displayOrder": 46,
             "fieldOptions": [
-              "Sim",
-              "Não"
+              "Pessoa Física",
+              "Pessoa Jurídica com fins lucrativos",
+              "Pessoa Jurídica sem fins lucrativos",
+              "Grupo/Coletivo Cultural",
+              "Comunidade (Festeiro)",
+              "Órgão Público"
             ],
             "config": {
-              "mdcEventKey": "mdcFestejoRouanet"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(qt)": {
-            "step": "STEP(9o)",
-            "title": "Em que anos o festejo recebeu recursos da Lei Rouanet?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "mdc-festejo-anos",
-            "displayOrder": 30,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoRouanetAnos"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(qs)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(qu)": {
-            "step": "STEP(9o)",
-            "title": "O festejo já foi realizado com recursos da Política Nacional Aldir Blanc de Fomento à Cultura (PNAB)?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 31,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoPnab"
+              "mdcEventKey": "mdcFestejoRealizador"
             },
             "categories": [],
             "registrationRanges": [],
@@ -934,29 +1600,10 @@
             "maxSize": null,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 39,
+            "displayOrder": 47,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoInstituicao"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
-          },
-          "FIELD(rk)": {
-            "step": "STEP(9p)",
-            "title": "CNPJ",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "cnpj",
-            "displayOrder": 40,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoCnpj"
             },
             "categories": [],
             "registrationRanges": [],
@@ -972,7 +1619,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 42,
+            "displayOrder": 50,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoInstituicao"
@@ -984,108 +1631,7 @@
             "conditionalField": "FIELD(ri)",
             "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
           },
-          "FIELD(rn)": {
-            "step": "STEP(9p)",
-            "title": "CNPJ",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "cnpj",
-            "displayOrder": 43,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoCnpj"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
-          },
-          "FIELD(ro)": {
-            "step": "STEP(9p)",
-            "title": "A instituição é Ponto de Cultura?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 44,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicaoPonto"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Pessoa Jurídica sem fins lucrativos"
-          },
-          "FIELD(rp)": {
-            "step": "STEP(9p)",
-            "title": "Nome do grupo ou coletivo",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 45,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicao"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Grupo/Coletivo Cultural"
-          },
-          "FIELD(rq)": {
-            "step": "STEP(9p)",
-            "title": "A instituição é Ponto de Cultura?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 46,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicaoPonto"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Grupo/Coletivo Cultural"
-          },
-          "FIELD(rr)": {
-            "step": "STEP(9p)",
-            "title": "Nome do órgão público",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 47,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicao"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Órgão Público"
-          },
-          "FIELD(rs)": {
+          "FIELD(rk)": {
             "step": "STEP(9p)",
             "title": "CNPJ",
             "description": "",
@@ -1102,29 +1648,7 @@
             "proponentTypes": [],
             "conditional": true,
             "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Órgão Público"
-          },
-          "FIELD(rt)": {
-            "step": "STEP(9p)",
-            "title": "A instituição é Ponto de Cultura?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 49,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicaoPonto"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Órgão Público"
+            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
           },
           "FIELD(r6)": {
             "step": "STEP(9p)",
@@ -1133,7 +1657,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "email",
-            "displayOrder": 57,
+            "displayOrder": 66,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoEmail"
@@ -1152,7 +1676,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "checkbox",
-            "displayOrder": 58,
+            "displayOrder": 67,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1167,7 +1691,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "brPhone",
-            "displayOrder": 59,
+            "displayOrder": 68,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoTelefone"
@@ -1179,440 +1703,14 @@
             "conditionalField": "FIELD(r7)",
             "conditionalValue": "1"
           },
-          "FIELD(r9)": {
-            "step": "STEP(9q)",
-            "title": "Gênero e identidade de gênero",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 61,
-            "fieldOptions": [
-              "Feminina:Mulher cisgênera",
-              "Masculina:Homem cisgênero",
-              "Mulher transgênera",
-              "Homem transgênero",
-              "Não binárie:Pessoa não binária",
-              "Travesti",
-              "Prefiro não declarar:Não desejo informar",
-              "Outro"
-            ],
-            "config": {
-              "entityField": "genero",
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ra)": {
-            "step": "STEP(9q)",
-            "title": "Gênero e identidade de gênero",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 62,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(r9)",
-            "conditionalValue": "Outro"
-          },
-          "FIELD(rb)": {
-            "step": "STEP(9q)",
-            "title": "Orientação sexual",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 63,
-            "fieldOptions": [
-              "Lésbica",
-              "Gay",
-              "Bissexual",
-              "Assexual",
-              "Panssexual",
-              "Heterossexual",
-              "Prefiro não declarar:Não desejo informar",
-              "Outra:Outro"
-            ],
-            "config": {
-              "entityField": "orientacaoSexual",
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rc)": {
-            "step": "STEP(9q)",
-            "title": "Orientação sexual",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 64,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(rb)",
-            "conditionalValue": "Outra"
-          },
-          "FIELD(rd)": {
-            "step": "STEP(9q)",
-            "title": "Raça/Cor",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 65,
-            "fieldOptions": [
-              "Branca:Pessoa branca",
-              "Preta:Pessoa preta",
-              "Parda:Pessoa parda",
-              "Amarela:Pessoa amarela",
-              "Indígena:Pessoa indígena"
-            ],
-            "config": {
-              "entityField": "raca",
-              "viewMode": "select"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(re)": {
-            "step": "STEP(9q)",
-            "title": "Você é uma pessoa com deficiência?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 66,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rf)": {
-            "step": "STEP(9q)",
-            "title": "Indique o tipo de deficiência:",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 67,
-            "fieldOptions": [
-              "Física-motora:Física",
-              "Auditiva",
-              "Visual",
-              "Intelectual",
-              "Múltipla",
-              "Transtorno do Espectro Autista:TEA"
-            ],
-            "config": {
-              "entityField": "pessoaDeficiente"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(re)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(rg)": {
-            "step": "STEP(9q)",
-            "title": "Trata-se de pessoa pertencente a povos ou comunidades tradicionais?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 68,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rv)": {
-            "step": "STEP(9r)",
-            "title": "Instagram",
-            "description": "Redes sociais: preencha só as que o festejo usa, com o endereço ou o nome de usuário.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 72,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "instagram"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rw)": {
-            "step": "STEP(9r)",
-            "title": "X (antigo Twitter)",
-            "description": "Endereço em x.com ou nome de usuário.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 73,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "twitter"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rx)": {
-            "step": "STEP(9r)",
-            "title": "Facebook",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 74,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "facebook"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ry)": {
-            "step": "STEP(9r)",
-            "title": "Vimeo",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 75,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "vimeo"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rz)": {
-            "step": "STEP(9r)",
-            "title": "YouTube",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 76,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "youtube"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s0)": {
-            "step": "STEP(9r)",
-            "title": "LinkedIn",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 77,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "linkedin"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s1)": {
-            "step": "STEP(9r)",
-            "title": "Spotify",
-            "description": "Endereço em open.spotify.com ou identificador do Spotify.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 78,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "spotify"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s2)": {
-            "step": "STEP(9r)",
-            "title": "Pinterest",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 79,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "pinterest"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s3)": {
-            "step": "STEP(9r)",
-            "title": "TikTok",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 80,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "tiktok"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s4)": {
-            "step": "STEP(9r)",
-            "title": "Fediverso (Mastodon e outros)",
-            "description": "Endereço completo do perfil, como https://servidor/@usuario.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "text",
-            "displayOrder": 81,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "fediverso"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(s6)": {
-            "step": "STEP(9r)",
-            "title": "Declaro que as informações deste cadastro são verdadeiras e de minha responsabilidade e autorizo que, depois de aprovado pela moderação, o festejo entre no Calendário de Festejos Populares do Brasil, nos termos da Lei Geral de Proteção de Dados (LGPD).",
-            "description": "Entram no Calendário os dados públicos deste cadastro e as fotos e os vídeos, para divulgação. Seus dados pessoais não ficam públicos, a não ser o e-mail e o telefone que você autorizou.",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "checkbox",
-            "displayOrder": 86,
-            "fieldOptions": [],
-            "config": {
-              "mdcEventKey": "mdcFestejoAceite"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(sa)": {
-            "step": "STEP(9n)",
-            "title": "Agenda do festejo",
-            "description": "Os períodos em que o festejo acontece, cada um com a data, o horário e o local.",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "mdc-festejo-agenda",
-            "displayOrder": 12,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ri)": {
-            "step": "STEP(9p)",
-            "title": "Tipo de realizador do festejo",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 38,
-            "fieldOptions": [
-              "Pessoa Física",
-              "Pessoa Jurídica com fins lucrativos",
-              "Pessoa Jurídica sem fins lucrativos",
-              "Grupo/Coletivo Cultural",
-              "Comunidade (Festeiro)",
-              "Órgão Público"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoRealizador"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(rl)": {
-            "step": "STEP(9p)",
-            "title": "A instituição é Ponto de Cultura?",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "select",
-            "displayOrder": 41,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "mdcEventKey": "mdcFestejoInstituicaoPonto"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ri)",
-            "conditionalValue": "Pessoa Jurídica com fins lucrativos"
-          },
           "FIELD(s9)": {
             "step": "STEP(9o)",
-            "title": "Mestras e Mestres da Rede no festejo",
-            "description": "Busque pelo nome as mestras e os mestres da Rede que participam do festejo. Quem ainda não está na Rede pode ser citado no \"Sobre\".",
+            "title": "Mestras e Mestres da Rede Nacional no Festejo",
+            "description": "Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.",
             "maxSize": null,
             "required": true,
             "fieldType": "mdc-festejo-mestres",
-            "displayOrder": 20,
+            "displayOrder": 27,
             "fieldOptions": [],
             "config": {
               "mdcBlock": "mestres"
@@ -1626,27 +1724,12 @@
           }
         },
         "attachments": {
-          "FILE(18)": {
-            "step": "STEP(9r)",
-            "title": "Foto principal do festejo",
-            "description": "A foto que aparece no cartão e na página do festejo, em JPG ou PNG.",
-            "required": false,
-            "displayOrder": 71,
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "allowedFileTypes": [
-              "image/jpeg",
-              "image/png"
-            ],
-            "conditional": false
-          },
           "FILE(17)": {
             "step": "STEP(9o)",
-            "title": "Arquivo da lei",
+            "title": "Reconhecimento legislação",
             "description": "Envie a lei que reconhece o festejo, em PDF ou imagem (JPG ou PNG).",
             "required": true,
-            "displayOrder": 18,
+            "displayOrder": 25,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1659,12 +1742,27 @@
             "conditionalField": "FIELD(ru)",
             "conditionalValue": "Sim"
           },
+          "FILE(18)": {
+            "step": "STEP(9r)",
+            "title": "Foto principal do festejo",
+            "description": "A foto que aparece no cartão e na página do festejo, em JPG ou PNG.",
+            "required": false,
+            "displayOrder": 80,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
+          },
           "FILE(19)": {
             "step": "STEP(9r)",
             "title": "Portfólio do festejo (arquivo 1)",
             "description": "Portfólio do festejo já existente, em PDF, JPG ou PNG.",
             "required": false,
-            "displayOrder": 82,
+            "displayOrder": 91,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1680,7 +1778,7 @@
             "title": "Portfólio do festejo (arquivo 2)",
             "description": "",
             "required": false,
-            "displayOrder": 83,
+            "displayOrder": 92,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1696,7 +1794,23 @@
             "title": "Portfólio do festejo (arquivo 3)",
             "description": "",
             "required": false,
-            "displayOrder": 84,
+            "displayOrder": 93,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": false
+          },
+          "FILE(1k)": {
+            "step": "STEP(9p)",
+            "title": "Comprovação responsável pelo festejo",
+            "description": "Envie um documento que comprove que a pessoa ou a instituição é responsável pelo festejo, em PDF ou imagem (JPG ou PNG).",
+            "required": true,
+            "displayOrder": 58,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1746,7 +1860,36 @@
           ":FIELD(sa)": "true",
           ":FIELD(sf)": "true",
           ":FIELD(sg)": "true",
-          "agentsSummary": "true"
+          "agentsSummary": "true",
+          ":FIELD(xi)": "true",
+          ":FIELD(xl)": "true",
+          ":FIELD(xj)": "true",
+          "%FILE(1k)": "true",
+          ":FIELD(xm)": "false",
+          ":FIELD(qs)": "false",
+          ":FIELD(qu)": "false",
+          ":FIELD(qw)": "false",
+          ":FIELD(qy)": "false",
+          ":FIELD(qt)": "false",
+          ":FIELD(qv)": "false",
+          ":FIELD(qx)": "false",
+          ":FIELD(qz)": "false",
+          ":FIELD(rj)": "false",
+          ":FIELD(rk)": "false",
+          ":FIELD(rm)": "false",
+          ":FIELD(rn)": "false",
+          ":FIELD(ro)": "false",
+          ":FIELD(rp)": "false",
+          ":FIELD(rq)": "false",
+          ":FIELD(rr)": "false",
+          ":FIELD(rs)": "false",
+          ":FIELD(r6)": "false",
+          ":FIELD(r8)": "false",
+          ":FIELD(ra)": "false",
+          ":FIELD(rc)": "false",
+          ":FIELD(rf)": "false",
+          ":FIELD(rh)": "false",
+          ":FIELD(sb)": "false"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
