@@ -353,7 +353,7 @@ class Controller extends \MapasCulturais\Controller
         $app->halt(200, TreeExport::json($tree));
     }
 
-    // Abre ao dono a atualização do festejo aprovado; já aberta, devolve o mesmo endereço.
+    // Abre ao dono a atualização do cadastro aprovado (festejo ou mestra); já aberta, devolve o mesmo endereço.
     function POST_openFestivityUpdate()
     {
         $app = App::i();
@@ -367,13 +367,13 @@ class Controller extends \MapasCulturais\Controller
         $registration = $app->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
 
         if (!$registration || $registration->owner?->user?->id !== $app->user->id) {
-            $this->errorJson(i::__('Inscrição de festejo não encontrada.'), 404);
+            $this->errorJson(i::__('Cadastro não encontrado.'), 404);
         }
 
         ApprovedUpdate::open($registration);
 
         if (ApprovedUpdate::situationOf($registration) !== ApprovedUpdate::OPEN) {
-            $this->errorJson(i::__('O festejo não pode ser atualizado agora.'), 409);
+            $this->errorJson(i::__('O cadastro não pode ser atualizado agora.'), 409);
         }
 
         $this->json(['editUrl' => ApprovedUpdate::editUrl($registration)]);
@@ -395,7 +395,7 @@ class Controller extends \MapasCulturais\Controller
         $registration = App::i()->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
 
         if (!$registration || !((new ProgramOpportunities)->registrationPhaseOf($registration->opportunity) instanceof FestivityOpportunity)) {
-            $this->errorJson(i::__('Inscrição de festejo não encontrada.'), 404);
+            $this->errorJson(i::__('Cadastro não encontrado.'), 404);
         }
 
         $state = (new FestivityPublication)->republish($registration);

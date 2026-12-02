@@ -35,8 +35,8 @@ final class Moderation
         self::configureTheUpdatePeriod($plugin);
     }
 
-    // Na fase de moderação dos festejos, a gestão libera ou fecha a atualização, com período opcional
-    // (Services\ApprovedUpdate::window).
+    // Na fase de moderação do programa (mestras e festejos), a gestão libera ou fecha a atualização do cadastro
+    // aprovado, com período opcional (Services\ApprovedUpdate::window).
     private static function configureTheUpdatePeriod(Plugin $plugin): void
     {
         $app = App::i();
@@ -47,11 +47,10 @@ final class Moderation
         });
 
         $app->hook('component(opportunity-phase-config-evaluation).documentary-config:before', function () use ($plugin) {
-            $program = $plugin->programOpportunities();
-            $festivity = Plugin::isTheme() ? array_keys(array_filter($program->moderations(), fn ($phase) => $program->isFestivityOpportunity($phase->opportunity))) : [];
+            $moderations = Plugin::isTheme() ? array_keys($plugin->programOpportunities()->moderations()) : [];
 
-            if ($festivity) {
-                $ids = htmlspecialchars(json_encode($festivity), ENT_QUOTES);
+            if ($moderations) {
+                $ids = htmlspecialchars(json_encode($moderations), ENT_QUOTES);
                 $this->import('mdc-update-config');
                 echo "<section v-if=\"{$ids}.includes(Number(phase.id))\" class=\"evaluation-section col-12\"><mdc-update-config :entity=\"phase\"></mdc-update-config></section>";
             }

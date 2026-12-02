@@ -1,5 +1,8 @@
 // Os textos que têm versão própria no festejo.
-const FESTIVITY_TEXTS = ['seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota'];
+const FESTIVITY_TEXTS = [
+    'seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota',
+    'atualização available', 'atualização open', 'atualização sent', 'atualização closed', 'atualizar',
+];
 
 // Os textos que têm versão própria para a gestão, já com o prefixo do festejo quando há.
 const MANAGER_TEXTS = [
@@ -29,7 +32,7 @@ app.component('mdc-moderation-notice', {
     },
 
     computed: {
-        // A atualização do festejo aprovado: {id, situation: 'available' | 'open' | 'sent', editUrl}.
+        // A atualização do cadastro aprovado: {id, situation: 'available' | 'open' | 'sent' | 'closed', editUrl}.
         update() {
             return this.moderation.update;
         },

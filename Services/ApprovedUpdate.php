@@ -7,9 +7,9 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 
 /**
- * A atualização do festejo aprovado e no ar, pelo mesmo caminho da correção: o dono abre os campos liberados para a
- * comissão, altera e reenvia. O festejo segue no ar com a versão aprovada até o parecer; o "ok" o atualiza, e o
- * "não ok" o tira do ar.
+ * A atualização do cadastro aprovado do programa (festejo no ar ou mestra na Rede), pelo mesmo caminho da correção:
+ * o dono abre as respostas liberadas para a comissão, sem os campos do perfil, altera e reenvia. O público segue a
+ * versão aprovada até o parecer.
  */
 final class ApprovedUpdate
 {
@@ -24,17 +24,12 @@ final class ApprovedUpdate
     const UNTIL_KEY = 'mdcUpdateUntil';
 
     /**
-     * Se o dono pode abrir, já abriu ou já reenviou a atualização, ou se a gestão a fechou; `null` fora do festejo
-     * aprovado e publicado ou sem campo liberado para a comissão.
+     * Se o dono pode abrir, já abriu ou já reenviou a atualização, ou se a gestão a fechou; `null` fora do cadastro
+     * aprovado e no ar ou sem campo liberado para a comissão.
      */
     static function situationOf(Registration $registration): ?string
     {
-        if (
-            $registration->status !== Registration::STATUS_APPROVED
-            || !((new ProgramOpportunities)->registrationPhaseOf($registration->opportunity) instanceof FestivityOpportunity)
-            || (FestivityPublication::stateOf($registration->id)['situacao'] ?? null) !== 'publicada'
-            || !FestivityPublication::publishedEventOf($registration)
-        ) {
+        if ($registration->status !== Registration::STATUS_APPROVED || !self::isOnTheAir($registration)) {
             return null;
         }
 
@@ -44,6 +39,19 @@ final class ApprovedUpdate
             $registration->editSentTimestamp !== null => self::SENT,
             default => self::OPEN,
         };
+    }
+
+    // No ar: o festejo publicado no Calendário; a mestra com o selo da Rede.
+    private static function isOnTheAir(Registration $registration): bool
+    {
+        $program = (new ProgramOpportunities)->registrationPhaseOf($registration->opportunity);
+
+        if ($program instanceof FestivityOpportunity) {
+            return (FestivityPublication::stateOf($registration->id)['situacao'] ?? null) === 'publicada'
+                && (bool) FestivityPublication::publishedEventOf($registration);
+        }
+
+        return $program && (new ProgramSeal)->relationOf($registration) !== null;
     }
 
     /** Abre os campos e anexos liberados para a comissão; devolve se abriu agora. */
@@ -75,8 +83,8 @@ final class ApprovedUpdate
     }
 
     /**
-     * Os campos que o dono grava: os reabertos; no festejo já aprovado (atualização e a correção dela), só os que
-     * seguem liberados para a comissão.
+     * Os campos que o dono grava: os reabertos; no cadastro já aprovado (atualização e a correção dela), só os que
+     * seguem liberados para a comissão, sem os campos do perfil.
      *
      * @return list<string>
      */
@@ -88,14 +96,19 @@ final class ApprovedUpdate
             return $fields;
         }
 
-        return array_values(array_intersect($fields, self::released($registration)));
+        $profile = array_map(fn ($field) => $field->fieldName, array_filter(
+            (array) $registration->opportunity->registrationFieldConfigurations,
+            fn ($field) => in_array($field->fieldType, ApprovedVersion::ENTITY_FIELD_TYPES, true)
+        ));
+
+        return array_values(array_diff(array_intersect($fields, self::released($registration)), $profile));
     }
 
     /** @return array<string, array> os metadados da fase de moderação com a configuração da gestão */
     static function metadata(): array
     {
         return [
-            self::OPEN_KEY => ['label' => i::__('Atualização do festejo aprovado liberada'), 'type' => 'boolean', 'default' => true],
+            self::OPEN_KEY => ['label' => i::__('Atualização do cadastro aprovado liberada'), 'type' => 'boolean', 'default' => true],
             self::FROM_KEY => ['label' => i::__('Início da atualização'), 'type' => 'datetime'],
             self::UNTIL_KEY => ['label' => i::__('Fim da atualização'), 'type' => 'datetime'],
         ];
@@ -136,11 +149,14 @@ final class ApprovedUpdate
         ];
     }
 
-    /** @return list<string> os campos e anexos do formulário liberados para a comissão */
+    /** @return list<string> os campos e anexos do formulário liberados para a comissão, sem os campos do perfil */
     private static function formFields(Registration $registration): array
     {
         $opportunity = $registration->opportunity;
-        $fields = array_map(fn ($field) => $field->fieldName, (array) $opportunity->registrationFieldConfigurations);
+        $fields = array_map(fn ($field) => $field->fieldName, array_filter(
+            (array) $opportunity->registrationFieldConfigurations,
+            fn ($field) => !in_array($field->fieldType, ApprovedVersion::ENTITY_FIELD_TYPES, true)
+        ));
         $files = array_map(fn ($file) => $file->fileGroupName, (array) $opportunity->registrationFileConfigurations);
 
         return array_values(array_intersect([...$fields, ...$files], self::released($registration)));
@@ -156,9 +172,6 @@ final class ApprovedUpdate
 
     private static function wasApproved(Registration $registration): bool
     {
-        return (bool) App::i()->conn->fetchOne(
-            'SELECT 1 FROM registration_meta WHERE object_id = :id AND key = :key',
-            ['id' => $registration->id, 'key' => FestivityPublication::APPROVED]
-        );
+        return ApprovedVersion::read($registration->id, ApprovedVersion::keyOf($registration)) !== null;
     }
 }

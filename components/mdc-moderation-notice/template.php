@@ -49,7 +49,7 @@ $this->import('
                     <template v-else-if="update.situation === 'closed' && update.closedAt"> {{ say('atualização fechou em') }} {{ update.closedAt }}.</template>
                 </p>
                 <a v-if="update.situation === 'open'" class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>
-                <button v-else-if="update.situation === 'available'" type="button" class="button button--primary-outline" :disabled="opening" @click="openUpdate">{{ say('atualizar festejo') }}</button>
+                <button v-else-if="update.situation === 'available'" type="button" class="button button--primary-outline" :disabled="opening" @click="openUpdate">{{ say('atualizar') }}</button>
             </footer>
             <p v-if="error" class="field__error" role="alert">{{ error }}</p>
         </template>
