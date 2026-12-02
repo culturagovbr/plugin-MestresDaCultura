@@ -98,6 +98,7 @@ class CurationRoutesTest extends TestCase
         $routes = [
             'GET curationTree' => $this->get('curationTree'),
             'GET curationOthers' => $this->get('curationOthers'),
+            'GET curationOthersWaiting' => $this->get('curationOthersWaiting'),
             'GET curationExport' => $this->get('curationExport'),
             'GET curationHistory' => $this->get('curationHistory', ['id' => $afoxe->id]),
             'POST curationAdd' => $this->post('curationAdd', ['name' => 'Coco']),
@@ -131,6 +132,7 @@ class CurationRoutesTest extends TestCase
         $routes = [
             'GET curationTree' => $this->get('curationTree'),
             'GET curationOthers' => $this->get('curationOthers'),
+            'GET curationOthersWaiting' => $this->get('curationOthersWaiting'),
             'GET curationExport' => $this->get('curationExport'),
             'GET curationHistory' => $this->get('curationHistory', ['id' => $afoxe->id]),
             'POST curationRename' => $this->post('curationRename', ['id' => $afoxe->id, 'name' => 'Afoxés']),

@@ -62,11 +62,11 @@ class CurationUsageTest extends TestCase
         $this->registrations = $this->registrationDirector->createDraftRegistrations($opportunity, 2);
     }
 
-    private function answer(Registration $registration, array $nodes, array $others): void
+    private function answer(Registration $registration, array $nodes, array $others, array $more = []): void
     {
         $registration->opportunity->registerRegistrationMetadata();
         $registration->registerFieldsMetadata();
-        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('atuacao') => ['nodes' => $nodes, 'others' => $others]]);
+        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('atuacao') => ['nodes' => $nodes, 'others' => $others] + ($more ? ['more' => $more] : [])]);
         $registration->save(true);
     }
 
@@ -127,5 +127,18 @@ class CurationUsageTest extends TestCase
         [, $decided, $metadata] = $page(['status' => 'decided', '@keyword' => 'couro', 'decision' => 'associated']);
         $this->assertSame([['associated', $couro->id]], array_map(fn ($entry) => [$entry['decision']['type'], $entry['decision']['node']], $decided));
         $this->assertSame(['created' => 0, 'associated' => 1, 'archived' => 0], $metadata['counts']);
+    }
+
+    function testTheTextsWrittenBelowAnotherTextComeInTheirOwnRouteOutOfTheHeader()
+    {
+        [$saberes] = $this->tree;
+        $this->answer($this->registrations[0], [$saberes->id], [['parent' => $saberes->id, 'text' => 'Renda']], [['at' => "n{$saberes->id}.t", 'text' => 'Bilro']]);
+
+        $this->call($this->requestFactory->GET('mdc', 'curationOthers', query_params: ['status' => 'pending'], ajax: true));
+        $this->assertArrayNotHasKey('waiting', json_decode($this->app->response->getHeaderLine('API-Metadata'), true), 'O cabeçalho só leva os números');
+
+        [$status, $waiting] = $this->call($this->requestFactory->GET('mdc', 'curationOthersWaiting', ajax: true));
+        $this->assertSame(200, $status);
+        $this->assertSame([['Bilro', 0, 1]], array_map(fn ($group) => [$group['text'], $group['sent'], $group['drafts']], $waiting));
     }
 }
