@@ -356,4 +356,21 @@ class FestivityUpdateTest extends TestCase
         $this->assertArrayNotHasKey(FestivityUpdate::UNTIL_KEY, $phase->validationErrors);
         $this->assertTrue((bool) $phase->{FestivityUpdate::OPEN_KEY}, 'Começa liberada');
     }
+
+    function testAnApprovedUpdateRecordsItsDateForTheOwnerAndTheCertificate()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame([], FestivityPublication::updatedAtOf([$this->registrationId]), 'Na primeira aprovação, sem data de atualização');
+        $this->assertNull($this->noticeFor($owner)['updatedAt'] ?? null);
+
+        $this->assertSame(200, $this->resendUpdated());
+        $this->approveAgain();
+
+        $date = date('d/m/Y', strtotime($this->approvedVersion()['evaluatedAt']));
+        $this->assertSame([$this->registrationId => $date], FestivityPublication::updatedAtOf([$this->registrationId]));
+        $this->assertSame($date, $this->noticeFor($owner)['updatedAt'] ?? null);
+
+        $relation = (new \MDC\Services\FestivitySeal)->relationOf($this->event());
+        $this->assertStringContainsString("Última atualização em {$date}.", $relation->getCertificateText());
+    }
 }

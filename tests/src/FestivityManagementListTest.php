@@ -67,4 +67,22 @@ class FestivityManagementListTest extends TestCase
         (new RegistrationsSpreadsheet)->removeEmptyColumns($festivities, $header);
         $this->assertSame(['number'], array_keys($header), 'Na planilha, o formulário já traz os dois');
     }
+
+    function testTheListBringsTheDateOfTheLastApprovedUpdate()
+    {
+        $this->createFestivityRegistration();
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $this->approve();
+        $admin = $this->userDirector->createUser('admin');
+        $festivities = $this->registration()->opportunity;
+
+        $this->assertSame('', $this->rowsAs($admin, $festivities)[$this->registrationId][RegistrationsTable::UPDATED] ?? null, 'Sem atualização aprovada, vazia');
+
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{updatedAt}', '\"2026-12-05 10:00:00\"')::text WHERE object_id = ? AND key = ?",
+            [$this->registrationId, \MDC\Services\FestivityPublication::APPROVED]
+        );
+        $this->assertSame('05/12/2026', $this->rowsAs($admin, $festivities)[$this->registrationId][RegistrationsTable::UPDATED] ?? null);
+    }
 }
