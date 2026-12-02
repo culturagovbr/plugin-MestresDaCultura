@@ -75,7 +75,6 @@ class FestivityPublication
     // O tamanho da coluna do nome do evento.
     const NAME_LIMIT = 255;
 
-    const APPROVED = ApprovedVersion::FESTIVITY;
     const EVENT = 'mdcFestejoEvento';
     const REGISTRATION = 'mdcFestejoInscricao';
 
@@ -120,7 +119,7 @@ class FestivityPublication
                JOIN registration_meta v ON v.object_id = r.id AND v.key = :approved
               WHERE r.opportunity_id = :opportunity AND r.status = :status
                 AND NOT EXISTS (SELECT 1 FROM registration_meta s WHERE s.object_id = r.id AND s.key = :state)',
-            ['approved' => self::APPROVED, 'opportunity' => $opportunity->id, 'status' => Registration::STATUS_APPROVED, 'state' => self::STATE]
+            ['approved' => ApprovedVersion::FESTIVITY, 'opportunity' => $opportunity->id, 'status' => Registration::STATUS_APPROVED, 'state' => self::STATE]
         ));
         $published = array_keys(self::publishedEventsOf($ids));
 
@@ -486,7 +485,7 @@ class FestivityPublication
         $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? [])));
 
         if ($isNew) {
-            ApprovedVersion::store($registration->id, self::APPROVED, $version);
+            ApprovedVersion::store($registration->id, ApprovedVersion::FESTIVITY, $version);
         }
 
         return $event;
@@ -569,7 +568,7 @@ class FestivityPublication
             ['id' => $registrationId, 'event' => self::EVENT]
         );
 
-        return ['event' => (int) $event ?: null, 'version' => ApprovedVersion::read($registrationId, self::APPROVED)];
+        return ['event' => (int) $event ?: null, 'version' => ApprovedVersion::read($registrationId, ApprovedVersion::FESTIVITY)];
     }
 
     // O evento do dono da inscrição, fora da lixeira, que aponta de volta para ela.

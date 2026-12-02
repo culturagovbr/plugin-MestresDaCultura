@@ -7,7 +7,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Request;
 use MDC\Services\EvaluationsTable;
-use MDC\Services\FestivityPublication;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\ProgramOpportunities;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
@@ -163,7 +163,7 @@ class EvaluationsTableTest extends TestCase
         $this->app->conn->insert('registration_meta', [
             'id' => $this->app->conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
             'object_id' => $row['registration']['id'],
-            'key' => FestivityPublication::APPROVED,
+            'key' => ApprovedVersion::FESTIVITY,
             'value' => '{}',
         ]);
         $this->app->conn->executeStatement('UPDATE registration SET edit_sent_timestamp = now() WHERE id = ?', [$row['registration']['id']]);

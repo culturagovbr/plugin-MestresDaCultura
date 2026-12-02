@@ -10,6 +10,7 @@ use MapasCulturais\Entities\Space;
 use MapasCulturais\Entities\User;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPlace;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivitySeal;
 use Tests\Builders\SealBuilder;
@@ -100,7 +101,7 @@ trait BuildsFestivities
         $version = json_encode(['evaluatedAt' => null, 'fields' => ['name' => $event->name, 'longDescription' => $event->longDescription]]);
         $insert = "INSERT INTO %1\$s (id, object_id, key, value) VALUES (nextval('%1\$s_id_seq'), ?, ?, ?)";
         $this->app->conn->executeStatement(sprintf($insert, 'registration_meta'), [$registration->id, FestivityPublication::EVENT, (string) $event->id]);
-        $this->app->conn->executeStatement(sprintf($insert, 'registration_meta'), [$registration->id, FestivityPublication::APPROVED, $version]);
+        $this->app->conn->executeStatement(sprintf($insert, 'registration_meta'), [$registration->id, ApprovedVersion::FESTIVITY, $version]);
         $this->app->conn->executeStatement(sprintf($insert, 'event_meta'), [$event->id, FestivityPublication::REGISTRATION, (string) $registration->id]);
 
         return $registration->id;

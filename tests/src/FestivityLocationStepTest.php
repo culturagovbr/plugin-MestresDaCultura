@@ -9,6 +9,7 @@ use MDC\Services\FestivityAgendaField;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityOpportunity;
 use MDC\Services\FestivityPeriodField;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityPublication;
 use MDC\Services\Moderation;
 use Tests\Abstract\TestCase;
@@ -238,7 +239,7 @@ class FestivityLocationStepTest extends TestCase
         $this->app->conn->executeStatement('UPDATE registration SET status = :status, editable_fields = :fields WHERE id = :id', [
             'status' => Registration::STATUS_SENT, 'fields' => json_encode([$territory]), 'id' => $corrected->id,
         ]);
-        $this->answer($approved, FestivityPublication::APPROVED, json_encode([
+        $this->answer($approved, ApprovedVersion::FESTIVITY, json_encode([
             'evaluatedAt' => '2026-11-12 09:13:38',
             'fields' => ['name' => 'Reisado', FestivityFields::TERRITORY => 'Outro'],
             'answers' => [$territory => 'Outro', $this->fieldName('nome') => 'Outro'],
@@ -256,7 +257,7 @@ class FestivityLocationStepTest extends TestCase
 
         $this->assertSame('Outro (informar)', $this->meta('event_meta', $eventId, FestivityFields::TERRITORY));
 
-        $version = json_decode((string) $this->meta('registration_meta', $approved->id, FestivityPublication::APPROVED), true);
+        $version = json_decode((string) $this->meta('registration_meta', $approved->id, ApprovedVersion::FESTIVITY), true);
         $this->assertSame('Outro (informar)', $version['fields'][FestivityFields::TERRITORY]);
         $this->assertSame('Outro (informar)', $version['answers'][$territory]);
         $this->assertSame('Outro', $version['answers'][$this->fieldName('nome')], 'Só o território muda');

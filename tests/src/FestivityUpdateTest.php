@@ -195,7 +195,7 @@ class FestivityUpdateTest extends TestCase
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
         $this->app->conn->executeStatement(
             "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
-            [$this->registrationId, FestivityPublication::APPROVED]
+            [$this->registrationId, ApprovedVersion::FESTIVITY]
         );
 
         $this->approveWithoutEvaluation();
@@ -249,7 +249,7 @@ class FestivityUpdateTest extends TestCase
 
     function testTheCorrectionOfAFirstRegistrationIsNotLimitedToTheCommittee()
     {
-        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, FestivityPublication::APPROVED]);
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, ApprovedVersion::FESTIVITY]);
         $this->app->conn->executeStatement('UPDATE registration SET status = :sent, editable_fields = :fields, editable_until = :until, edit_sent_timestamp = NULL WHERE id = :id', [
             'sent' => Registration::STATUS_SENT,
             'fields' => json_encode([$this->about]),

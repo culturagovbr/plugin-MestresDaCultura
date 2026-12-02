@@ -11,6 +11,7 @@ use MapasCulturais\Exceptions\Api\PropertyDoesNotExists;
 use MDC\Services\FestivityAccessibilityField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityFields;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
 use Tests\Abstract\TestCase;
@@ -278,14 +279,14 @@ class FestivityEventFieldsTest extends TestCase
 
         // Nem quem vê os dados privados da inscrição recebe a versão pela API.
         $this->login($this->app->repo('User')->find($this->registration()->owner->user->id));
-        $found = (new ApiQuery(Registration::class, ['id' => "EQ({$this->registrationId})", '@select' => 'id,' . FestivityPublication::APPROVED . ',' . $this->document]))->findOne();
+        $found = (new ApiQuery(Registration::class, ['id' => "EQ({$this->registrationId})", '@select' => 'id,' . ApprovedVersion::FESTIVITY . ',' . $this->document]))->findOne();
         $this->assertSame($this->registrationId, $found['id'] ?? null, 'A dona acha a inscrição');
         $this->assertArrayHasKey($this->document, $found, 'Com as respostas');
-        $this->assertNull($found[FestivityPublication::APPROVED] ?? null, 'Mas não a versão');
+        $this->assertNull($found[ApprovedVersion::FESTIVITY] ?? null, 'Mas não a versão');
         $all = (new ApiQuery(Registration::class, ['id' => "EQ({$this->registrationId})", '@select' => '*']))->findOne();
-        $this->assertNull($all[FestivityPublication::APPROVED] ?? null, 'Nem com todos os campos');
+        $this->assertNull($all[ApprovedVersion::FESTIVITY] ?? null, 'Nem com todos os campos');
 
         $this->expectException(PropertyDoesNotExists::class);
-        new ApiQuery(Registration::class, ['id' => "EQ({$this->registrationId})", FestivityPublication::APPROVED => 'LIKE(*Micro*)']);
+        new ApiQuery(Registration::class, ['id' => "EQ({$this->registrationId})", ApprovedVersion::FESTIVITY => 'LIKE(*Micro*)']);
     }
 }

@@ -4,7 +4,7 @@ namespace Tests\MDC;
 
 use MailNotification\JobTypes\SendMailNotification;
 use MapasCulturais\Entities\Registration;
-use MDC\Services\FestivityPublication;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\ProgramMails;
 use MDC\Services\Moderation;
 use Tests\Abstract\TestCase;
@@ -57,7 +57,7 @@ class FestivityApprovalNoticeTest extends TestCase
     function testEachApprovalSendsTheMailLikeTheMasters()
     {
         $this->approve();
-        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, FestivityPublication::APPROVED]);
+        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, ApprovedVersion::FESTIVITY]);
 
         $this->approve();
 

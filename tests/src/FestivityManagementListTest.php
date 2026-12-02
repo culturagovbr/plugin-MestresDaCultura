@@ -81,7 +81,7 @@ class FestivityManagementListTest extends TestCase
 
         $this->app->conn->executeStatement(
             "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{updatedAt}', '\"2026-12-05 10:00:00\"')::text WHERE object_id = ? AND key = ?",
-            [$this->registrationId, \MDC\Services\FestivityPublication::APPROVED]
+            [$this->registrationId, \MDC\Services\ApprovedVersion::FESTIVITY]
         );
         $this->assertSame('05/12/2026', $this->rowsAs($admin, $festivities)[$this->registrationId][RegistrationsTable::UPDATED] ?? null);
     }

@@ -5,6 +5,7 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MDC\Services\FestivityOpportunity;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityPublication;
 use Monolog\Handler\TestHandler;
 
@@ -62,7 +63,7 @@ trait FestivityRegistration
     {
         $this->app->conn->executeStatement(
             "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
-            [$this->registrationId, FestivityPublication::APPROVED]
+            [$this->registrationId, ApprovedVersion::FESTIVITY]
         );
         $this->approve();
     }
@@ -122,7 +123,7 @@ trait FestivityRegistration
 
     private function approvedVersion(): ?array
     {
-        $version = $this->meta('registration_meta', $this->registrationId, FestivityPublication::APPROVED);
+        $version = $this->meta('registration_meta', $this->registrationId, ApprovedVersion::FESTIVITY);
 
         return $version ? json_decode($version, true) : null;
     }

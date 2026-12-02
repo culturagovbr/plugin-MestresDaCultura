@@ -1121,7 +1121,7 @@ return [
 
             $versions = $conn->fetchAllKeyValue(
                 'SELECT m.id, m.value FROM registration_meta m JOIN registration r ON r.id = m.object_id WHERE r.opportunity_id = :opportunity AND m.key = :key',
-                ['opportunity' => $opportunity->id, 'key' => \MDC\Services\FestivityPublication::APPROVED]
+                ['opportunity' => $opportunity->id, 'key' => \MDC\Services\ApprovedVersion::FESTIVITY]
             );
 
             foreach ($versions as $id => $value) {

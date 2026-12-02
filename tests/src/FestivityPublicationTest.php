@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityOpportunity;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityPublication;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
@@ -52,7 +53,7 @@ class FestivityPublicationTest extends TestCase
 
     function testTheVersionAndTheLinkAreNotPublic()
     {
-        foreach ([Registration::class => [FestivityPublication::APPROVED, FestivityPublication::EVENT], Event::class => [FestivityPublication::REGISTRATION]] as $class => $keys) {
+        foreach ([Registration::class => [ApprovedVersion::FESTIVITY, FestivityPublication::EVENT], Event::class => [FestivityPublication::REGISTRATION]] as $class => $keys) {
             foreach ($keys as $key) {
                 $this->assertTrue((bool) $this->app->getRegisteredMetadataByMetakey($key, $class)?->private, "{$key} é privado");
             }
@@ -96,7 +97,7 @@ class FestivityPublicationTest extends TestCase
         $event = $this->event();
 
         // A versão aprovada e a primeira publicação ficam com data de 2025.
-        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, FestivityPublication::APPROVED]);
+        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, ApprovedVersion::FESTIVITY]);
         $this->app->conn->executeStatement('UPDATE event_meta SET value = ? WHERE object_id = ? AND key = ?', ['2025-12-01 10:00:00', $event->id, FestivityFields::FIRST_PUBLISHED]);
         $this->app->conn->executeStatement("UPDATE seal_relation SET create_timestamp = '2025-12-01 10:00:00' WHERE object_id = ? AND object_type = ?", [$event->id, Event::class]);
         $this->fill($this->festivityName, 'Samba de Roda Filhas do Recôncavo');
@@ -145,7 +146,7 @@ class FestivityPublicationTest extends TestCase
         $this->approve();
         $transferred = $this->event();
         $this->app->conn->executeStatement('UPDATE event SET agent_id = ? WHERE id = ?', [$this->userDirector->createUser()->profile->id, $transferred->id]);
-        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, FestivityPublication::APPROVED]);
+        $this->app->conn->executeStatement("UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?", [$this->registrationId, ApprovedVersion::FESTIVITY]);
         $this->fill($this->festivityName, 'Samba de Roda Filhas do Recôncavo');
 
         $this->approve();
@@ -184,12 +185,12 @@ class FestivityPublicationTest extends TestCase
         $this->app->reset();
         $this->app->run($this->requestFactory->PATCH('registration', 'single', [$this->registrationId], [
             $this->festivityName => 'Novo nome',
-            FestivityPublication::APPROVED => ['evaluatedAt' => '2099-01-01 00:00:00', 'fields' => ['name' => 'Forjado']],
+            ApprovedVersion::FESTIVITY => ['evaluatedAt' => '2099-01-01 00:00:00', 'fields' => ['name' => 'Forjado']],
             FestivityPublication::EVENT => '1',
         ]), false);
 
         $this->assertSame('Novo nome', $this->meta('registration_meta', $this->registrationId, $this->festivityName), 'O resto do pedido grava');
-        $this->assertFalse($this->meta('registration_meta', $this->registrationId, FestivityPublication::APPROVED), 'Sem a versão');
+        $this->assertFalse($this->meta('registration_meta', $this->registrationId, ApprovedVersion::FESTIVITY), 'Sem a versão');
         $this->assertFalse($this->meta('registration_meta', $this->registrationId, FestivityPublication::EVENT), 'Sem o vínculo');
     }
 
@@ -245,7 +246,7 @@ class FestivityPublicationTest extends TestCase
 
         $this->assertSame(1, $this->linkedEvents(), 'Só o evento da fase de cadastro');
         $this->assertFalse($this->meta('registration_meta', $copy, FestivityPublication::EVENT), 'A cópia não aponta evento');
-        $this->assertFalse($this->meta('registration_meta', $copy, FestivityPublication::APPROVED), 'Nem guarda versão');
+        $this->assertFalse($this->meta('registration_meta', $copy, ApprovedVersion::FESTIVITY), 'Nem guarda versão');
         $this->assertFalse($this->log->hasErrorThatContains("inscrição {$copy}"), 'A cópia não passa pela montagem');
     }
 
