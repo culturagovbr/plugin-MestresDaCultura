@@ -73,12 +73,12 @@ class MasterPortfolio
     {
     }
 
-    // A conta dona do cadastro das mestras ou quem controla a oportunidade, com o cadastro aprovado e o selo do programa.
+    // A conta dona do cadastro das mestras ou quem controla a oportunidade, com o cadastro no ar e o selo do programa.
     function canBeGeneratedBy(UserInterface $user, ?Registration $registration): bool
     {
         return $registration && !$user->is('guest')
             && ($registration->owner?->user?->id === $user->id || $registration->opportunity->canUser('@control', $user))
-            && $registration->status === Registration::STATUS_APPROVED
+            && ApprovedVersion::isPublic($registration)
             && $registration->opportunity->id === $this->opportunity->get()?->id
             && $this->seal->isGivenTo($registration->owner->id);
     }

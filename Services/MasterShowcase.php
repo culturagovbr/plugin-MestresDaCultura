@@ -110,7 +110,7 @@ class MasterShowcase
         $sql = "FROM seal_relation sr
                 JOIN agent a ON a.id = sr.object_id AND a.status = :enabled
                 LEFT JOIN agent_meta social ON social.object_id = a.id AND social.key = :knownAs
-                LEFT JOIN registration r ON r.agent_id = a.id AND r.opportunity_id = :opportunity AND r.status = :approved
+                LEFT JOIN registration r ON r.agent_id = a.id AND r.opportunity_id = :opportunity AND " . ApprovedVersion::PUBLIC_SQL . "
                 LEFT JOIN registration_meta version ON version.object_id = r.id AND version.key = :version
                 LEFT JOIN LATERAL (SELECT COALESCE(version.value::jsonb -> 'answers' ->> :acting,
                     (SELECT m.value FROM registration_meta m WHERE m.object_id = r.id AND m.key = :acting)) AS value) acting ON true
@@ -122,6 +122,7 @@ class MasterShowcase
             'enabled' => Agent::STATUS_ENABLED,
             'opportunity' => $opportunity->id,
             'approved' => Registration::STATUS_APPROVED,
+            'sent' => Registration::STATUS_SENT,
             'acting' => $fields['acting'],
             'city' => $fields['city'],
             // A atuação e a cidade da versão aprovada; sem versão, as respostas do cadastro.

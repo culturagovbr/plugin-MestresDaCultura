@@ -58,6 +58,16 @@ final class ApprovedVersion
         return array_key_exists($fieldName, $version['answers'] ?? []) ? $version['answers'][$fieldName] : $registration->{$fieldName};
     }
 
+    // Aprovado ou, devolvido para correção de uma atualização, ainda no ar com a versão aprovada.
+    static function isPublic(Registration $registration): bool
+    {
+        return $registration->status === Registration::STATUS_APPROVED
+            || ($registration->status === Registration::STATUS_SENT && $registration->id && self::read($registration->id, self::keyOf($registration)) !== null);
+    }
+
+    /** Condição SQL do mesmo critério, sobre a inscrição `r`; pede os parâmetros :approved, :sent e :version. */
+    const PUBLIC_SQL = "(r.status = :approved OR (r.status = :sent AND EXISTS (SELECT 1 FROM registration_meta pv WHERE pv.object_id = r.id AND pv.key = :version)))";
+
     static function store(int $registrationId, string $key, array $version): void
     {
         unset(self::$read[$registrationId]);

@@ -37,7 +37,9 @@ class MasterProfile
         }
 
         $app = App::i();
-        $registration = $app->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED]);
+        $registration = $app->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED])
+            ?? $app->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_SENT]);
+        $registration = $registration && ApprovedVersion::isPublic($registration) ? $registration : null;
 
         // Lê da inscrição privada só os dados do perfil; o nome artístico é a cópia moderada (MasterPublicData).
         $app->disableAccessControl();

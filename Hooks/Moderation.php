@@ -248,6 +248,11 @@ final class Moderation
         $app->hook('evaluationMethod(documentary).consolidatedAutoApplicationResult', function (&$result) use (&$sending, $plugin) {
             if ($result === Registration::STATUS_INVALID && $sending && $plugin->programOpportunities()->includes($sending->registration)) {
                 $result = Registration::STATUS_SENT;
+
+                // Na atualização de um cadastro aprovado, o "não ok" não tira do ar (ProgramApproval::revoke).
+                if (Services\ApprovedVersion::read($sending->registration->id, Services\ApprovedVersion::keyOf($sending->registration))) {
+                    Services\ProgramApproval::keepOnTheAir($sending->registration);
+                }
                 // Sem mudança de status, a inscrição não é copiada para a fase seguinte.
                 $sending->registration->skipSync = true;
             }
@@ -426,6 +431,11 @@ final class Moderation
                         }
                     }
                 }
+            }
+
+            // O cadastro devolvido ou em análise de uma atualização segue no ar com a versão aprovada.
+            if ($moderation && in_array($moderation['status'] ?? 'pending', ['pending', 'review'], true) && $registration->status === Registration::STATUS_SENT) {
+                $moderation['onTheAir'] = Services\ApprovedVersion::read($registration->id, Services\ApprovedVersion::keyOf($registration)) !== null;
             }
 
             // Para a gestão, a situação da publicação do festejo e o "Publicar de novo".

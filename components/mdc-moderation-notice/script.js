@@ -2,12 +2,14 @@
 const FESTIVITY_TEXTS = [
     'seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota',
     'atualização available', 'atualização open', 'atualização sent', 'atualização closed', 'atualizar',
+    'no ar enquanto em análise', 'no ar enquanto pendente', 'no ar aviso título', 'no ar aviso texto',
 ];
 
 // Os textos que têm versão própria para a gestão, já com o prefixo do festejo quando há.
 const MANAGER_TEXTS = [
     'seu cadastro', 'aviso título', 'aviso texto', 'aprovado texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente',
     'carteirinha nota', 'gerar carteirinha', 'portfólio nota', 'gerar portfólio', 'festejo aviso título', 'festejo aviso texto', 'festejo em análise texto',
+    'no ar aviso título', 'no ar aviso texto', 'festejo no ar aviso título', 'festejo no ar aviso texto',
 ];
 
 app.component('mdc-moderation-notice', {

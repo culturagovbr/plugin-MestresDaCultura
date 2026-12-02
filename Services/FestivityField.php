@@ -102,9 +102,9 @@ class FestivityField
             "SELECT DISTINCT r.agent_id FROM registration r
                JOIN registration_meta m ON m.object_id = r.id
                LEFT JOIN registration_meta version ON version.object_id = r.id AND version.key = :version
-             WHERE r.opportunity_id = :opportunity AND r.status = :approved AND m.key IN (:keys)
+             WHERE r.opportunity_id = :opportunity AND " . ApprovedVersion::PUBLIC_SQL . " AND m.key IN (:keys)
                AND COALESCE(version.value::jsonb -> 'answers' ->> m.key, m.value) = :event",
-            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'keys' => $keys, 'event' => (string) $event->id, 'version' => ApprovedVersion::MASTER],
+            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'sent' => Registration::STATUS_SENT, 'keys' => $keys, 'event' => (string) $event->id, 'version' => ApprovedVersion::MASTER],
             ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
         );
 

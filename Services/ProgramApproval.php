@@ -32,9 +32,24 @@ class ProgramApproval
         }
     }
 
-    // O cadastro deixou de estar aprovado.
+    /** @var array<int, true> as inscrições cujo "não ok" foi de uma atualização: seguem no ar com a versão aprovada */
+    private static array $keptOnTheAir = [];
+
+    // O "não ok" de uma atualização: a inscrição volta ao dono sem sair do ar.
+    static function keepOnTheAir(Registration $registration): void
+    {
+        self::$keptOnTheAir[$registration->id] = true;
+    }
+
+    // O cadastro deixou de estar aprovado; o devolvido de uma atualização segue no ar com a versão aprovada.
     function revoke(Registration $registration): void
     {
+        if (isset(self::$keptOnTheAir[$registration->id])) {
+            unset(self::$keptOnTheAir[$registration->id]);
+
+            return;
+        }
+
         $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
