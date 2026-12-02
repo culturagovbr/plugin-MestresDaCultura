@@ -5,6 +5,7 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\Entities\User;
+use MDC\Services\ApprovedChange;
 use MDC\Services\ApprovedUpdate;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\ProgramSeal;
@@ -144,5 +145,33 @@ class MasterUpdateTest extends TestCase
 
         $this->assertSame(200, $this->resendAs($owner), 'Só os campos abertos contam no envio');
         $this->assertSame(ApprovedUpdate::SENT, ApprovedUpdate::situationOf($this->registration()));
+    }
+
+    /** @return array<string, string> os dados públicos copiados no perfil da mestra */
+    private function publicData(): array
+    {
+        return $this->app->conn->fetchAllKeyValue(
+            "SELECT key, value FROM agent_meta WHERE object_id = :agent AND key LIKE 'mdc%' ORDER BY key",
+            ['agent' => $this->registration()->owner->id]
+        );
+    }
+
+    function testARefusedUpdateKeepsTheMasterInTheNetwork()
+    {
+        $owner = $this->registration()->owner->user;
+        $public = $this->publicData();
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $this->assertSame(['Nome artístico'], ApprovedChange::of($this->registration())['changed'] ?? null, 'A faixa da moderadora');
+
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+
+        $registration = $this->registration();
+        $this->assertSame(\MapasCulturais\Entities\Registration::STATUS_SENT, $registration->status);
+        $this->assertNotNull((new ProgramSeal)->relationOf($registration), 'Segue com o selo da Rede');
+        $this->assertSame($public, $this->publicData(), 'Os dados públicos ficam');
+        $this->assertTrue($this->noticeFor($owner)['onTheAir'] ?? false, 'O aviso diz que segue na Rede');
     }
 }

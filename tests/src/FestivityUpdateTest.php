@@ -105,7 +105,7 @@ class FestivityUpdateTest extends TestCase
         $this->assertEmpty((array) $this->registration()->editableFields);
     }
 
-    function testARefusedUpdateTakesTheFestivityOffTheAirAndGoesBackToTheOwner()
+    function testARefusedUpdateKeepsTheApprovedFestivityOnTheAirAndGoesBackToTheOwner()
     {
         $this->assertSame(200, $this->resendUpdated());
 
@@ -113,7 +113,8 @@ class FestivityUpdateTest extends TestCase
 
         $this->assertSame(Registration::STATUS_SENT, $this->registration()->status);
         $this->assertContains($this->name, (array) $this->registration()->editableFields);
-        $this->assertSame([Event::STATUS_DRAFT, self::NAME], [$this->event()->status, $this->event()->name], 'Fora do ar, sem o recusado');
+        $this->assertSame([Event::STATUS_ENABLED, self::NAME], [$this->event()->status, $this->event()->name], 'No ar com a versão aprovada');
+        $this->assertTrue($this->noticeFor($this->registration()->owner->user)['onTheAir'] ?? false, 'O aviso diz que segue no ar');
 
         $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
         $this->approveAgain();
