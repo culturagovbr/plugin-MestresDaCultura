@@ -113,6 +113,25 @@
           }
         },
         "fields": {
+          "FIELD(a5)": {
+            "step": "STEP(7h)",
+            "title": "Qual o nome e ano do edital?",
+            "description": "Exemplo: Edital de Mestres da Cultura – 2009.",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 46,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "cityCall"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(a4)",
+            "conditionalValue": "Sim"
+          },
           "FIELD(97)": {
             "step": "STEP(7e)",
             "title": "Nome Completo",
@@ -159,6 +178,38 @@
             "config": {
               "entityField": "dataDeNascimento"
             },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(aa)": {
+            "step": "STEP(7j)",
+            "title": "Mini-biografia",
+            "description": "",
+            "maxSize": 450,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 70,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "longDescription"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(9z)": {
+            "step": "STEP(7h)",
+            "title": "Benefícios",
+            "description": "",
+            "maxSize": 0,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 47,
+            "fieldOptions": [],
+            "config": [],
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -270,6 +321,66 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(a2)": {
+            "step": "STEP(7h)",
+            "title": "Estado ou Distrito Federal?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 43,
+            "fieldOptions": [
+              "Estado",
+              "Distrito Federal"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "stateName"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(a1)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(a6)": {
+            "step": "STEP(7h)",
+            "title": "Você recebe benefício social ou previdenciário?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 48,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(a8)": {
+            "step": "STEP(7h)",
+            "title": "Informe o tipo",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 50,
+            "fieldOptions": [],
+            "config": "",
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(a7)",
+            "conditionalValue": "Outro"
+          },
           "FIELD(9f)": {
             "step": "STEP(7e)",
             "title": "Telefone (público)",
@@ -288,6 +399,21 @@
             "conditional": true,
             "conditionalField": "FIELD(9e)",
             "conditionalValue": "1"
+          },
+          "FIELD(aq)": {
+            "step": "STEP(7i)",
+            "title": "Atuação Cultural",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "mdc-atuacao",
+            "displayOrder": 54,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           },
           "FIELD(9i)": {
             "step": "STEP(7e)",
@@ -318,6 +444,21 @@
             "config": {
               "entityField": "telefone1"
             },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(a9)": {
+            "step": "STEP(7j)",
+            "title": "Apresentação e Portfólio",
+            "description": "Estas informações serão usadas para gerar automaticamente o seu portfólio em PDF ao final do cadastro.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 69,
+            "fieldOptions": [],
+            "config": "",
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -377,9 +518,26 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 54,
+            "displayOrder": 55,
             "fieldOptions": [],
             "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ab)": {
+            "step": "STEP(7j)",
+            "title": "Instagram",
+            "description": "Redes sociais: preencha só as que você usa, com o endereço ou o nome de usuário. No Instagram, informe só o nome do perfil, como @seuperfil.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 71,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "instagram"
+            },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -399,6 +557,74 @@
             ],
             "config": {
               "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ai)": {
+            "step": "STEP(7j)",
+            "title": "Facebook",
+            "description": "Informe o nome da página ou do perfil, como seuperfil, ou o link facebook.com/seuperfil.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 73,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "facebook"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(aj)": {
+            "step": "STEP(7j)",
+            "title": "Vimeo",
+            "description": "Informe só o nome do canal, como seucanal.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 74,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "vimeo"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ak)": {
+            "step": "STEP(7j)",
+            "title": "YouTube",
+            "description": "Informe só o nome do canal, como @seucanal.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 75,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "youtube"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(al)": {
+            "step": "STEP(7j)",
+            "title": "LinkedIn",
+            "description": "Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 76,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "linkedin"
             },
             "categories": [],
             "registrationRanges": [],
@@ -485,391 +711,6 @@
             "conditionalField": "FIELD(9v)",
             "conditionalValue": "Sim"
           },
-          "FIELD(a5)": {
-            "step": "STEP(7h)",
-            "title": "Qual o nome e ano do edital?",
-            "description": "Exemplo: Edital de Mestres da Cultura – 2009.",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 45,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "cityCall"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(a4)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(aa)": {
-            "step": "STEP(7j)",
-            "title": "Mini-biografia",
-            "description": "",
-            "maxSize": 450,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 69,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "longDescription"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(9z)": {
-            "step": "STEP(7h)",
-            "title": "Benefícios",
-            "description": "",
-            "maxSize": 0,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 46,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(a2)": {
-            "step": "STEP(7h)",
-            "title": "Estado ou Distrito Federal?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 42,
-            "fieldOptions": [
-              "Estado",
-              "Distrito Federal"
-            ],
-            "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "stateName"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(a1)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(a6)": {
-            "step": "STEP(7h)",
-            "title": "Você recebe benefício social ou previdenciário?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 47,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(a8)": {
-            "step": "STEP(7h)",
-            "title": "Informe o tipo",
-            "description": "",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 49,
-            "fieldOptions": [],
-            "config": "",
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(a7)",
-            "conditionalValue": "Outro"
-          },
-          "FIELD(aq)": {
-            "step": "STEP(7i)",
-            "title": "Atuação Cultural",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "mdc-atuacao",
-            "displayOrder": 53,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(a9)": {
-            "step": "STEP(7j)",
-            "title": "Apresentação e Portfólio",
-            "description": "Estas informações serão usadas para gerar automaticamente o seu portfólio em PDF ao final do cadastro.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 68,
-            "fieldOptions": [],
-            "config": "",
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ab)": {
-            "step": "STEP(7j)",
-            "title": "Instagram",
-            "description": "Redes sociais: preencha só as que você usa, com o endereço ou o nome de usuário. No Instagram, informe só o nome do perfil, como @seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 70,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "instagram"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ai)": {
-            "step": "STEP(7j)",
-            "title": "Facebook",
-            "description": "Informe o nome da página ou do perfil, como seuperfil, ou o link facebook.com/seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 72,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "facebook"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(aj)": {
-            "step": "STEP(7j)",
-            "title": "Vimeo",
-            "description": "Informe só o nome do canal, como seucanal.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 73,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "vimeo"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ak)": {
-            "step": "STEP(7j)",
-            "title": "YouTube",
-            "description": "Informe só o nome do canal, como @seucanal.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 74,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "youtube"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(al)": {
-            "step": "STEP(7j)",
-            "title": "LinkedIn",
-            "description": "Informe o seu perfil pessoal, como linkedin.com/in/seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 75,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "linkedin"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(am)": {
-            "step": "STEP(7j)",
-            "title": "Spotify",
-            "description": "Cole o link do artista, do álbum ou da playlist no Spotify.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 76,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "spotify"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(an)": {
-            "step": "STEP(7j)",
-            "title": "Pinterest",
-            "description": "Informe só o nome do perfil, como seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 77,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "pinterest"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ao)": {
-            "step": "STEP(7j)",
-            "title": "TikTok",
-            "description": "Informe só o nome do perfil, como @seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 78,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "tiktok"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ah)": {
-            "step": "STEP(7j)",
-            "title": "X (antigo Twitter)",
-            "description": "Informe só o nome do perfil, sem o @, como seuperfil.",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 71,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "twitter"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ac)": {
-            "step": "STEP(7j)",
-            "title": "Fotos do trabalho que desenvolve",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 81,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "@gallery",
-              "allowUpload": "true",
-              "allowDelete": "true",
-              "maxFiles": "10"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(af)": {
-            "step": "STEP(7j)",
-            "title": "Termo de Responsabilidade (LGPD)",
-            "description": "",
-            "maxSize": 0,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 84,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ag)": {
-            "step": "STEP(7j)",
-            "title": "Declaro que as informações prestadas neste cadastro são verdadeiras e de minha responsabilidade, e autorizo o uso dos dados e imagens para fins de divulgação da Rede Nacional de Mestras e Mestres, nos termos da Lei Geral de Proteção de Dados (LGPD).",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "checkbox",
-            "displayOrder": 85,
-            "fieldOptions": [],
-            "config": {
-              "viewMode": "select"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(a3)": {
-            "step": "STEP(7h)",
-            "title": "Qual o nome e ano do edital?",
-            "description": "Exemplo: Edital de Mestres da Cultura – 2009.",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 43,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "stateCall"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(a1)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(ad)": {
-            "step": "STEP(7j)",
-            "title": "Coloque aqui um vídeo contando a sua história",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 82,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "@videos",
-              "maxVideos": "1",
-              "allowAdd": "true",
-              "allowDelete": "true"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
           "FIELD(lt)": {
             "step": "STEP(7h)",
             "title": "Não localizei o meu ID",
@@ -887,119 +728,6 @@
             "proponentTypes": [],
             "conditional": true,
             "conditionalField": "FIELD(96)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(aw)": {
-            "step": "STEP(7i)",
-            "title": "Festejo popular",
-            "description": "",
-            "maxSize": null,
-            "required": false,
-            "fieldType": "section",
-            "displayOrder": 59,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ax)": {
-            "step": "STEP(7i)",
-            "title": "Você organiza algum festejo popular?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 60,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "festivity"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(ay)": {
-            "step": "STEP(7i)",
-            "title": "Qual o nome do festejo popular?",
-            "description": "",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 61,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "festivityName"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ax)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(b1)": {
-            "step": "STEP(7i)",
-            "title": "Estado e cidade",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "municipio",
-            "displayOrder": 64,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "festivityPlace"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(b0)",
-            "conditionalValue": "Brasil"
-          },
-          "FIELD(b3)": {
-            "step": "STEP(7i)",
-            "title": "O seu festejo está cadastrado no Calendário de Festejos Populares do Brasil?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 66,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ax)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(b4)": {
-            "step": "STEP(7i)",
-            "title": "Identifique o festejo no calendário",
-            "description": "Digite o nome do festejo e escolha na lista dos que estão publicados no Calendário.",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "mdc-festejo",
-            "displayOrder": 67,
-            "fieldOptions": [],
-            "config": [],
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(b3)",
             "conditionalValue": "Sim"
           },
           "FIELD(b5)": {
@@ -1020,6 +748,23 @@
             "conditional": true,
             "conditionalField": "FIELD(9a)",
             "conditionalValue": "1"
+          },
+          "FIELD(am)": {
+            "step": "STEP(7j)",
+            "title": "Spotify",
+            "description": "Cole o link do artista, do álbum ou da playlist no Spotify.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 77,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "spotify"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           },
           "FIELD(sv)": {
             "step": "STEP(7e)",
@@ -1105,6 +850,23 @@
             "proponentTypes": [],
             "conditional": false
           },
+          "FIELD(an)": {
+            "step": "STEP(7j)",
+            "title": "Pinterest",
+            "description": "Informe só o nome do perfil, como seuperfil.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 78,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "pinterest"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
           "FIELD(9v)": {
             "step": "STEP(7g)",
             "title": "Você tem reconhecimento formal pela sua comunidade como mestre/mestra?",
@@ -1173,235 +935,91 @@
             "conditionalField": "FIELD(96)",
             "conditionalValue": "Sim"
           },
-          "FIELD(a1)": {
-            "step": "STEP(7h)",
-            "title": "Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?",
-            "description": "",
+          "FIELD(ao)": {
+            "step": "STEP(7j)",
+            "title": "TikTok",
+            "description": "Informe só o nome do perfil, como @seuperfil.",
             "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 41,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 79,
+            "fieldOptions": [],
             "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "state"
+              "entityField": "tiktok"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(a4)": {
-            "step": "STEP(7h)",
-            "title": "Você já foi premiado(a) em algum edital promovido pelo seu Município?",
-            "description": "",
+          "FIELD(ah)": {
+            "step": "STEP(7j)",
+            "title": "X (antigo Twitter)",
+            "description": "Informe só o nome do perfil, sem o @, como seuperfil.",
             "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 44,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 72,
+            "fieldOptions": [],
             "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "city"
+              "entityField": "twitter"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(lu)": {
-            "step": "STEP(7h)",
-            "title": "Você recebe alguma bolsa ou auxílio permanente fruto de Leis de Mestres?",
-            "description": "Bolsa ou auxílio permanente fruto de lei de Mestre é um benefício mensal recebido pela Mestra ou pelo Mestre em reconhecimento pela sua atuação, concedido pelo Estado ou pelo Município. Exemplos: Lei dos Mestres da Cultura, Lei dos Tesouros Vivos, Lei do Patrimônio Vivo, Registro de Patrimônio Vivo, Lei Canhoto, Estatuto da Cultura Popular, entre outras.",
+          "FIELD(ac)": {
+            "step": "STEP(7j)",
+            "title": "Fotos do trabalho que desenvolve",
+            "description": "",
             "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 50,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 82,
+            "fieldOptions": [],
             "config": {
-              "viewMode": "radio"
+              "entityField": "@gallery",
+              "allowUpload": "true",
+              "allowDelete": "true",
+              "maxFiles": "10"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(lv)": {
-            "step": "STEP(7h)",
-            "title": "De qual esfera?",
+          "FIELD(af)": {
+            "step": "STEP(7j)",
+            "title": "Termo de Responsabilidade (LGPD)",
             "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 51,
-            "fieldOptions": [
-              "Estado",
-              "Distrito Federal",
-              "Município"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(lu)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(as)": {
-            "step": "STEP(7i)",
-            "title": "Você pertence a algum grupo/coletivo cultural?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 55,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "group"
-            },
+            "maxSize": 0,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 85,
+            "fieldOptions": [],
+            "config": [],
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(at)": {
-            "step": "STEP(7i)",
-            "title": "Qual o nome do grupo/coletivo cultural?",
-            "description": "",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 56,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "groupName"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(as)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(au)": {
-            "step": "STEP(7i)",
-            "title": "Há quantos anos o grupo/coletivo existe?",
+          "FIELD(ag)": {
+            "step": "STEP(7j)",
+            "title": "Declaro que as informações prestadas neste cadastro são verdadeiras e de minha responsabilidade, e autorizo o uso dos dados e imagens para fins de divulgação da Rede Nacional de Mestras e Mestres, nos termos da Lei Geral de Proteção de Dados (LGPD).",
             "description": "",
             "maxSize": null,
             "required": true,
-            "fieldType": "number",
-            "displayOrder": 57,
+            "fieldType": "checkbox",
+            "displayOrder": 86,
             "fieldOptions": [],
             "config": {
-              "allowZero": "true",
-              "mdcPortfolio": "groupYears"
+              "viewMode": "select"
             },
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(as)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(av)": {
-            "step": "STEP(7i)",
-            "title": "É um Ponto ou Pontão de Cultura?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 58,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "groupPoint"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(as)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(az)": {
-            "step": "STEP(7i)",
-            "title": "Há quantos anos você realiza o festejo?",
-            "description": "",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "number",
-            "displayOrder": 62,
-            "fieldOptions": [],
-            "config": {
-              "allowZero": "true",
-              "mdcPortfolio": "festivityYears"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ax)",
-            "conditionalValue": "Sim"
-          },
-          "FIELD(b2)": {
-            "step": "STEP(7i)",
-            "title": "Informe o país e a cidade",
-            "description": "",
-            "maxSize": 255,
-            "required": true,
-            "fieldType": "text",
-            "displayOrder": 65,
-            "fieldOptions": [],
-            "config": {
-              "mdcPortfolio": "festivityAbroad"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(b0)",
-            "conditionalValue": "Outro país"
-          },
-          "FIELD(b0)": {
-            "step": "STEP(7i)",
-            "title": "Onde acontece?",
-            "description": "",
-            "maxSize": 56,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 63,
-            "fieldOptions": [
-              "Brasil",
-              "Outro país"
-            ],
-            "config": {
-              "viewMode": "radio",
-              "mdcPortfolio": "festivityCountry"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(ax)",
-            "conditionalValue": "Sim"
+            "conditional": false
           },
           "FIELD(9q)": {
             "step": "STEP(7f)",
@@ -1426,6 +1044,388 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(a3)": {
+            "step": "STEP(7h)",
+            "title": "Qual o nome e ano do edital?",
+            "description": "Exemplo: Edital de Mestres da Cultura – 2009.",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 44,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "stateCall"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(a1)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(ad)": {
+            "step": "STEP(7j)",
+            "title": "Coloque aqui um vídeo contando a sua história",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 83,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "@videos",
+              "maxVideos": "1",
+              "allowAdd": "true",
+              "allowDelete": "true"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(aw)": {
+            "step": "STEP(7i)",
+            "title": "Festejo popular",
+            "description": "",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "section",
+            "displayOrder": 60,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ax)": {
+            "step": "STEP(7i)",
+            "title": "Você organiza algum festejo popular?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 61,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "festivity"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(ay)": {
+            "step": "STEP(7i)",
+            "title": "Qual o nome do festejo popular?",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 62,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "festivityName"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(ax)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(b1)": {
+            "step": "STEP(7i)",
+            "title": "Estado e cidade",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "municipio",
+            "displayOrder": 65,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "festivityPlace"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(b0)",
+            "conditionalValue": "Brasil"
+          },
+          "FIELD(b3)": {
+            "step": "STEP(7i)",
+            "title": "O seu festejo está cadastrado no Calendário de Festejos Populares do Brasil?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 67,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(ax)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(b4)": {
+            "step": "STEP(7i)",
+            "title": "Identifique o festejo no calendário",
+            "description": "Digite o nome do festejo e escolha na lista dos que estão publicados no Calendário.",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "mdc-festejo",
+            "displayOrder": 68,
+            "fieldOptions": [],
+            "config": [],
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(b3)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(a1)": {
+            "step": "STEP(7h)",
+            "title": "Você já foi premiado(a) em algum edital promovido pelo seu Estado/Distrito Federal?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 42,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "state"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(a4)": {
+            "step": "STEP(7h)",
+            "title": "Você já foi premiado(a) em algum edital promovido pelo seu Município?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 45,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "city"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(lu)": {
+            "step": "STEP(7h)",
+            "title": "Você recebe alguma bolsa ou auxílio permanente fruto de Leis de Mestres?",
+            "description": "Bolsa ou auxílio permanente fruto de lei de Mestre é um benefício mensal recebido pela Mestra ou pelo Mestre em reconhecimento pela sua atuação, concedido pelo Estado ou pelo Município. Exemplos: Lei dos Mestres da Cultura, Lei dos Tesouros Vivos, Lei do Patrimônio Vivo, Registro de Patrimônio Vivo, Lei Canhoto, Estatuto da Cultura Popular, entre outras.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 51,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(lv)": {
+            "step": "STEP(7h)",
+            "title": "De qual esfera?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 52,
+            "fieldOptions": [
+              "Estado",
+              "Distrito Federal",
+              "Município"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(lu)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(as)": {
+            "step": "STEP(7i)",
+            "title": "Você pertence a algum grupo/coletivo cultural?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 56,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "group"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(at)": {
+            "step": "STEP(7i)",
+            "title": "Qual o nome do grupo/coletivo cultural?",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 57,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "groupName"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(as)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(au)": {
+            "step": "STEP(7i)",
+            "title": "Há quantos anos o grupo/coletivo existe?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "number",
+            "displayOrder": 58,
+            "fieldOptions": [],
+            "config": {
+              "allowZero": "true",
+              "mdcPortfolio": "groupYears"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(as)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(av)": {
+            "step": "STEP(7i)",
+            "title": "É um Ponto ou Pontão de Cultura?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 59,
+            "fieldOptions": [
+              "Sim",
+              "Não"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "groupPoint"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(as)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(az)": {
+            "step": "STEP(7i)",
+            "title": "Há quantos anos você realiza o festejo?",
+            "description": "",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "number",
+            "displayOrder": 63,
+            "fieldOptions": [],
+            "config": {
+              "allowZero": "true",
+              "mdcPortfolio": "festivityYears"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(ax)",
+            "conditionalValue": "Sim"
+          },
+          "FIELD(b2)": {
+            "step": "STEP(7i)",
+            "title": "Informe o país e a cidade",
+            "description": "",
+            "maxSize": 255,
+            "required": true,
+            "fieldType": "text",
+            "displayOrder": 66,
+            "fieldOptions": [],
+            "config": {
+              "mdcPortfolio": "festivityAbroad"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(b0)",
+            "conditionalValue": "Outro país"
+          },
+          "FIELD(b0)": {
+            "step": "STEP(7i)",
+            "title": "Onde acontece?",
+            "description": "",
+            "maxSize": 56,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 64,
+            "fieldOptions": [
+              "Brasil",
+              "Outro país"
+            ],
+            "config": {
+              "viewMode": "radio",
+              "mdcPortfolio": "festivityCountry"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(ax)",
+            "conditionalValue": "Sim"
           },
           "FIELD(9e)": {
             "step": "STEP(7e)",
@@ -1462,6 +1462,24 @@
             "conditional": true,
             "conditionalField": "FIELD(9x)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(ae)": {
+            "step": "STEP(7j)",
+            "title": "Coloque aqui demais links para vídeos, matérias e informações da sua expressão cultural",
+            "description": "",
+            "maxSize": 0,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 84,
+            "fieldOptions": [],
+            "config": {
+              "entityField": "@links",
+              "title": "true"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           },
           "FIELD(9h)": {
             "step": "STEP(7e)",
@@ -1502,24 +1520,6 @@
             "conditionalField": "FIELD(9h)",
             "conditionalValue": "Brasil"
           },
-          "FIELD(ae)": {
-            "step": "STEP(7j)",
-            "title": "Coloque aqui demais links para vídeos, matérias e informações da sua expressão cultural",
-            "description": "",
-            "maxSize": 0,
-            "required": false,
-            "fieldType": "agent-owner-field",
-            "displayOrder": 83,
-            "fieldOptions": [],
-            "config": {
-              "entityField": "@links",
-              "title": "true"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
           "FIELD(ap)": {
             "step": "STEP(7j)",
             "title": "Fediverso (Mastodon e outros)",
@@ -1527,7 +1527,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 79,
+            "displayOrder": 80,
             "fieldOptions": [],
             "config": {
               "entityField": "fediverso"
@@ -1596,13 +1596,36 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 52,
+            "displayOrder": 53,
             "fieldOptions": [],
             "config": [],
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
+          },
+          "FIELD(a7)": {
+            "step": "STEP(7h)",
+            "title": "Qual tipo?",
+            "description": "Previdenciário: trata-se do recebimento de aposentadorias, pensões ou auxílios vinculados a contribuições previdenciárias. Social: trata-se do recebimento de benefícios gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS), como por exemplo: Bolsa Família, BPC, entre outros.",
+            "maxSize": null,
+            "required": true,
+            "fieldType": "select",
+            "displayOrder": 49,
+            "fieldOptions": [
+              "Previdenciário",
+              "Social",
+              "Outro"
+            ],
+            "config": {
+              "viewMode": "radio"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": true,
+            "conditionalField": "FIELD(a6)",
+            "conditionalValue": "Sim"
           },
           "FIELD(9a)": {
             "step": "STEP(7e)",
@@ -1692,29 +1715,6 @@
             "registrationRanges": [],
             "proponentTypes": [],
             "conditional": false
-          },
-          "FIELD(a7)": {
-            "step": "STEP(7h)",
-            "title": "Qual tipo?",
-            "description": "Previdenciário: trata-se do recebimento de aposentadorias, pensões ou auxílios vinculados a contribuições previdenciárias. Social: trata-se do recebimento de benefícios gerenciados pelo Cadastro Único (CadÚnico) ou da Assistência Social (SUAS), como por exemplo: Bolsa Família, BPC, entre outros.",
-            "maxSize": null,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 48,
-            "fieldOptions": [
-              "Previdenciário",
-              "Social",
-              "Outro"
-            ],
-            "config": {
-              "viewMode": "radio"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(a6)",
-            "conditionalValue": "Sim"
           }
         },
         "attachments": {
@@ -1723,7 +1723,7 @@
             "title": "Currículo/portfólio já existente (opcional)",
             "description": "",
             "required": false,
-            "displayOrder": 80,
+            "displayOrder": 81,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1772,6 +1772,26 @@
             "conditional": true,
             "conditionalField": "FIELD(9x)",
             "conditionalValue": "Sim"
+          },
+          "FILE(1l)": {
+            "step": "STEP(7h)",
+            "title": "Comprovação premiação",
+            "description": "(ex.: certificado ou resultado publicado do edital)",
+            "required": true,
+            "displayOrder": 41,
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "allowedFileTypes": [
+              "application/pdf",
+              "application/msword",
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+              "image/jpeg",
+              "image/png"
+            ],
+            "conditional": true,
+            "conditionalField": "FIELD(lt)",
+            "conditionalValue": "1"
           }
         }
       },
@@ -1829,7 +1849,8 @@
           ":FIELD(b4)": "false",
           ":FIELD(98)": "true",
           ":FIELD(aq)": "true",
-          ":FIELD(9h)": "true"
+          ":FIELD(9h)": "true",
+          "%FILE(1l)": "true"
         },
         "evaluationFrom": "2026-10-15 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
