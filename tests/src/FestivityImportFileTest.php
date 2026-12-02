@@ -214,7 +214,7 @@ class FestivityImportFileTest extends TestCase
         $period = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === FestivityPeriodField::SLUG));
 
         $this->assertCount(1, $period);
-        $this->assertSame(['Localização e agenda', 2, false], [$period[0]->step->name, $this->position($opportunity, $period[0]), (bool) $period[0]->required]);
+        $this->assertSame(['Calendário e Agenda', 2, false], [$period[0]->step->name, $this->position($opportunity, $period[0]), (bool) $period[0]->required]);
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$period[0]->fieldName] ?? null, 'A comissão lê a resposta');
     }
 
@@ -226,7 +226,7 @@ class FestivityImportFileTest extends TestCase
         $territory = array_values(array_filter($fields, fn ($field) => FestivityPublication::markOf($field) === FestivityFields::TERRITORY))[0];
 
         $this->assertCount(1, $agenda);
-        $this->assertSame(['Localização e agenda', 3, true, false], [$agenda[0]->step->name, $this->position($opportunity, $agenda[0]), (bool) $agenda[0]->required, (bool) $agenda[0]->conditional]);
+        $this->assertSame(['Calendário e Agenda', 3, true, false], [$agenda[0]->step->name, $this->position($opportunity, $agenda[0]), (bool) $agenda[0]->required, (bool) $agenda[0]->conditional]);
         $this->assertGreaterThan($this->position($opportunity, $agenda[0]), $this->position($opportunity, $territory), 'O território vem depois');
         $this->assertSame('true', ((array) $opportunity->avaliableEvaluationFields)[$agenda[0]->fieldName] ?? null, 'A comissão lê a agenda');
     }
@@ -346,9 +346,9 @@ class FestivityImportFileTest extends TestCase
             'Um nome de instituição obrigatório por tipo que pede'
         );
         $this->assertEqualsCanonicalizing(
-            array_map(fn ($type) => [$producer->fieldName, $type, false], FestivityFields::WITH_INSTITUTION),
+            array_map(fn ($type) => [$producer->fieldName, $type, false], ['Pessoa Jurídica sem fins lucrativos', 'Grupo/Coletivo Cultural']),
             $conditions(FestivityFields::INSTITUTION_IS_POINT),
-            'Um "é Ponto" opcional por tipo que pede'
+            'Um "é Ponto" opcional por tipo que pode ser Ponto de Cultura'
         );
         $this->assertEqualsCanonicalizing(
             array_map(fn ($type) => [$producer->fieldName, $type, true], FestivityFields::WITH_CNPJ),
@@ -357,26 +357,27 @@ class FestivityImportFileTest extends TestCase
         );
         $orders = array_map(fn ($field) => $this->position($opportunity, $field), [...$byKey[FestivityFields::INSTITUTION], ...$byKey[FestivityFields::INSTITUTION_IS_POINT], ...$byKey[FestivityFields::CNPJ]]);
         sort($orders);
-        $this->assertSame(range(3, 13), $orders, 'O realizador nas posições 2 a 13');
+        $this->assertSame(range(3, 11), $orders, 'Os campos do realizador nas posições 3 a 11');
         $this->assertEqualsCanonicalizing(
             ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'],
             array_keys($profile),
             'Os dados da pessoa responsável, no perfil'
         );
         $this->assertSame(['Sobre o Realizador', true], [$profile['nomeCompleto']->step->name, $profile['nomeCompleto']->required], 'O nome completo é obrigatório');
-        $this->assertSame('Marcadores Sociais', $profile['genero']->step->name);
+        $this->assertSame('Sobre o Realizador', $profile['genero']->step->name, 'Os marcadores sociais no fim da etapa do realizador');
         $section = array_values(array_filter(
             $opportunity->registrationFieldConfigurations,
             fn ($field) => $field->fieldType === 'section' && $field->title === 'Pessoa responsável'
         ))[0] ?? null;
         $this->assertStringContainsString('valem na hora', (string) $section?->description, 'A tela diz que os dados do perfil valem na hora');
-        $this->assertSame(14, $this->position($opportunity, $section), 'A pessoa responsável depois do realizador');
+        $this->assertSame(13, $this->position($opportunity, $section), 'A pessoa responsável depois do realizador');
         foreach ([FestivityFields::PUBLIC_EMAIL, FestivityFields::PUBLIC_PHONE] as $key) {
             $contact = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $consent = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($contact->conditionalField, strlen('field_')));
             $this->assertSame(['checkbox', '1', true], [$consent->fieldType, $contact->conditionalValue, $contact->required], "{$key} só com o aceite");
         }
-        $order = 16;
+        // As fontes vêm depois da pergunta se o festejo conta ou já contou com fomento público.
+        $order = 17;
         foreach (array_keys(FestivityFields::fundingSources()) as $key) {
             $question = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields[$key], strlen('field_')));
             $years = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($fields["{$key}Anos"], strlen('field_')));
@@ -393,8 +394,18 @@ class FestivityImportFileTest extends TestCase
             'name', 'longDescription', FestivityFields::LAW, FestivityFields::CULTURE_POINT, FestivityFields::CULTURE_POINT_NAME,
             FestivityFields::HAS_ACCESSIBILITY, FestivityFields::HAS_SHELTER, FestivityFields::WITH_MASTERS,
         ];
+        // Onde acontece: o país, o país informado fora do Brasil e o estado e a cidade; a região, não.
+        $address = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => (((array) $field->config)['mdcBlock'] ?? null) === 'endereco'
+            && (($field->fieldType === 'select' && !isset(((array) $field->config)['mdcAddress'])) || (((array) $field->config)['mdcAddress'] ?? null) === 'city')));
+        $country = array_values(array_filter($address, fn ($field) => $field->fieldType === 'select'))[0];
+        $otherCountry = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->conditionalField === $country->fieldName && $field->fieldType === 'text'))[0];
+        $responsibleProof = array_values(array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->title === 'Comprovação responsável pelo festejo'))[0];
         $this->assertEqualsCanonicalizing(
-            ['agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated), $this->lawAttachment($opportunity)->fileGroupName],
+            [
+                'agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated),
+                ...array_map(fn ($field) => $field->fieldName, $address), $otherCountry->fieldName,
+                $this->lawAttachment($opportunity)->fileGroupName, $responsibleProof->fileGroupName,
+            ],
             $visible,
             'Os moderados, pelos campos importados, visíveis à comissão'
         );
@@ -425,10 +436,10 @@ class FestivityImportFileTest extends TestCase
 
         $this->assertSame([
             'Apresentação do Festejo' => ['Apresentação do festejo', 'História e porte'],
-            'Localização e agenda' => ['Quando e onde acontece'],
-            'Impacto Cultural, Social e Econômico' => ['Economia da cultura', 'Reconhecimento e parcerias', 'Acessibilidade e acolhimento', 'Recursos públicos'],
-            'Sobre o Realizador' => ['Quem realiza', 'Pessoa responsável'],
-            'Marcadores Sociais' => ['Marcadores Sociais'],
+            'Localização' => ['Onde acontece o seu Festejo'],
+            'Calendário e Agenda' => ['Calendário e Agenda'],
+            'Impacto Cultural, Social e Econômico' => ['Economia da cultura', 'Reconhecimento e parcerias', 'Acessibilidade e acolhimento', 'Fontes de Fomento'],
+            'Sobre o Realizador' => ['Quem realiza', 'Pessoa responsável', 'Marcadores Sociais'],
             'Apresentação e LGPD' => ['Apresentação e Portfólio', 'Termo de Responsabilidade (LGPD)'],
         ], $sections);
     }

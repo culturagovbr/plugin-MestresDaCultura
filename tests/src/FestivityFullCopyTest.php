@@ -77,7 +77,7 @@ class FestivityFullCopyTest extends TestCase
         return array_values($found)[0]->fieldName;
     }
 
-    // O aceite de que depende a pergunta dada.
+    // O campo de que depende a pergunta dada (o aceite, ou a pergunta do fomento público).
     private function consentOf(string $field): string
     {
         return (string) $this->app->conn->fetchOne('SELECT conditional_field FROM registration_field_configuration WHERE id = ?', [(int) substr($field, strlen('field_'))]);
@@ -119,16 +119,18 @@ class FestivityFullCopyTest extends TestCase
             $fields[FestivityAccessibilityField::SLUG] => ['items' => ['Audiodescrição'], 'other' => 'Cão-guia'],
             $fields[FestivityFields::HAS_SHELTER] => 'Sim',
             $fields[FestivityShelterField::SLUG] => ['items' => [], 'other' => 'Sala de descanso'],
+            // A pergunta se o festejo conta ou já contou com fomento público, de que as fontes dependem.
+            $this->consentOf($fields['mdcFestejoRouanet']) => 'Sim',
             $fields['mdcFestejoRouanet'] => 'Sim',
             $fields['mdcFestejoRouanetAnos'] => '2024, 2023',
             $this->consentOf($fields[FestivityFields::PUBLIC_EMAIL]) => '1',
             $fields[FestivityFields::PUBLIC_EMAIL] => 'samba@example.com',
             $this->consentOf($fields[FestivityFields::PUBLIC_PHONE]) => '1',
             $fields[FestivityFields::PUBLIC_PHONE] => '(75) 99999-1234',
-            $fields[FestivityFields::PRODUCER] => 'Órgão Público',
-            $this->forProducer(FestivityFields::INSTITUTION, 'Órgão Público') => 'Prefeitura de Cachoeira',
-            $this->forProducer(FestivityFields::CNPJ, 'Órgão Público') => self::CNPJ,
-            $this->forProducer(FestivityFields::INSTITUTION_IS_POINT, 'Órgão Público') => 'Sim',
+            $fields[FestivityFields::PRODUCER] => 'Pessoa Jurídica sem fins lucrativos',
+            $this->forProducer(FestivityFields::INSTITUTION, 'Pessoa Jurídica sem fins lucrativos') => 'Associação Cultural de Cachoeira',
+            $this->forProducer(FestivityFields::CNPJ, 'Pessoa Jurídica sem fins lucrativos') => self::CNPJ,
+            $this->forProducer(FestivityFields::INSTITUTION_IS_POINT, 'Pessoa Jurídica sem fins lucrativos') => 'Sim',
             $fields['instagram'] => 'sambadoreconcavo',
             $fields[FestivityFields::CONSENT] => '1',
             $fields[FestivityPeriodField::SLUG] => ['periodicidade' => 'anual', 'meses' => [12]],
@@ -179,8 +181,8 @@ class FestivityFullCopyTest extends TestCase
             'accessibility' => ['Audiodescrição', 'Cão-guia'],
             'shelter' => ['Sala de descanso'],
             'culturePoint' => 'Ponto do Recôncavo',
-            'producer' => 'Órgão Público',
-            'institution' => 'Prefeitura de Cachoeira',
+            'producer' => 'Pessoa Jurídica sem fins lucrativos',
+            'institution' => 'Associação Cultural de Cachoeira',
             'institutionIsPoint' => true,
             'email' => 'samba@example.com',
             'phone' => '(75) 99999-1234',
@@ -237,6 +239,6 @@ class FestivityFullCopyTest extends TestCase
             $this->assertNull($api[0][$key] ?? null, $key);
         }
 
-        $this->assertStringContainsString('Prefeitura de Cachoeira', $public, 'O público está lá');
+        $this->assertStringContainsString('Associação Cultural de Cachoeira', $public, 'O público está lá');
     }
 }
