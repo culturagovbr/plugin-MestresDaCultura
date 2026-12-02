@@ -262,8 +262,9 @@ class MasterUpdateTest extends TestCase
         );
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);
 
-        $date = \MDC\Services\ApprovedVersion::updatedAtOf([$this->registrationId])[$this->registrationId] ?? null;
-        $this->assertNotNull($date);
+        $evaluatedAt = \MDC\Services\ApprovedVersion::read($this->registrationId, \MDC\Services\ApprovedVersion::MASTER)['evaluatedAt'] ?? '';
+        $date = date('d/m/Y', strtotime($evaluatedAt));
+        $this->assertNotSame('01/12/2025', $date, 'A data do parecer novo, não a da versão anterior');
         $this->assertSame($date, $this->noticeFor($owner)['updatedAt'] ?? null);
         $this->assertStringContainsString("Última atualização em {$date}.", (new ProgramSeal)->relationOf($this->registration())->getCertificateText());
     }
