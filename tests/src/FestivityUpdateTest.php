@@ -8,6 +8,7 @@ use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
 use MDC\Services\FestivityPublication;
 use MDC\Services\ApprovedUpdate;
+use MDC\Services\ApprovedVersion;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
@@ -360,14 +361,14 @@ class FestivityUpdateTest extends TestCase
     function testAnApprovedUpdateRecordsItsDateForTheOwnerAndTheCertificate()
     {
         $owner = $this->registration()->owner->user;
-        $this->assertSame([], FestivityPublication::updatedAtOf([$this->registrationId]), 'Na primeira aprovação, sem data de atualização');
+        $this->assertSame([], ApprovedVersion::updatedAtOf([$this->registrationId]), 'Na primeira aprovação, sem data de atualização');
         $this->assertNull($this->noticeFor($owner)['updatedAt'] ?? null);
 
         $this->assertSame(200, $this->resendUpdated());
         $this->approveAgain();
 
         $date = date('d/m/Y', strtotime($this->approvedVersion()['evaluatedAt']));
-        $this->assertSame([$this->registrationId => $date], FestivityPublication::updatedAtOf([$this->registrationId]));
+        $this->assertSame([$this->registrationId => $date], ApprovedVersion::updatedAtOf([$this->registrationId]));
         $this->assertSame($date, $this->noticeFor($owner)['updatedAt'] ?? null);
 
         $relation = (new \MDC\Services\FestivitySeal)->relationOf($this->event());
