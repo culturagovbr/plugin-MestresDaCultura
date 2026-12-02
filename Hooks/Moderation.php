@@ -61,19 +61,22 @@ final class Moderation
     // e os que deixaram de ser liberados aparecem bloqueados.
     private static function warnTheOwnerOfTheReleasedFields(Plugin $plugin): void
     {
-        App::i()->hook('mapas.printJsObject:before', function () {
+        $program = $plugin->programOpportunities();
+
+        App::i()->hook('mapas.printJsObject:before', function () use ($program) {
             $registration = $this->controller->requestedEntity ?? null;
 
             if (Plugin::isTheme() && $this->controller->id === 'registration' && $this->controller->action === 'registrationEdit'
-                && $registration instanceof Registration && isset($this->jsObject['requestedEntity'])) {
+                && $registration instanceof Registration && $program->includes($registration) && isset($this->jsObject['requestedEntity'])) {
                 $this->jsObject['requestedEntity']['editableFields'] = Services\ApprovedUpdate::writable($registration);
             }
         });
 
-        App::i()->hook('template(registration.registrationEdit.opportunity-header):after', function () {
+        App::i()->hook('template(registration.registrationEdit.opportunity-header):after', function () use ($program) {
             $registration = $this->controller->requestedEntity ?? null;
 
-            if (!Plugin::isTheme() || !$registration instanceof Registration || Services\ApprovedUpdate::situationOf($registration) !== Services\ApprovedUpdate::OPEN) {
+            if (!Plugin::isTheme() || !$registration instanceof Registration || !$program->includes($registration)
+                || Services\ApprovedUpdate::situationOf($registration) !== Services\ApprovedUpdate::OPEN) {
                 return;
             }
 
