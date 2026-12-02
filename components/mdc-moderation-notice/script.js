@@ -1,17 +1,3 @@
-// Os textos que têm versão própria no festejo.
-const FESTIVITY_TEXTS = [
-    'seu cadastro', 'aviso título', 'aviso texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente', 'aprovado texto', 'certificado nota',
-    'atualização available', 'atualização open', 'atualização sent', 'atualização closed', 'atualizar',
-    'no ar enquanto em análise', 'no ar enquanto pendente', 'no ar aviso título', 'no ar aviso texto',
-];
-
-// Os textos que têm versão própria para a gestão, já com o prefixo do festejo quando há.
-const MANAGER_TEXTS = [
-    'seu cadastro', 'aviso título', 'aviso texto', 'aprovado texto', 'em análise texto', 'enquanto em análise', 'enquanto pendente',
-    'carteirinha nota', 'gerar carteirinha', 'portfólio nota', 'gerar portfólio', 'festejo aviso título', 'festejo aviso texto', 'festejo em análise texto',
-    'no ar aviso título', 'no ar aviso texto', 'festejo no ar aviso título', 'festejo no ar aviso texto',
-];
-
 app.component('mdc-moderation-notice', {
     template: $TEMPLATES['mdc-moderation-notice'],
 
@@ -54,10 +40,13 @@ app.component('mdc-moderation-notice', {
     },
 
     methods: {
+        // A primeira chave que existe: `gestão festejo X`, `festejo X`, `gestão X`, `X`, conforme o festejo e a gestão.
         say(key) {
-            const own = this.moderation.festivity && FESTIVITY_TEXTS.includes(key) ? `festejo ${key}` : key;
+            const texts = $MAPAS.gettext?.['component:mdc-moderation-notice'] ?? {};
+            const own = this.moderation.festivity ? [`festejo ${key}`, key] : [key];
+            const keys = this.moderation.manager ? own.flatMap((name) => [`gestão ${name}`, name]) : own;
 
-            return this.text(this.moderation.manager && MANAGER_TEXTS.includes(own) ? `gestão ${own}` : own);
+            return this.text(keys.find((name) => name in texts) ?? key);
         },
 
         // Abre os campos no servidor e leva ao formulário.
