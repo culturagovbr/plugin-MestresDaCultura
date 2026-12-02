@@ -278,18 +278,20 @@ final class Moderation
         });
     }
 
-    // Na correção do cadastro devolvido, dos erros de campo do formulário ficam só os dos campos reabertos, nos
-    // metadados e no envio; os demais erros seguem.
+    // Na correção do cadastro devolvido e na atualização do aprovado, dos erros de campo do formulário ficam só os dos
+    // campos que o dono grava, nos metadados e no envio; os demais erros seguem.
     private static function validateOnlyTheReopenedFields(Plugin $plugin): void
     {
 
         $onlyReopened = function (array &$errors) use ($plugin) {
             /** @var Registration $this */
-            if (!$plugin->programOpportunities()->includes($this) || !Services\Moderation::isPending($this)) {
+            $inUpdate = $this->status === Registration::STATUS_APPROVED && $this->editableFields;
+
+            if (!$plugin->programOpportunities()->includes($this) || (!Services\Moderation::isPending($this) && !$inUpdate)) {
                 return;
             }
 
-            $reopened = (array) $this->editableFields;
+            $reopened = Services\ApprovedUpdate::writable($this);
             $errors = array_filter($errors, function ($key) use ($reopened) {
                 $name = preg_replace('/^file_/', 'rfc_', (string) $key);
 
