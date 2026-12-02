@@ -1,7 +1,13 @@
 <?php
 
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\ParameterType;
 use MapasCulturais\App;
+use MapasCulturais\Entities\Registration;
+use MapasCulturais\i;
 use MDC\Entities\Node;
+use MDC\Jobs\ReleaseStaleDrafts;
+use MDC\Services;
 
 use function MapasCulturais\__column_exists;
 use function MapasCulturais\__exec;
@@ -212,32 +218,32 @@ return [
     },
 
     'mdc: agenda a devolução diária dos rascunhos de moderação parados' => function () {
-        \MDC\Jobs\ReleaseStaleDrafts::schedule();
+        ReleaseStaleDrafts::schedule();
     },
 
     // Publica os dados dos mestres já aprovados, como numa aprovação nova; sem a oportunidade do programa, fica pendente.
     'mdc: publica os dados dos mestres já aprovados' => function () {
         $app = App::i();
-        $opportunity = (new \MDC\Services\FixedOpportunity)->get();
+        $opportunity = (new Services\FixedOpportunity)->get();
 
         if (!$opportunity) {
             return false;
         }
 
-        $registrations = $app->repo('Registration')->findBy(['opportunity' => $opportunity, 'status' => \MapasCulturais\Entities\Registration::STATUS_APPROVED]);
+        $registrations = $app->repo('Registration')->findBy(['opportunity' => $opportunity, 'status' => Registration::STATUS_APPROVED]);
         foreach ($registrations as $registration) {
-            (new \MDC\Services\MasterPublicData)->publish($registration);
+            (new Services\MasterPublicData)->publish($registration);
         }
     },
 
     // A pergunta "Identifique o festejo no calendário" passa a escolher um festejo publicado; sem a oportunidade do
     // programa, fica pendente.
     'mdc: o festejo do cadastro dos Mestres passa a ser escolhido no Calendário' => function () {
-        if (!(new \MDC\Services\FixedOpportunity)->get()) {
+        if (!(new Services\FixedOpportunity)->get()) {
             return false;
         }
 
-        \MDC\Services\FestivityField::convertTheMastersQuestion();
+        Services\FestivityField::convertTheMastersQuestion();
     },
 
     // Segmentos com as tipologias e segmentos com as atividades da economia criativa, pela entidade.
@@ -307,27 +313,27 @@ return [
 
     // Os festejos aprovados e no ar ganham a situação "publicada"; sem a oportunidade dos festejos, fica pendente.
     'mdc: marca a publicação dos festejos já aprovados' => function () {
-        return \MDC\Services\FestivityPublication::markExistingPublications() !== null;
+        return Services\FestivityPublication::markExistingPublications() !== null;
     },
 
     // As perguntas do portfólio passam a ser achadas pela marca; sem a oportunidade do programa, fica pendente.
     'mdc: marca as perguntas do portfólio' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
-        foreach (\MDC\Services\MasterPortfolio::markTheQuestions($opportunity) as $missing) {
+        foreach (Services\MasterPortfolio::markTheQuestions($opportunity) as $missing) {
             App::i()->log->warning("mdc: pergunta do portfólio não achada pelo título: {$missing}");
         }
     },
 
     // O e-mail e o telefone privados antes do aceite do público; sem a oportunidade do programa, fica pendente.
     'mdc: põe o contato privado antes do aceite do público' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
-        $mark = \MDC\Services\MasterPortfolio::MARK;
+        $mark = Services\MasterPortfolio::MARK;
 
         // Por contato, o aceite do público (marcado), o campo público e o privado do agente; só troca a ordem entre eles.
         foreach (['emailPublico' => 'emailPrivado', 'telefonePublico' => 'telefone1'] as $key => $privateKey) {
@@ -373,7 +379,7 @@ return [
 
     // A seção de endereço passa a "Onde você vive"; sem a oportunidade do programa, fica pendente.
     'mdc: renomeia a seção de endereço para Onde você vive' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -404,18 +410,18 @@ return [
     // A região antes de Estado e cidade, preenchida pela UF nos cadastros que já têm cidade; sem a oportunidade do
     // programa, fica pendente.
     'mdc: cria a pergunta da região no formulário das mestras' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
-        $mark = \MDC\Services\AddressRegion::MARK;
-        $city = \MDC\Services\MasterAddress::cityIdOf($opportunity);
+        $mark = Services\AddressRegion::MARK;
+        $city = Services\MasterAddress::cityIdOf($opportunity);
         $region = null;
 
         foreach ($conn->fetchAllKeyValue('SELECT id, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY id', ['id' => $opportunity->id]) as $id => $config) {
             $config = json_decode((string) $config, true);
-            $region ??= is_array($config) && ($config[$mark] ?? null) === \MDC\Services\AddressRegion::REGION ? (int) $id : null;
+            $region ??= is_array($config) && ($config[$mark] ?? null) === Services\AddressRegion::REGION ? (int) $id : null;
         }
 
         if (!$city) {
@@ -442,10 +448,10 @@ return [
                 [
                     'id' => $region,
                     'city' => $city,
-                    'title' => \MapasCulturais\i::__('Região'),
-                    'options' => json_encode(\MDC\Services\AddressRegion::REGIONS),
+                    'title' => i::__('Região'),
+                    'options' => json_encode(Services\AddressRegion::REGIONS),
                     'order' => $row['display_order'],
-                    'config' => json_encode([$mark => \MDC\Services\AddressRegion::REGION]),
+                    'config' => json_encode([$mark => Services\AddressRegion::REGION]),
                 ]
             );
         }
@@ -462,7 +468,7 @@ return [
 
         foreach ($rows as $registration => $value) {
             $decoded = json_decode((string) $value, true);
-            $name = \MDC\Services\AddressRegion::of(\MDC\Services\AddressRegion::ufOf(is_string($decoded) ? $decoded : (string) $value));
+            $name = Services\AddressRegion::of(Services\AddressRegion::ufOf(is_string($decoded) ? $decoded : (string) $value));
 
             if ($name === '') {
                 continue;
@@ -482,7 +488,7 @@ return [
 
     // As perguntas dos marcadores sociais obrigatórias; sem a oportunidade do programa, fica pendente.
     'mdc: torna obrigatórias as perguntas dos marcadores sociais' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -524,7 +530,7 @@ return [
             $conn->executeStatement(
                 'UPDATE registration_field_configuration SET required = TRUE WHERE opportunity_id = :opportunity AND id IN (:ids) AND required = FALSE',
                 ['opportunity' => $opportunity->id, 'ids' => $ids],
-                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+                ['ids' => ArrayParameterType::INTEGER]
             );
         }
 
@@ -536,12 +542,12 @@ return [
     // No notório saber, instituição e data no lugar da descrição; os comprovantes com títulos próprios. Sem a
     // oportunidade do programa, fica pendente.
     'mdc: pede instituição e data do notório saber e dá título aos comprovantes' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
-        $mark = \MDC\Services\MasterPortfolio::MARK;
+        $mark = Services\MasterPortfolio::MARK;
         $rows = $conn->fetchAllAssociativeIndexed(
             'SELECT id, field_type, title, config, conditional_field, display_order, step_id FROM registration_field_configuration WHERE opportunity_id = :id',
             ['id' => $opportunity->id]
@@ -561,7 +567,7 @@ return [
         $knowledge = $marked['knowledge'] ?? null;
         $dependents = fn (?int $parent) => $parent ? array_keys(array_filter($rows, fn ($row) => $row['conditional_field'] === "field_{$parent}")) : [];
         $institution = $marked['knowledgeText'] ?? (array_values(array_filter($dependents($knowledge), fn ($id) => in_array($rows[$id]['field_type'], ['text', 'textarea'], true)))[0] ?? null);
-        $institutionTitle = \MapasCulturais\i::__(\MDC\Services\RecognitionStep::INSTITUTION);
+        $institutionTitle = i::__(Services\RecognitionStep::INSTITUTION);
 
         if (!$knowledge || !$institution) {
             $missing[] = 'knowledgeInstitution';
@@ -572,7 +578,7 @@ return [
                 [
                     'id' => $institution,
                     'title' => $institutionTitle,
-                    'description' => \MapasCulturais\i::__('Exemplo: Universidade Federal do Oeste – UFOE ou Instituto Federal do Oeste – IFOE'),
+                    'description' => i::__('Exemplo: Universidade Federal do Oeste – UFOE ou Instituto Federal do Oeste – IFOE'),
                     'config' => json_encode([...(is_array($config) ? $config : []), $mark => 'knowledgeText']),
                 ]
             );
@@ -597,8 +603,8 @@ return [
                  FROM registration_field_configuration WHERE id = :institution",
                 [
                     'institution' => $institution,
-                    'title' => \MapasCulturais\i::__(\MDC\Services\RecognitionStep::DATE),
-                    'description' => \MapasCulturais\i::__('Verifique a data no seu comprovante do Notório Saber.'),
+                    'title' => i::__(Services\RecognitionStep::DATE),
+                    'description' => i::__('Verifique a data no seu comprovante do Notório Saber.'),
                     'order' => $order,
                     'config' => json_encode([$mark => 'knowledgeDate']),
                 ]
@@ -620,8 +626,8 @@ return [
             $id = array_key_first($files);
 
             if (trim((string) $files[$id]) === 'Anexar documento comprobatório') {
-                $conn->executeStatement('UPDATE registration_file_configuration SET title = :title WHERE id = :id', ['id' => $id, 'title' => \MapasCulturais\i::__($title)]);
-            } elseif (trim((string) $files[$id]) !== \MapasCulturais\i::__($title)) {
+                $conn->executeStatement('UPDATE registration_file_configuration SET title = :title WHERE id = :id', ['id' => $id, 'title' => i::__($title)]);
+            } elseif (trim((string) $files[$id]) !== i::__($title)) {
                 $missing[] = "{$key}File";
             }
         }
@@ -634,7 +640,7 @@ return [
     // O exemplo nos editais estadual e municipal e o complemento da legenda do benefício social; sem a oportunidade do
     // programa, fica pendente.
     'mdc: dá exemplo aos editais e completa a legenda do benefício social' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -651,8 +657,8 @@ return [
 
         // Os editais estadual e municipal, pelas marcas do portfólio; nota escrita de outro jeito fica como está.
         foreach (['stateCall', 'cityCall'] as $key) {
-            $found = array_keys(array_filter($rows, fn ($row) => (json_decode((string) $row['config'], true)[\MDC\Services\MasterPortfolio::MARK] ?? null) === $key));
-            $note = \MapasCulturais\i::__('Exemplo: Edital de Mestres da Cultura – 2009.');
+            $found = array_keys(array_filter($rows, fn ($row) => (json_decode((string) $row['config'], true)[Services\MasterPortfolio::MARK] ?? null) === $key));
+            $note = i::__('Exemplo: Edital de Mestres da Cultura – 2009.');
 
             if (count($found) !== 1) {
                 $missing[] = $key;
@@ -683,12 +689,12 @@ return [
     // O festejo da mestra pergunta "Onde acontece?" uma vez, com estado e cidade pela pergunta de município do core;
     // a cidade da mestra recebe a marca antes. Sem a oportunidade do programa, fica pendente.
     'mdc: pergunta uma vez onde acontece o festejo da mestra, com a lista de cidades' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
-        $mark = \MDC\Services\MasterPortfolio::MARK;
-        $place = \MDC\Services\MasterFestivityPlace::class;
+        $mark = Services\MasterPortfolio::MARK;
+        $place = Services\MasterFestivityPlace::class;
         $brazil = 'Brasil';
         $other = 'Outro país';
         $conn = App::i()->conn;
@@ -707,7 +713,7 @@ return [
                 'SELECT m.object_id, m.key, m.value FROM registration_meta m JOIN registration r ON r.id = m.object_id
                     WHERE r.opportunity_id = :opportunity AND m.key IN (:keys)',
                 ['opportunity' => $opportunity->id, 'keys' => ["field_{$country}", "field_{$state}", "field_{$city}"]],
-                ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
+                ['keys' => ArrayParameterType::STRING]
             );
             $answers = [];
 
@@ -750,17 +756,17 @@ return [
         // As três perguntas antigas viram país, estado e cidade, e cidade fora do Brasil; devolve o que não achou.
         $apply = function () use ($opportunity, $conn, $mark, $place, $brazil, $other, $convertAnswers): array {
             // A pergunta de município única ganha a marca de cidade da mestra.
-            if (!$cityOfTheMaster = \MDC\Services\MasterAddress::cityIdOf($opportunity)) {
+            if (!$cityOfTheMaster = Services\MasterAddress::cityIdOf($opportunity)) {
                 return ['city'];
             }
 
             $cityConfig = json_decode((string) $conn->fetchOne('SELECT config FROM registration_field_configuration WHERE id = :id', ['id' => $cityOfTheMaster]), true);
             $cityConfig = is_array($cityConfig) ? $cityConfig : [];
 
-            if (($cityConfig[\MDC\Services\AddressRegion::MARK] ?? null) !== \MDC\Services\MasterAddress::CITY) {
+            if (($cityConfig[Services\AddressRegion::MARK] ?? null) !== Services\MasterAddress::CITY) {
                 $conn->executeStatement(
                     'UPDATE registration_field_configuration SET config = :config WHERE id = :id',
-                    ['id' => $cityOfTheMaster, 'config' => json_encode([...$cityConfig, \MDC\Services\AddressRegion::MARK => \MDC\Services\MasterAddress::CITY])]
+                    ['id' => $cityOfTheMaster, 'config' => json_encode([...$cityConfig, Services\AddressRegion::MARK => Services\MasterAddress::CITY])]
                 );
             }
 
@@ -801,20 +807,20 @@ return [
             $update = fn (int $id, array $values) => $conn->executeStatement(
                 'UPDATE registration_field_configuration SET ' . implode(', ', array_map(fn ($column) => "{$column} = :{$column}", array_keys($values))) . ' WHERE id = :id',
                 ['id' => $id, ...$values],
-                ['required' => \Doctrine\DBAL\ParameterType::BOOLEAN, 'conditional' => \Doctrine\DBAL\ParameterType::BOOLEAN]
+                ['required' => ParameterType::BOOLEAN, 'conditional' => ParameterType::BOOLEAN]
             );
             $update($country, [
-                'field_type' => 'select', 'title' => \MapasCulturais\i::__($place::COUNTRY), 'description' => '', 'required' => true,
+                'field_type' => 'select', 'title' => i::__($place::COUNTRY), 'description' => '', 'required' => true,
                 'field_options' => json_encode([$brazil, $other]),
                 'config' => json_encode(['viewMode' => 'radio', $mark => 'festivityCountry']),
             ]);
             $update($state, [
-                'field_type' => \MDC\Services\MasterAddress::TYPE, 'title' => \MapasCulturais\i::__($place::PLACE), 'description' => '', 'required' => true,
+                'field_type' => Services\MasterAddress::TYPE, 'title' => i::__($place::PLACE), 'description' => '', 'required' => true,
                 'field_options' => '[]', 'conditional' => true, 'conditional_field' => "field_{$country}", 'conditional_value' => $brazil,
                 'config' => json_encode([$mark => 'festivityPlace']),
             ]);
             $update($city, [
-                'field_type' => 'text', 'title' => \MapasCulturais\i::__($place::ABROAD), 'description' => '', 'required' => true,
+                'field_type' => 'text', 'title' => i::__($place::ABROAD), 'description' => '', 'required' => true,
                 'conditional' => true, 'conditional_field' => "field_{$country}", 'conditional_value' => $other,
                 'config' => json_encode([$mark => 'festivityAbroad']),
             ]);
@@ -830,7 +836,7 @@ return [
     // Mini-biografia, vídeo e links do portfólio opcionais; o termo da LGPD segue obrigatório. Sem a oportunidade do
     // programa, fica pendente.
     'mdc: deixa opcionais a mini-biografia, o vídeo e os links do portfólio' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -854,7 +860,7 @@ return [
             $conn->executeStatement(
                 'UPDATE registration_field_configuration SET required = FALSE WHERE id IN (:ids)',
                 ['ids' => array_merge(...array_values($found))],
-                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+                ['ids' => ArrayParameterType::INTEGER]
             );
         }
 
@@ -866,11 +872,11 @@ return [
     // Cada rede social do portfólio explica o que informar; a nota geral do Instagram ganha a dica dele e nota escrita
     // de outro jeito fica como está. Sem a oportunidade do programa, fica pendente.
     'mdc: explica o que informar em cada rede social do portfólio' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
-        $i = fn (string $text) => \MapasCulturais\i::__($text);
+        $i = fn (string $text) => i::__($text);
         $hints = [
             'instagram' => $i('No Instagram, informe só o nome do perfil, como @seuperfil.'),
             'twitter' => $i('Informe só o nome do perfil, sem o @, como seuperfil.'),
@@ -916,7 +922,7 @@ return [
     // Nas inscrições enviadas do programa com a resposta de fotos ou vídeos vazia, a resposta passa a ter as fotos e os
     // vídeos do perfil. Sem a oportunidade das mestras, fica pendente.
     'mdc: guarda nas inscrições enviadas os vídeos e as fotos do perfil' => function () {
-        if (!(new \MDC\Services\FixedOpportunity)->get()) {
+        if (!(new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -925,7 +931,7 @@ return [
         $app->disableAccessControl();
 
         try {
-            foreach ((new \MDC\Services\ProgramOpportunities)->configured() as $program) {
+            foreach ((new Services\ProgramOpportunities)->configured() as $program) {
                 if (!$opportunity = $program->get()) {
                     continue;
                 }
@@ -994,14 +1000,14 @@ return [
     // A pergunta da classificação do festejo explica segmentos e tipologias; nota escrita de outro jeito fica como está.
     // Sem a oportunidade dos festejos, fica pendente.
     'mdc: explica a classificação do festejo na pergunta' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
         $rows = $conn->fetchAllAssociative(
             'SELECT id, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
-            ['id' => $opportunity->id, 'type' => \MDC\Services\FestivityClassificationField::SLUG]
+            ['id' => $opportunity->id, 'type' => Services\FestivityClassificationField::SLUG]
         );
 
         if (!$rows) {
@@ -1013,7 +1019,7 @@ return [
             if (trim((string) $row['description']) === '') {
                 $conn->executeStatement('UPDATE registration_field_configuration SET description = :description WHERE id = :id', [
                     'id' => $row['id'],
-                    'description' => \MapasCulturais\i::__('O Festejo será classificado em Segmentos e Tipologias. Selecione o segmento do seu festejo. Após selecionar um dos segmentos, você poderá classificar o seu Festejo em até duas Tipologias. Caso não identifique a opção que melhor se enquadre, você poderá indicar a melhor tipologia no campo "Outra tipologia". A sua proposta passará pela etapa de moderação da equipe do Calendário dos Festejos, para fins de padronização.'),
+                    'description' => i::__('O Festejo será classificado em Segmentos e Tipologias. Selecione o segmento do seu festejo. Após selecionar um dos segmentos, você poderá classificar o seu Festejo em até duas Tipologias. Caso não identifique a opção que melhor se enquadre, você poderá indicar a melhor tipologia no campo "Outra tipologia". A sua proposta passará pela etapa de moderação da equipe do Calendário dos Festejos, para fins de padronização.'),
                 ]);
             }
         }
@@ -1022,7 +1028,7 @@ return [
     // A pergunta de onde o festejo é realizado vai para a etapa da localização, logo antes do território; as perguntas
     // são achadas pela marca do evento. Sem a oportunidade dos festejos, fica pendente.
     'mdc: leva o tipo de local do festejo para a etapa de localização' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
@@ -1064,8 +1070,8 @@ return [
     // A região no perfil das mestras aprovadas, tirada da UF já publicada.
     'mdc: publica a região das mestras aprovadas' => function () {
         $conn = App::i()->conn;
-        $uf = \MDC\Services\MasterPublicData::UF;
-        $regionKey = \MDC\Services\MasterPublicData::REGION;
+        $uf = Services\MasterPublicData::UF;
+        $regionKey = Services\MasterPublicData::REGION;
         $rows = $conn->fetchAllKeyValue(
             'SELECT m.object_id, m.value FROM agent_meta m
                 WHERE m.key = :uf AND m.value <> \'\'
@@ -1075,7 +1081,7 @@ return [
         $filled = 0;
 
         foreach ($rows as $agent => $state) {
-            if (($region = \MDC\Services\AddressRegion::of((string) $state)) === '') {
+            if (($region = Services\AddressRegion::of((string) $state)) === '') {
                 continue;
             }
 
@@ -1096,7 +1102,7 @@ return [
     // agenda vão para a etapa nova Calendário e Agenda. O território "Outro" vira "Outro (informar)" nas respostas, nos
     // eventos e nas versões aprovadas. Sem a oportunidade dos festejos, fica pendente.
     'mdc: separa a localização da agenda no formulário do festejo' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
@@ -1109,12 +1115,12 @@ return [
         $found = [];
 
         foreach ($rows as $row) {
-            $key = (json_decode((string) $row['config'], true) ?: [])[\MDC\Services\FestivityPublication::EVENT_KEY] ?? null;
+            $key = (json_decode((string) $row['config'], true) ?: [])[Services\FestivityPublication::EVENT_KEY] ?? null;
             $name = match (true) {
-                $row['field_type'] === \MDC\Services\FestivityAgendaField::SLUG => 'agenda',
-                $row['field_type'] === \MDC\Services\FestivityPeriodField::SLUG => 'period',
-                $key === \MDC\Services\FestivityFields::TERRITORY => 'territory',
-                $key === \MDC\Services\FestivityFields::VENUE => 'place',
+                $row['field_type'] === Services\FestivityAgendaField::SLUG => 'agenda',
+                $row['field_type'] === Services\FestivityPeriodField::SLUG => 'period',
+                $key === Services\FestivityFields::TERRITORY => 'territory',
+                $key === Services\FestivityFields::VENUE => 'place',
                 default => null,
             };
 
@@ -1169,11 +1175,11 @@ return [
             $conn->executeStatement(
                 "INSERT INTO registration_step (id, name, display_order, opportunity_id, metadata, create_timestamp, update_timestamp)
                  VALUES (:id, :name, :order, :opportunity, '{}', NOW(), NOW())",
-                ['id' => $calendar, 'name' => \MapasCulturais\i::__('Calendário e Agenda'), 'order' => $step['display_order'] + 1, 'opportunity' => $opportunity->id]
+                ['id' => $calendar, 'name' => i::__('Calendário e Agenda'), 'order' => $step['display_order'] + 1, 'opportunity' => $opportunity->id]
             );
 
             if ($step['name'] === 'Localização e agenda') {
-                $conn->executeStatement('UPDATE registration_step SET name = :name WHERE id = :id', ['id' => $stepId, 'name' => \MapasCulturais\i::__('Localização')]);
+                $conn->executeStatement('UPDATE registration_step SET name = :name WHERE id = :id', ['id' => $stepId, 'name' => i::__('Localização')]);
             }
 
             // Pergunta nova na etapa, com as categorias, faixas e tipos de proponente do território.
@@ -1199,20 +1205,20 @@ return [
                         'conditional_field' => $condition[0] ?? null,
                         'conditional_value' => $condition[1] ?? null,
                     ],
-                    ['required' => \Doctrine\DBAL\ParameterType::BOOLEAN, 'conditional' => \Doctrine\DBAL\ParameterType::BOOLEAN]
+                    ['required' => ParameterType::BOOLEAN, 'conditional' => ParameterType::BOOLEAN]
                 );
 
                 return $id;
             };
 
-            $block = [\MDC\Services\Moderation::BLOCK => 'endereco'];
+            $block = [Services\Moderation::BLOCK => 'endereco'];
             $toInform = 'Outro (informar)';
-            $newSection = $create(\MapasCulturais\i::__('Onde acontece o seu Festejo'), 'section', false);
-            $country = $create(\MapasCulturais\i::__('País'), 'select', true, ['Brasil', $toInform], ['viewMode' => 'select'] + $block);
-            $countryOther = $create(\MapasCulturais\i::__('Informe o país'), 'text', true, maxSize: 56, condition: ["field_{$country}", $toInform]);
-            $region = $create(\MapasCulturais\i::__('Região'), 'select', true, \MDC\Services\AddressRegion::REGIONS, [\MDC\Services\AddressRegion::MARK => \MDC\Services\AddressRegion::REGION] + $block, condition: ["field_{$country}", 'Brasil']);
-            $city = $create(\MapasCulturais\i::__('Estado e cidade'), \MDC\Services\MasterAddress::TYPE, true, config: [\MDC\Services\AddressRegion::MARK => \MDC\Services\MasterAddress::CITY] + $block, condition: ["field_{$country}", 'Brasil']);
-            $territoryOther = $create(\MapasCulturais\i::__('Informe o Território'), 'text', true, maxSize: 255, condition: ["field_{$territory['id']}", $toInform]);
+            $newSection = $create(i::__('Onde acontece o seu Festejo'), 'section', false);
+            $country = $create(i::__('País'), 'select', true, ['Brasil', $toInform], ['viewMode' => 'select'] + $block);
+            $countryOther = $create(i::__('Informe o país'), 'text', true, maxSize: 56, condition: ["field_{$country}", $toInform]);
+            $region = $create(i::__('Região'), 'select', true, Services\AddressRegion::REGIONS, [Services\AddressRegion::MARK => Services\AddressRegion::REGION] + $block, condition: ["field_{$country}", 'Brasil']);
+            $city = $create(i::__('Estado e cidade'), Services\MasterAddress::TYPE, true, config: [Services\AddressRegion::MARK => Services\MasterAddress::CITY] + $block, condition: ["field_{$country}", 'Brasil']);
+            $territoryOther = $create(i::__('Informe o Território'), 'text', true, maxSize: 255, condition: ["field_{$territory['id']}", $toInform]);
 
             $options = array_map(fn ($option) => $option === 'Outro' ? $toInform : $option, json_decode((string) $territory['field_options'], true) ?: []);
             $conn->executeStatement('UPDATE registration_field_configuration SET field_options = :options WHERE id = :id', [
@@ -1222,9 +1228,9 @@ return [
 
             // título antigo => título novo; pergunta com outro título fica como está.
             foreach ([
-                [$territory, 'Território em que o festejo é realizado', \MapasCulturais\i::__('Território')],
-                [$place, 'Onde o festejo é realizado', \MapasCulturais\i::__('Local de realização do Festejo')],
-                [$section, 'Quando e onde acontece', \MapasCulturais\i::__('Calendário e Agenda')],
+                [$territory, 'Território em que o festejo é realizado', i::__('Território')],
+                [$place, 'Onde o festejo é realizado', i::__('Local de realização do Festejo')],
+                [$section, 'Quando e onde acontece', i::__('Calendário e Agenda')],
             ] as [$row, $old, $new]) {
                 if (trim((string) $row['title']) === $old) {
                     $conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $row['id'], 'title' => $new]);
@@ -1255,19 +1261,19 @@ return [
 
             $territoryName = "field_{$territory['id']}";
             $conn->executeStatement('UPDATE registration_meta SET value = :new WHERE key = :key AND value = :old', ['key' => $territoryName, 'old' => 'Outro', 'new' => $toInform]);
-            $conn->executeStatement('UPDATE event_meta SET value = :new WHERE key = :key AND value = :old', ['key' => \MDC\Services\FestivityFields::TERRITORY, 'old' => 'Outro', 'new' => $toInform]);
+            $conn->executeStatement('UPDATE event_meta SET value = :new WHERE key = :key AND value = :old', ['key' => Services\FestivityFields::TERRITORY, 'old' => 'Outro', 'new' => $toInform]);
 
             $versions = $conn->fetchAllKeyValue(
                 'SELECT m.id, m.value FROM registration_meta m JOIN registration r ON r.id = m.object_id WHERE r.opportunity_id = :opportunity AND m.key = :key',
-                ['opportunity' => $opportunity->id, 'key' => \MDC\Services\ApprovedVersion::FESTIVITY]
+                ['opportunity' => $opportunity->id, 'key' => Services\ApprovedVersion::FESTIVITY]
             );
 
             foreach ($versions as $id => $value) {
                 $version = json_decode((string) $value, true);
                 $before = $version;
 
-                if (($version['fields'][\MDC\Services\FestivityFields::TERRITORY] ?? null) === 'Outro') {
-                    $version['fields'][\MDC\Services\FestivityFields::TERRITORY] = $toInform;
+                if (($version['fields'][Services\FestivityFields::TERRITORY] ?? null) === 'Outro') {
+                    $version['fields'][Services\FestivityFields::TERRITORY] = $toInform;
                 }
 
                 if (($version['answers'][$territoryName] ?? null) === 'Outro') {
@@ -1294,7 +1300,7 @@ return [
                 }
 
                 $editable = array_values($editable);
-                $added = (int) $row['status'] === \MapasCulturais\Entities\Registration::STATUS_APPROVED
+                $added = (int) $row['status'] === Registration::STATUS_APPROVED
                     ? ["field_{$country}", "field_{$countryOther}", "field_{$region}", "field_{$city}"]
                     : [];
 
@@ -1322,20 +1328,20 @@ return [
     // As notas do período e da agenda do festejo, em parágrafos; nota escrita de outro jeito fica como está. Sem a
     // oportunidade dos festejos, fica pendente.
     'mdc: explica o período e a agenda do festejo' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
         // tipo => [nota antiga, nota nova]
         $notes = [
-            \MDC\Services\FestivityPeriodField::SLUG => [
+            Services\FestivityPeriodField::SLUG => [
                 'A periodicidade e o mês, ou os meses, de sempre.',
-                \MapasCulturais\i::__('Indique a periodicidade de realização do festejo.'),
+                i::__('Indique a periodicidade de realização do festejo.'),
             ],
-            \MDC\Services\FestivityAgendaField::SLUG => [
+            Services\FestivityAgendaField::SLUG => [
                 'Os períodos em que o festejo acontece, cada um com a data, o horário e o local.',
-                \MapasCulturais\i::__("Apresente na Agenda de Festejo a programação composta por data, horário e local de realização do seu Festejo. Se o seu festejo acontece mensalmente, indique a programação de cada mês*.\n\nMantenha a sua agenda sempre atualizada, isso conta para o engajamento do seu festejo no nosso calendário.\n\n*Você poderá reprogramar ou ajustar a agenda sempre que necessário."),
+                i::__("Apresente na Agenda de Festejo a programação composta por data, horário e local de realização do seu Festejo. Se o seu festejo acontece mensalmente, indique a programação de cada mês*.\n\nMantenha a sua agenda sempre atualizada, isso conta para o engajamento do seu festejo no nosso calendário.\n\n*Você poderá reprogramar ou ajustar a agenda sempre que necessário."),
             ],
         ];
 
@@ -1412,17 +1418,17 @@ return [
     // O anexo que depende da pergunta da lei do festejo passa a se chamar Reconhecimento legislação; título trocado à
     // mão fica como está. Sem a oportunidade dos festejos, fica pendente.
     'mdc: dá ao anexo da lei do festejo o título Reconhecimento legislação' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
-        $title = \MapasCulturais\i::__('Reconhecimento legislação');
+        $title = i::__('Reconhecimento legislação');
         $files = $conn->fetchAllKeyValue(
             "SELECT a.id, a.title FROM registration_file_configuration a
              JOIN registration_field_configuration f ON a.conditional_field = 'field_' || f.id AND f.opportunity_id = a.opportunity_id
              WHERE a.opportunity_id = :id AND f.config::jsonb ->> :key = :law",
-            ['id' => $opportunity->id, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'law' => \MDC\Services\FestivityFields::LAW]
+            ['id' => $opportunity->id, 'key' => Services\FestivityPublication::EVENT_KEY, 'law' => Services\FestivityFields::LAW]
         );
 
         if (!$files) {
@@ -1442,14 +1448,14 @@ return [
     // A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e pede pelo menos uma Mestra ou um
     // Mestre; título ou nota trocados à mão ficam como estão. Sem a oportunidade dos festejos, fica pendente.
     'mdc: dá o nome da Rede Nacional à pergunta das Mestras e Mestres do festejo' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
         $conn = App::i()->conn;
         $rows = $conn->fetchAllAssociative(
             'SELECT id, title, description FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
-            ['id' => $opportunity->id, 'type' => \MDC\Services\FestivityMastersField::SLUG]
+            ['id' => $opportunity->id, 'type' => Services\FestivityMastersField::SLUG]
         );
 
         if (!$rows) {
@@ -1459,10 +1465,10 @@ return [
 
         // coluna => [textos antigos, texto novo]
         $texts = [
-            'title' => [['Mestras e Mestres da Rede no festejo'], \MapasCulturais\i::__('Mestras e Mestres da Rede Nacional no Festejo')],
+            'title' => [['Mestras e Mestres da Rede no festejo'], i::__('Mestras e Mestres da Rede Nacional no Festejo')],
             'description' => [
                 ['', 'Busque pelo nome as mestras e os mestres da Rede que participam do festejo. Quem ainda não está na Rede pode ser citado no "Sobre".'],
-                \MapasCulturais\i::__('Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.'),
+                i::__('Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.'),
             ],
         ];
 
@@ -1479,7 +1485,7 @@ return [
     // conta ou já contou com fomento público; as perguntas de cada fonte só aparecem no "Sim". Título trocado à mão fica
     // como está. Sem a oportunidade dos festejos, fica pendente.
     'mdc: pergunta antes das fontes de fomento do festejo se ele conta ou já contou com fomento público' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
@@ -1489,8 +1495,8 @@ return [
             'SELECT id, step_id, display_order, field_type, title, conditional, config FROM registration_field_configuration WHERE opportunity_id = :id ORDER BY display_order, id',
             ['id' => $opportunity->id]
         );
-        $keys = array_keys(\MDC\Services\FestivityFields::fundingSources());
-        $sources = array_values(array_filter($rows, fn ($row) => in_array((json_decode((string) $row['config'], true) ?: [])[\MDC\Services\FestivityPublication::EVENT_KEY] ?? null, $keys, true)));
+        $keys = array_keys(Services\FestivityFields::fundingSources());
+        $sources = array_values(array_filter($rows, fn ($row) => in_array((json_decode((string) $row['config'], true) ?: [])[Services\FestivityPublication::EVENT_KEY] ?? null, $keys, true)));
 
         if (count($sources) !== count($keys)) {
             $app->log->warning('mdc: perguntas das fontes de fomento do festejo não achadas');
@@ -1513,7 +1519,7 @@ return [
 
         $conn->transactional(function () use ($conn, $opportunity, $sources, $first, $section) {
             if ($section && trim((string) $section['title']) === 'Recursos públicos') {
-                $conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $section['id'], 'title' => \MapasCulturais\i::__('Fontes de Fomento')]);
+                $conn->executeStatement('UPDATE registration_field_configuration SET title = :title WHERE id = :id', ['id' => $section['id'], 'title' => i::__('Fontes de Fomento')]);
             }
 
             // A pergunta entra na posição da primeira fonte; o que vem depois desce uma posição.
@@ -1533,7 +1539,7 @@ return [
                 [
                     'id' => $id,
                     'first' => $first['id'],
-                    'title' => \MapasCulturais\i::__('O festejo conta ou já contou com fomento público?'),
+                    'title' => i::__('O festejo conta ou já contou com fomento público?'),
                     'options' => json_encode(['Sim', 'Não'], JSON_UNESCAPED_UNICODE),
                     'order' => $order,
                 ]
@@ -1551,11 +1557,11 @@ return [
     // A pergunta "A instituição é Ponto de Cultura?" sai da pessoa jurídica com fins lucrativos e do órgão público.
     // Sem a oportunidade dos festejos, fica pendente.
     'mdc: tira a pergunta do Ponto de Cultura da pessoa jurídica com fins lucrativos e do órgão público' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
-        $key = \MDC\Services\FestivityPublication::EVENT_KEY;
+        $key = Services\FestivityPublication::EVENT_KEY;
         App::i()->conn->executeStatement(
             "DELETE FROM registration_field_configuration p
              USING registration_field_configuration t
@@ -1565,8 +1571,8 @@ return [
             [
                 'id' => $opportunity->id,
                 'key' => $key,
-                'point' => \MDC\Services\FestivityFields::INSTITUTION_IS_POINT,
-                'producer' => \MDC\Services\FestivityFields::PRODUCER,
+                'point' => Services\FestivityFields::INSTITUTION_IS_POINT,
+                'producer' => Services\FestivityFields::PRODUCER,
             ]
         );
     },
@@ -1574,7 +1580,7 @@ return [
     // As perguntas e os anexos da etapa dos marcadores sociais do festejo passam, na mesma ordem, para o fim da etapa
     // Sobre o Realizador, e a etapa vazia sai. Sem a oportunidade dos festejos, fica pendente.
     'mdc: leva os marcadores sociais do festejo para o fim da etapa Sobre o Realizador' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
@@ -1583,7 +1589,7 @@ return [
         $params = ['id' => $opportunity->id];
         $producer = $conn->fetchOne(
             'SELECT step_id FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> :key = :producer LIMIT 1',
-            [...$params, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'producer' => \MDC\Services\FestivityFields::PRODUCER]
+            [...$params, 'key' => Services\FestivityPublication::EVENT_KEY, 'producer' => Services\FestivityFields::PRODUCER]
         );
         $markers = $conn->fetchOne(
             "SELECT step_id FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = 'agent-owner-field' AND config::jsonb ->> 'entityField' = 'raca' LIMIT 1",
@@ -1626,14 +1632,14 @@ return [
     // O festejo pede, no fim de Quem realiza, o comprovante de que a pessoa ou a instituição é responsável por ele:
     // obrigatório, em PDF ou imagem e visto pela comissão. Sem a oportunidade dos festejos, fica pendente.
     'mdc: pede no festejo o comprovante de que a pessoa ou a instituição é responsável por ele' => function () {
-        if (!$opportunity = (new \MDC\Services\FestivityOpportunity)->get()) {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;
         }
 
         $app = App::i();
         $conn = $app->conn;
         $params = ['id' => $opportunity->id];
-        $title = \MapasCulturais\i::__(\MDC\Services\RecognitionStep::RESPONSIBLE_PROOF);
+        $title = i::__(Services\RecognitionStep::RESPONSIBLE_PROOF);
 
         if ($conn->fetchOne('SELECT 1 FROM registration_file_configuration WHERE opportunity_id = :id AND trim(title) = :title', [...$params, 'title' => $title])) {
             return;
@@ -1641,7 +1647,7 @@ return [
 
         $producer = $conn->fetchAssociative(
             'SELECT id, step_id, display_order FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> :key = :producer LIMIT 1',
-            [...$params, 'key' => \MDC\Services\FestivityPublication::EVENT_KEY, 'producer' => \MDC\Services\FestivityFields::PRODUCER]
+            [...$params, 'key' => Services\FestivityPublication::EVENT_KEY, 'producer' => Services\FestivityFields::PRODUCER]
         );
 
         if (!$producer) {
@@ -1676,7 +1682,7 @@ return [
                     'id' => $id,
                     'producer' => $producer['id'],
                     'title' => $title,
-                    'description' => \MapasCulturais\i::__('Envie um documento que comprove que a pessoa ou a instituição é responsável pelo festejo, em PDF ou imagem (JPG ou PNG).'),
+                    'description' => i::__('Envie um documento que comprove que a pessoa ou a instituição é responsável pelo festejo, em PDF ou imagem (JPG ou PNG).'),
                     'order' => $order,
                     'types' => json_encode(['application/pdf', 'image/jpeg', 'image/png']),
                 ]
@@ -1694,7 +1700,7 @@ return [
     // Quem não localiza o ID do prêmio do Ministério da Cultura envia o comprovante da premiação, logo depois da caixa
     // "Não localizei o meu ID": obrigatório e visto pela comissão. Sem a oportunidade das mestras, fica pendente.
     'mdc: pede o comprovante da premiação do Ministério da Cultura a quem não localizou o ID' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -1702,7 +1708,7 @@ return [
         $conn = $app->conn;
         $missing = $conn->fetchAssociative(
             "SELECT id, display_order FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> 'mdcRole' = :role LIMIT 1",
-            ['id' => $opportunity->id, 'role' => \MDC\Services\PrizeId::ROLE_NOT_FOUND]
+            ['id' => $opportunity->id, 'role' => Services\PrizeId::ROLE_NOT_FOUND]
         );
 
         if (!$missing) {
@@ -1731,8 +1737,8 @@ return [
                 [
                     'id' => $id,
                     'missing' => $missing['id'],
-                    'title' => \MapasCulturais\i::__('Comprovação premiação'),
-                    'description' => \MapasCulturais\i::__('(ex.: certificado ou resultado publicado do edital)'),
+                    'title' => i::__('Comprovação premiação'),
+                    'description' => i::__('(ex.: certificado ou resultado publicado do edital)'),
                     'order' => $order,
                     'field' => "field_{$missing['id']}",
                     'types' => json_encode(['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'image/jpeg', 'image/png']),
@@ -1749,27 +1755,27 @@ return [
     },
 
     'mdc: fecha os campos reabertos que ficaram nos cadastros aprovados das mestras' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
         // A atualização aberta tem a versão aprovada guardada e fica aberta.
-        \MapasCulturais\App::i()->conn->executeStatement(
+        App::i()->conn->executeStatement(
             "UPDATE registration SET editable_fields = '[]', editable_until = now()
              WHERE opportunity_id = :opportunity AND status = :approved
                AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')
                AND NOT EXISTS (SELECT 1 FROM registration_meta v WHERE v.object_id = registration.id AND v.key = :version)",
             [
                 'opportunity' => $opportunity->id,
-                'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED,
-                'version' => \MDC\Services\ApprovedVersion::MASTER,
+                'approved' => Registration::STATUS_APPROVED,
+                'version' => Services\ApprovedVersion::MASTER,
             ]
         );
     },
 
     // Guarda a versão aprovada das mestras aprovadas sem versão, com a data do último parecer.
     'mdc: guarda a versão aprovada das mestras já aprovadas' => function () {
-        if (!$opportunity = (new \MDC\Services\FixedOpportunity)->get()) {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
             return false;
         }
 
@@ -1780,8 +1786,8 @@ return [
                 AND NOT EXISTS (SELECT 1 FROM registration_meta v WHERE v.object_id = r.id AND v.key = :version)',
             [
                 'opportunity' => $opportunity->id,
-                'approved' => \MapasCulturais\Entities\Registration::STATUS_APPROVED,
-                'version' => \MDC\Services\ApprovedVersion::MASTER,
+                'approved' => Registration::STATUS_APPROVED,
+                'version' => Services\ApprovedVersion::MASTER,
             ]
         );
         $opportunity->registerRegistrationMetadata();
@@ -1794,9 +1800,9 @@ return [
                 }
 
                 $registration = $app->repo('Registration')->find($id);
-                \MDC\Services\ApprovedVersion::store($id, \MDC\Services\ApprovedVersion::MASTER, [
-                    'evaluatedAt' => \MDC\Services\ApprovedVersion::evaluatedAt($id),
-                ] + \MDC\Services\ApprovedVersion::answersAndFiles($registration) + ['updatedAt' => null]);
+                Services\ApprovedVersion::store($id, Services\ApprovedVersion::MASTER, [
+                    'evaluatedAt' => Services\ApprovedVersion::evaluatedAt($id),
+                ] + Services\ApprovedVersion::answersAndFiles($registration) + ['updatedAt' => null]);
             }
         } finally {
             $app->enableAccessControl();
