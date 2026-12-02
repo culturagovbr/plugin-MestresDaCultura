@@ -88,6 +88,14 @@ final class Approval
             $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\ApprovedVersion::FESTIVITY, Services\ApprovedVersion::MASTER]));
         });
 
+        // A inscrição gravada é lida de novo na mesma requisição: a versão aprovada e se está no ar.
+        $app->hook('entity(Registration).save:after', function () {
+            /** @var Registration $this */
+            if ($this->id) {
+                Services\ApprovedUpdate::forget($this->id);
+            }
+        });
+
         $app->hook('entity(Registration).remove:before', function () use ($approval) {
             /** @var Registration $this */
             $approval->removing($this);

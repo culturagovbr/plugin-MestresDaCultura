@@ -23,10 +23,13 @@ final class ApprovedVersion
     /** Os tipos de campo que gravam em outra entidade e ficam fora da versão. */
     const ENTITY_FIELD_TYPES = ['agent-owner-field', 'agent-collective-field', 'space-field'];
 
-    /** @return array<string, array> o metadado privado da versão das mestras */
+    /** @return array<string, array> os metadados privados das versões dos festejos e das mestras */
     static function metadata(): array
     {
-        return [self::MASTER => ['label' => i::__('Versão aprovada do cadastro'), 'type' => 'json', 'private' => true]];
+        return [
+            self::FESTIVITY => ['label' => i::__('Versão aprovada do festejo'), 'type' => 'json', 'private' => true],
+            self::MASTER => ['label' => i::__('Versão aprovada do cadastro'), 'type' => 'json', 'private' => true],
+        ];
     }
 
     static function keyOf(Registration $registration): string
@@ -45,17 +48,48 @@ final class ApprovedVersion
         return is_array($version) ? $version : null;
     }
 
-    /** @var array<int, ?array> a versão de cada inscrição já lida nesta requisição */
-    private static array $read = [];
+    // A versão da inscrição, lida uma vez por requisição; `read` vai sempre ao banco.
+    static function approved(Registration $registration): ?array
+    {
+        if (!$registration->id) {
+            return null;
+        }
+
+        $cache = App::i()->rcache;
+        $key = self::cacheKey($registration->id);
+
+        if (!$cache->contains($key)) {
+            $cache->save($key, self::read($registration->id, self::keyOf($registration)));
+        }
+
+        return $cache->fetch($key);
+    }
+
+    // Tira da requisição a versão lida da inscrição.
+    static function forget(int $registrationId): void
+    {
+        App::i()->rcache->delete(self::cacheKey($registrationId));
+    }
+
+    private static function cacheKey(int $registrationId): string
+    {
+        return "mdc.approvedVersion:{$registrationId}";
+    }
 
     /**
      * A resposta que o público vê: a da versão aprovada, quando ela guarda o campo; senão, a resposta ao vivo.
      */
     static function answer(Registration $registration, string $fieldName): mixed
     {
-        $version = $registration->id ? (self::$read[$registration->id] ??= self::read($registration->id, self::keyOf($registration)) ?? []) : [];
+        $answers = self::approved($registration)['answers'] ?? [];
 
-        return array_key_exists($fieldName, $version['answers'] ?? []) ? $version['answers'][$fieldName] : $registration->{$fieldName};
+        return array_key_exists($fieldName, $answers) ? $answers[$fieldName] : $registration->{$fieldName};
+    }
+
+    // A resposta do campo na versão aprovada; sem versão, null.
+    static function approvedAnswer(Registration $registration, string $fieldName): mixed
+    {
+        return self::approved($registration)['answers'][$fieldName] ?? null;
     }
 
     // Aprovado ou, devolvido para correção de uma atualização, ainda no ar com a versão aprovada.
@@ -70,12 +104,12 @@ final class ApprovedVersion
 
     static function store(int $registrationId, string $key, array $version): void
     {
-        unset(self::$read[$registrationId]);
         App::i()->conn->executeStatement(
             "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)
              ON CONFLICT (object_id, key) DO UPDATE SET value = EXCLUDED.value",
             ['id' => $registrationId, 'key' => $key, 'value' => json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)]
         );
+        self::forget($registrationId);
     }
 
     // O envio mais recente de parecer da inscrição.

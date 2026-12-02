@@ -86,7 +86,6 @@ class FestivityPublication
     static function registrationMetadata(): array
     {
         return [
-            self::APPROVED => ['label' => i::__('Versão aprovada do festejo'), 'type' => 'json', 'private' => true],
             self::EVENT => ['label' => i::__('Evento do festejo'), 'type' => 'integer', 'private' => true],
         ];
     }
@@ -286,17 +285,6 @@ class FestivityPublication
         return array_map('intval', $rows);
     }
 
-    // A resposta do campo na versão aprovada da inscrição; sem versão, null.
-    static function approvedAnswer(Registration $registration, string $fieldName): mixed
-    {
-        $stored = $registration->id ? App::i()->conn->fetchOne(
-            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :key',
-            ['id' => $registration->id, 'key' => self::APPROVED]
-        ) : false;
-
-        return json_decode((string) $stored, true)['answers'][$fieldName] ?? null;
-    }
-
     static function registrationOf(Event $event): ?int
     {
         return $event->id ? self::registrationsOf([$event->id])[$event->id] ?? null : null;
@@ -371,6 +359,7 @@ class FestivityPublication
                 $this->settle($registration, $before, $state + ['avisado' => $notified]);
             }
         } finally {
+            ApprovedUpdate::forget($id);
             $app->enableAccessControl();
             $this->attempt(fn () => $app->conn->executeQuery("SELECT pg_advisory_unlock({$lock})", ['id' => $id]), 'a trava da inscrição %d fica até o fim da conexão', $id);
         }
@@ -464,8 +453,8 @@ class FestivityPublication
     {
         $stored = $this->stored($registration->id);
         $previous = $stored['version'];
-        $evaluatedAt = $this->evaluatedAt($registration->id);
-        $isNew = $this->isNew($previous, $evaluatedAt);
+        $evaluatedAt = ApprovedVersion::evaluatedAt($registration->id);
+        $isNew = ApprovedVersion::isNew($previous, $evaluatedAt);
         $event = $stored['event'] ? $this->linkedEvent($stored['event'], $registration) : null;
 
         $written = ($state['situacao'] ?? 'publicada') === 'publicada' || in_array($state['passo'] ?? null, ['campos', 'aviso'], true);
@@ -497,7 +486,7 @@ class FestivityPublication
         $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? [])));
 
         if ($isNew) {
-            $this->storeMeta($registration->id, self::APPROVED, json_encode($version, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            ApprovedVersion::store($registration->id, self::APPROVED, $version);
         }
 
         return $event;
@@ -575,15 +564,12 @@ class FestivityPublication
     /** @return array{event: ?int, version: ?array} o vínculo e a versão gravados, lidos do banco */
     private function stored(int $registrationId): array
     {
-        $rows = App::i()->conn->fetchAllKeyValue(
-            'SELECT key, value FROM registration_meta WHERE object_id = :id AND key IN (:event, :approved)',
-            ['id' => $registrationId, 'event' => self::EVENT, 'approved' => self::APPROVED]
+        $event = App::i()->conn->fetchOne(
+            'SELECT value FROM registration_meta WHERE object_id = :id AND key = :event',
+            ['id' => $registrationId, 'event' => self::EVENT]
         );
 
-        return [
-            'event' => (int) ($rows[self::EVENT] ?? 0) ?: null,
-            'version' => isset($rows[self::APPROVED]) ? json_decode($rows[self::APPROVED], true) : null,
-        ];
+        return ['event' => (int) $event ?: null, 'version' => ApprovedVersion::read($registrationId, self::APPROVED)];
     }
 
     // O evento do dono da inscrição, fora da lixeira, que aponta de volta para ela.
@@ -596,16 +582,6 @@ class FestivityPublication
         );
 
         return $linked ? App::i()->repo('Event')->find($eventId) : null;
-    }
-
-    private function isNew(?array $version, ?string $evaluatedAt): bool
-    {
-        return ApprovedVersion::isNew($version, $evaluatedAt);
-    }
-
-    private function evaluatedAt(int $registrationId): ?string
-    {
-        return ApprovedVersion::evaluatedAt($registrationId);
     }
 
     /**
@@ -706,12 +682,10 @@ class FestivityPublication
     // Com versão nova, fecha os campos reabertos para o dono, no banco e na inscrição carregada.
     private function closeEditing(Registration $registration, ?array $state): void
     {
-        $isNew = $this->isNew($this->stored($registration->id)['version'], $this->evaluatedAt($registration->id));
+        $isNew = ApprovedVersion::isNew($this->stored($registration->id)['version'], ApprovedVersion::evaluatedAt($registration->id));
 
-        if ($registration->editableFields && ($isNew || ($state['passo'] ?? null) === 'campos')) {
-            $registration->editableFields = [];
-            App::i()->conn->executeStatement('UPDATE registration SET editable_fields = :none, editable_until = :now WHERE id = :id', ['none' => '[]', 'now' => date('Y-m-d H:i:s'), 'id' => $registration->id]);
-            $registration->clearPermissionCache();
+        if ($isNew || ($state['passo'] ?? null) === 'campos') {
+            ApprovedVersion::closeEditing($registration);
         }
     }
 }

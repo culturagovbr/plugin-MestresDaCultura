@@ -149,7 +149,7 @@ class FestivityMastersField
     /** @return list<int> os agentes do campo na versão aprovada da inscrição */
     private static function approved(Registration $registration, string $fieldName): array
     {
-        $answer = FestivityPublication::approvedAnswer($registration, $fieldName) ?? [];
+        $answer = ApprovedVersion::approvedAnswer($registration, $fieldName) ?? [];
 
         return array_map('intval', is_array($answer) ? $answer : (array) self::unserialize($answer));
     }

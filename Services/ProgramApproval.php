@@ -27,6 +27,7 @@ class ProgramApproval
         } elseif ($program) {
             ApprovedVersion::writeMaster($registration);
             $this->seal->apply($registration);
+            ApprovedUpdate::forget($registration->id);
             (new MasterPublicData)->publish($registration);
             (new Moderation)->notifyApproved($registration, $this->seal->relationOf($registration)?->singleUrl);
         }
@@ -56,6 +57,7 @@ class ProgramApproval
             $this->publication->sync($registration);
         } elseif ($program) {
             $this->seal->remove($registration);
+            ApprovedUpdate::forget($registration->id);
             (new MasterPublicData)->clear($registration->owner);
         }
     }

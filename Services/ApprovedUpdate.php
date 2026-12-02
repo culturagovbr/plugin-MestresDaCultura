@@ -23,6 +23,8 @@ final class ApprovedUpdate
     const FROM_KEY = 'mdcUpdateFrom';
     const UNTIL_KEY = 'mdcUpdateUntil';
 
+    private const ON_THE_AIR_CACHE = 'mdc.approvedUpdate.onTheAir:';
+
     /**
      * Se o dono pode abrir, já abriu ou já reenviou a atualização, ou se a gestão a fechou; `null` fora do cadastro
      * aprovado e no ar, sem versão aprovada guardada ou sem campo liberado para a comissão.
@@ -34,7 +36,7 @@ final class ApprovedUpdate
         }
 
         return match (true) {
-            !$registration->editableFields && !ApprovedVersion::read($registration->id, ApprovedVersion::keyOf($registration)) => null,
+            !$registration->editableFields && !ApprovedVersion::approved($registration) => null,
             !$registration->editableFields && !self::formFields($registration) => null,
             !$registration->editableFields => self::window($registration)['open'] ? self::AVAILABLE : self::CLOSED,
             $registration->editSentTimestamp !== null => self::SENT,
@@ -42,8 +44,20 @@ final class ApprovedUpdate
         };
     }
 
-    // No ar: o festejo publicado no Calendário; a mestra com o selo da Rede.
+    // No ar, lido uma vez por requisição: o festejo publicado no Calendário; a mestra com o selo da Rede.
     private static function isOnTheAir(Registration $registration): bool
+    {
+        $cache = App::i()->rcache;
+        $key = self::ON_THE_AIR_CACHE . $registration->id;
+
+        if (!$cache->contains($key)) {
+            $cache->save($key, self::readOnTheAir($registration));
+        }
+
+        return $cache->fetch($key);
+    }
+
+    private static function readOnTheAir(Registration $registration): bool
     {
         $program = (new ProgramOpportunities)->registrationPhaseOf($registration->opportunity);
 
@@ -74,6 +88,7 @@ final class ApprovedUpdate
         );
         App::i()->em->refresh($registration);
         $registration->clearPermissionCache();
+        self::forget($registration->id);
 
         return $opened === 1;
     }
@@ -97,10 +112,7 @@ final class ApprovedUpdate
             return $fields;
         }
 
-        $profile = array_map(fn ($field) => $field->fieldName, array_filter(
-            (array) $registration->opportunity->registrationFieldConfigurations,
-            fn ($field) => in_array($field->fieldType, ApprovedVersion::ENTITY_FIELD_TYPES, true)
-        ));
+        $profile = array_keys(array_filter(self::fieldTypes($registration), fn ($type) => in_array($type, ApprovedVersion::ENTITY_FIELD_TYPES, true)));
 
         return array_values(array_diff(array_intersect($fields, self::released($registration)), $profile));
     }
@@ -132,16 +144,13 @@ final class ApprovedUpdate
     static function window(Registration $registration): array
     {
         $phase = $registration->opportunity->evaluationMethodConfiguration;
-        $meta = $phase?->id ? App::i()->conn->fetchAllKeyValue(
-            'SELECT key, value FROM evaluationmethodconfiguration_meta WHERE object_id = :id AND key IN (:keys)',
-            ['id' => $phase->id, 'keys' => [self::OPEN_KEY, self::FROM_KEY, self::UNTIL_KEY]],
-            ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
-        ) : [];
-        $switch = filter_var($meta[self::OPEN_KEY] ?? true, FILTER_VALIDATE_BOOLEAN);
-        $from = ($meta[self::FROM_KEY] ?? '') !== '' ? strtotime($meta[self::FROM_KEY]) : false;
-        $until = ($meta[self::UNTIL_KEY] ?? '') !== '' ? strtotime($meta[self::UNTIL_KEY]) : false;
+        $switch = (bool) ($phase?->{self::OPEN_KEY} ?? true);
+        $from = (string) $phase?->{self::FROM_KEY};
+        $until = (string) $phase?->{self::UNTIL_KEY};
+        $from = $from !== '' ? strtotime($from) : false;
+        $until = $until !== '' ? strtotime($until) : false;
         $now = time();
-        $format = fn (int $time) => date('d/m/Y', $time) . ' às ' . date('H:i', $time);
+        $format = fn (int $time) => sprintf(i::__('%s às %s'), date('d/m/Y', $time), date('H:i', $time));
 
         return [
             'open' => $switch && (!$from || $now >= $from) && (!$until || $now <= $until),
@@ -153,12 +162,8 @@ final class ApprovedUpdate
     /** @return list<string> os campos e anexos do formulário liberados para a comissão, sem os campos do perfil */
     private static function formFields(Registration $registration): array
     {
-        $opportunity = $registration->opportunity;
-        $fields = array_map(fn ($field) => $field->fieldName, array_filter(
-            (array) $opportunity->registrationFieldConfigurations,
-            fn ($field) => !in_array($field->fieldType, ApprovedVersion::ENTITY_FIELD_TYPES, true)
-        ));
-        $files = array_map(fn ($file) => $file->fileGroupName, (array) $opportunity->registrationFileConfigurations);
+        $fields = array_keys(array_filter(self::fieldTypes($registration), fn ($type) => !in_array($type, ApprovedVersion::ENTITY_FIELD_TYPES, true)));
+        $files = array_map(fn ($file) => $file->fileGroupName, (array) $registration->opportunity->registrationFileConfigurations);
 
         return array_values(array_intersect([...$fields, ...$files], self::released($registration)));
     }
@@ -171,8 +176,23 @@ final class ApprovedUpdate
         return array_keys(array_filter($configuration, fn ($value) => $value === true || $value === 'true'));
     }
 
+    /** @return array<string, string> o tipo de cada campo do formulário, pelo nome do campo */
+    private static function fieldTypes(Registration $registration): array
+    {
+        $fields = (array) $registration->opportunity->registrationFieldConfigurations;
+
+        return array_combine(array_map(fn ($field) => $field->fieldName, $fields), array_map(fn ($field) => $field->fieldType, $fields));
+    }
+
     private static function wasApproved(Registration $registration): bool
     {
-        return ApprovedVersion::read($registration->id, ApprovedVersion::keyOf($registration)) !== null;
+        return ApprovedVersion::approved($registration) !== null;
+    }
+
+    // Tira da requisição o que foi lido da inscrição: a versão aprovada e se está no ar.
+    static function forget(int $registrationId): void
+    {
+        ApprovedVersion::forget($registrationId);
+        App::i()->rcache->delete(self::ON_THE_AIR_CACHE . $registrationId);
     }
 }

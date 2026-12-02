@@ -296,7 +296,7 @@ class FestivityAgendaField
     /** @return list<int> os locais existentes da agenda na versão aprovada da inscrição */
     private static function approvedPlaces(Registration $registration, string $fieldName): array
     {
-        $answer = FestivityPublication::approvedAnswer($registration, $fieldName);
+        $answer = ApprovedVersion::approvedAnswer($registration, $fieldName);
         $answer = is_array($answer) ? $answer : (array) self::unserialize($answer);
 
         return array_values(array_filter(array_map('intval', array_column((array) ($answer['locais'] ?? []), 'id'))));
