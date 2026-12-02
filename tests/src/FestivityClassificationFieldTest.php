@@ -6,7 +6,10 @@ use MapasCulturais\Entities\Registration;
 use MDC\Entities\Node;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityFields;
+use MDC\Services\FestivityProfile;
 use MDC\Services\FestivityPublication;
+use MDC\Services\FestivitySeal;
+use MDC\Services\ProgramSeal;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RegistrationDirector;
@@ -282,10 +285,33 @@ class FestivityClassificationFieldTest extends TestCase
         $this->assertSame(self::SEGMENT, $event->{FestivityFields::SEGMENT});
         $this->assertSame(['Carnaval', 'Congadas'], (array) $event->{FestivityFields::TYPOLOGIES}, 'As tipologias em lista');
         $this->assertSame(
-            [FestivityFields::SEGMENT => self::SEGMENT, FestivityFields::TYPOLOGIES => ['Carnaval', 'Congadas'], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => "|{$this->idOf(self::SEGMENT)}|{$this->idOf('Carnaval')}|{$this->idOf('Congadas')}|"],
+            [FestivityFields::SEGMENT => self::SEGMENT, FestivityFields::TYPOLOGIES => ['Carnaval', 'Congadas'], FestivityFields::OTHER_TYPOLOGY => '', FestivityFields::NODES => "|{$this->idOf(self::SEGMENT)}|{$this->idOf('Carnaval')}|{$this->idOf('Congadas')}|", FestivityFields::SUBTYPOLOGIES => []],
             array_intersect_key($this->approvedVersion()['fields'], array_flip(FestivityClassificationField::COPIED_EVENT_KEYS)),
             'A versão guarda o que foi ao evento'
         );
+    }
+
+    function testTheApprovedSubtypologyReachesTheEventAndThePageWithoutTheUnidentified()
+    {
+        $frevo = $this->subtypology('Frevo', 'Carnaval');
+        $this->createFestivityRegistration();
+        $field = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true);
+        $choice = $this->choice(['Carnaval', 'Congadas']);
+        $choice['nodes'][] = $frevo;
+        $choice['others'][] = ['parent' => $this->idOf('Carnaval'), 'text' => 'Bloco de rua'];
+        $choice['more'] = [['at' => 'n' . $this->idOf('Congadas'), 'unidentified' => true]];
+        $this->fill($field, json_encode($choice));
+
+        $this->approve();
+        $event = $this->event();
+
+        $this->assertSame(['Carnaval', 'Congadas'], (array) $event->{FestivityFields::TYPOLOGIES}, 'A subtipologia não entra nas tipologias');
+        $this->assertSame(['Carnaval › Frevo', 'Carnaval › Bloco de rua'], (array) $event->{FestivityFields::SUBTYPOLOGIES}, 'Sem o "Não identificado"');
+        $this->assertStringContainsString("|{$frevo}|", $event->{FestivityFields::NODES}, 'A busca acha pela subtipologia');
+
+        $this->logout();
+        $profile = (new FestivityProfile(new FestivitySeal, new ProgramSeal))->of($event);
+        $this->assertSame(['Carnaval' => ['Frevo', 'Bloco de rua']], $profile['subtypologies']);
     }
 
     function testAnUnansweredClassificationLeavesTheEventAndAHiddenOneClearsIt()
