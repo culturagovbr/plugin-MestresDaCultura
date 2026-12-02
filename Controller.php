@@ -448,7 +448,6 @@ class Controller extends \MapasCulturais\Controller
 
     // Uma página da fila "Não encontrou?" (ver OtherQueue): `@limit`, `@page` e `@keyword` na consulta e os números,
     // contagens e totais no cabeçalho `API-Metadata`. `status`: pending (padrão) ou decided; `decision` filtra os tratados.
-    // Na primeira página dos pendentes, `waiting` traz os textos aninhados da Atuação, só para leitura.
     function GET_curationOthers()
     {
         $this->requireCurator();
@@ -471,10 +470,17 @@ class Controller extends \MapasCulturais\Controller
             'keyword' => $keyword,
             'counts' => $result['counts'],
             'totals' => $result['totals'],
-            'waiting' => $status === OtherQueue::PENDING && $page === 1 ? $queue->waiting() : [],
         ]));
 
         $this->json($result['entries']);
+    }
+
+    // Os textos aninhados da Atuação na fila "Não encontrou?", só para leitura (ver OtherQueue::waiting).
+    function GET_curationOthersWaiting()
+    {
+        $this->requireCurator();
+
+        $this->json((new OtherQueue($this->requestedTree($this->data, queue: true)))->waiting());
     }
 
     // `parent` é onde o texto foi escrito; `place`, onde o item novo entra (sem ele, vira segmento).

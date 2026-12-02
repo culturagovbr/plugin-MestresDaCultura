@@ -113,14 +113,13 @@ app.component('mdc-tree-others', {
                 const { items, metadata } = await this.curation.readPage('curationOthers', query, abort.signal);
 
                 list.items = page === 1 ? items : [...list.items, ...items];
-
-                if (name === 'pending' && page === 1) {
-                    this.waiting = metadata.waiting || [];
-                }
-
                 list.metadata = metadata;
                 list.page = page;
                 list.loading = false;
+
+                if (name === 'pending' && page === 1) {
+                    this.waiting = await this.curation.read('curationOthersWaiting', { tree: this.curation.definition.key });
+                }
             } catch (error) {
                 if (error.name !== 'AbortError') {
                     this.failed = true;
