@@ -23,6 +23,7 @@ class MasterUpdateTest extends TestCase
 {
     use CapturesLog;
     use ModeratedRegistration;
+    use RunsDbUpdate;
     use RunsJobs;
     use OpportunityBuilder;
     use RequestFactory;
@@ -109,17 +110,88 @@ class MasterUpdateTest extends TestCase
 
     function testTheManagementClosesTheMastersUpdate()
     {
-        $phase = $this->registration()->opportunity->evaluationMethodConfiguration->id;
-        $this->app->conn->insert('evaluationmethodconfiguration_meta', [
-            'id' => $this->app->conn->fetchOne("SELECT nextval('evaluationmethodconfiguration_meta_id_seq')"),
-            'object_id' => $phase,
-            'key' => ApprovedUpdate::OPEN_KEY,
-            'value' => '0',
-        ]);
-        $this->app->em->clear();
+        $this->configureUpdate([ApprovedUpdate::OPEN_KEY => '0']);
 
         $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()));
         $this->assertSame(409, $this->openAs($this->registration()->owner->user));
+    }
+
+    function testTheMastersUpdateFollowsThePeriodOfTheManagement()
+    {
+        $this->configureUpdate([ApprovedUpdate::FROM_KEY => '2099-03-01 08:00', ApprovedUpdate::UNTIL_KEY => null]);
+        $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()), 'Antes do início');
+
+        $this->configureUpdate([ApprovedUpdate::FROM_KEY => '2020-01-01 00:00', ApprovedUpdate::UNTIL_KEY => '2021-06-30 18:00']);
+        $this->assertSame(ApprovedUpdate::CLOSED, ApprovedUpdate::situationOf($this->registration()), 'Depois do fim');
+
+        $this->configureUpdate([ApprovedUpdate::UNTIL_KEY => '2099-12-31 23:59']);
+        $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()), 'Dentro do período');
+        $this->assertSame(200, $this->openAs($this->registration()->owner->user));
+    }
+
+    function testAnOpenMastersUpdateGoesOnAfterTheClosing()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $this->configureUpdate([ApprovedUpdate::OPEN_KEY => '0']);
+
+        $this->assertSame(ApprovedUpdate::OPEN, ApprovedUpdate::situationOf($this->registration()));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+    }
+
+    function testTheProfileFieldIsNotWrittenDuringTheUpdate()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $agent = $this->registration()->owner;
+        $before = $agent->longDescription;
+
+        $this->patchAs($owner, [$this->biography => 'Biografia sem moderação', $this->name => 'Celina de Oxum']);
+
+        $this->app->em->clear();
+        $this->assertSame($before, $this->app->repo('Agent')->find($agent->id)->longDescription, 'O perfil não muda');
+        $this->assertNull($this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, $this->biography]) ?: null, 'A resposta do perfil não é gravada');
+        $this->assertSame('Celina de Oxum', $this->registration()->{$this->name}, 'O campo liberado é gravado');
+    }
+
+    // Apaga a versão guardada da mestra aprovada.
+    private function forgetTheVersion(): void
+    {
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\ApprovedVersion::MASTER]);
+        $this->app->em->clear();
+    }
+
+    function testAnApprovedMasterWithoutTheVersionDoesNotOpenTheUpdate()
+    {
+        $this->forgetTheVersion();
+
+        $this->assertNull(ApprovedUpdate::situationOf($this->registration()));
+        $this->assertSame(409, $this->openAs($this->registration()->owner->user));
+    }
+
+    function testTheDbUpdateStoresTheVersionOfTheMastersAlreadyApproved()
+    {
+        $this->forgetTheVersion();
+        $opportunity = $this->registration()->opportunity;
+        $opportunity->unregisterRegistrationMetadata();
+
+        $this->runUpdate('mdc: guarda a versão aprovada das mestras já aprovadas', $opportunity);
+
+        $version = \MDC\Services\ApprovedVersion::read($this->registrationId, \MDC\Services\ApprovedVersion::MASTER);
+        $this->assertSame('Celina', $version['answers'][$this->name] ?? null);
+        $this->assertNotNull($version['evaluatedAt'] ?? null);
+        $this->assertNull($version['updatedAt'] ?? null);
+        $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()));
+    }
+
+    function testTheDbUpdateThatClosesLeftoverFieldsKeepsAnOpenUpdate()
+    {
+        $this->assertSame(200, $this->openAs($this->registration()->owner->user));
+
+        $this->runUpdate('mdc: fecha os campos reabertos que ficaram nos cadastros aprovados das mestras', $this->registration()->opportunity);
+
+        $this->assertSame(ApprovedUpdate::OPEN, ApprovedUpdate::situationOf($this->registration()));
     }
 
     function testAQuestionAddedAfterTheApprovalDoesNotBlockTheUpdate()

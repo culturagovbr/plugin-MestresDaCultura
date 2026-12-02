@@ -160,4 +160,35 @@ trait ModeratedRegistration
 
         return $this->app->response->getStatusCode();
     }
+
+    // O PATCH do dono no cadastro; devolve o status da resposta.
+    private function patchAs(User $user, array $data): int
+    {
+        $this->login($this->app->repo('User')->find($user->id));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$this->registrationId], $data), false);
+
+        return $this->app->response->getStatusCode();
+    }
+
+    // Grava a configuração da atualização na fase de moderação da oportunidade.
+    private function configureUpdate(array $values): void
+    {
+        $phase = $this->registration()->opportunity->evaluationMethodConfiguration->id;
+
+        foreach ($values as $key => $value) {
+            $this->app->conn->executeStatement('DELETE FROM evaluationmethodconfiguration_meta WHERE object_id = ? AND key = ?', [$phase, $key]);
+
+            if ($value !== null) {
+                $this->app->conn->insert('evaluationmethodconfiguration_meta', [
+                    'id' => $this->app->conn->fetchOne("SELECT nextval('evaluationmethodconfiguration_meta_id_seq')"),
+                    'object_id' => $phase,
+                    'key' => $key,
+                    'value' => $value,
+                ]);
+            }
+        }
+
+        $this->app->em->clear();
+    }
 }
