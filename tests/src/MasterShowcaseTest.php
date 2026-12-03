@@ -110,13 +110,13 @@ class MasterShowcaseTest extends TestCase
     function testShowsTheMostRecentlyApprovedMastersWithPublicDataOnly()
     {
         $older = $this->master('Maria da Silva', 'Mestra Maria', 'Olinda, PE', ['Artífice'], 10);
-        $newer = $this->master('João Santos', 'Mestre João', 'Juazeiro do Norte, CE', ['Carnaval', 'Folia de Reis'], 2);
+        $newer = $this->master('João Santos', 'Mestre João', 'Juazeiro do Norte, CE', ['Carnaval', 'Folia e Festa de Reis'], 2);
 
         $highlights = (new MasterShowcase)->highlights();
 
         $this->assertSame([$newer->id, $older->id], array_column($highlights, 'id'), 'Os aprovados mais recentes primeiro');
         $this->assertSame('Mestre João', $highlights[0]['knownAs']);
-        $this->assertSame(['Carnaval', 'Folia de Reis'], $highlights[0]['activities'], 'As atividades marcadas, sem o segmento acima delas');
+        $this->assertSame(['Carnaval', 'Folia e Festa de Reis'], $highlights[0]['activities'], 'As atividades marcadas, sem o segmento acima delas');
         $this->assertSame('Juazeiro do Norte, CE', $highlights[0]['city']);
         $this->assertSame($newer->singleUrl, $highlights[0]['url']);
         $this->assertStringStartsWith('Aprendeu com a avó. Ensina', $highlights[0]['summary'], 'Sem mini bio, o começo da descrição longa');

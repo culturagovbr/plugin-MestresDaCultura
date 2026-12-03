@@ -136,6 +136,10 @@ class MasterPortfolioTest extends TestCase
             $link->save(true);
         }
 
+        $conn = $this->app->em->getConnection();
+        $saberes = (int) $conn->fetchOne("SELECT id FROM mdc_tree_node WHERE tree = 'atuacao' AND parent_id IS NULL AND name = 'Saberes e Ofícios' AND status > 0");
+        $artesanato = (int) $conn->fetchOne('SELECT id FROM mdc_tree_node WHERE parent_id = ? AND name = ? AND status > 0', [$saberes, 'Artesanato']);
+
         $answers += [
             'nascimento' => self::PRIVATE_VALUES[0], 'raca' => self::PRIVATE_VALUES[1], 'emailPrivado' => self::PRIVATE_VALUES[2],
             'semSecao' => self::PRIVATE_VALUES[7], 'notorioOutro' => '', 'beneficio' => self::PRIVATE_VALUES[4], 'nova' => self::PRIVATE_VALUES[5], 'id' => self::PRIVATE_VALUES[6],
@@ -143,7 +147,7 @@ class MasterPortfolioTest extends TestCase
             'estado' => 'Sim', 'estadoEdital' => 'Mestres do Ceará 2019', 'municipio' => 'Sim', 'municipioEdital' => 'Saberes de Cunha 2021',
             'aceiteEmail' => true, 'email' => 'publico@example.com', 'aceiteTelefone' => false, 'telefone' => self::PRIVATE_VALUES[3],
             'festejo' => 'Sim', 'festejoNome' => 'Festa do 13 de Maio', 'festejoAnos' => 35, 'festejoPais' => 'Brasil', 'festejoLugar' => 'Cunha, SP', 'festejoFora' => 'Portugal, Lisboa',
-            'atuacao' => ['nodes' => [['id' => 1, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => 4, 'parent' => 1, 'name' => 'Artesanato']], 'others' => [['parent' => 1, 'text' => 'Outro livre']], 'more' => [['at' => 'n1.t', 'text' => 'Bilro'], ['at' => 'n1.t.t', 'unidentified' => true]]],
+            'atuacao' => ['nodes' => [['id' => $saberes, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => $artesanato, 'parent' => $saberes, 'name' => 'Artesanato']], 'others' => [['parent' => $saberes, 'text' => 'Outro livre']], 'more' => [['at' => "n{$saberes}.t", 'text' => 'Bilro'], ['at' => "n{$saberes}.t.t", 'unidentified' => true]]],
         ];
 
         foreach ($answers as $identifier => $value) {

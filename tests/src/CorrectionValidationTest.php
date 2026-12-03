@@ -50,6 +50,15 @@ class CorrectionValidationTest extends TestCase
     }
 
     /** Enviado; com `$reopened`, devolvido com esses campos reabertos e a correção ainda não enviada. */
+    /** @return int[] ids de Saberes e Ofícios e de Artesanato, na árvore de atuação */
+    private function artesanato(): array
+    {
+        $conn = $this->app->em->getConnection();
+        $saberes = (int) $conn->fetchOne("SELECT id FROM mdc_tree_node WHERE tree = 'atuacao' AND parent_id IS NULL AND name = 'Saberes e Ofícios' AND status > 0");
+
+        return [$saberes, (int) $conn->fetchOne('SELECT id FROM mdc_tree_node WHERE parent_id = ? AND name = ? AND status > 0', [$saberes, 'Artesanato'])];
+    }
+
     private function registrationIn(Opportunity $opportunity, ?array $reopened, array $values = []): Registration
     {
         $registration = $this->registrationDirector->createDraftRegistrations($opportunity, 1)[0];
@@ -125,7 +134,7 @@ class CorrectionValidationTest extends TestCase
         $opportunity = $this->createOpportunity();
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
         $acting = $this->field('atuacao');
-        $short = ['nodes' => [1, 4], 'others' => []];
+        $short = ['nodes' => $this->artesanato(), 'others' => []];
 
         $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $short])->getSendValidationErrors();
         $this->assertContains(ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato']), $reopened[$acting] ?? [], 'Reaberta, a Atuação vai até a Atividade');
@@ -139,7 +148,8 @@ class CorrectionValidationTest extends TestCase
         $opportunity = $this->createOpportunity();
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
         $acting = $this->field('atuacao');
-        $old = ['nodes' => [1, 4], 'others' => [], 'more' => [['at' => 'n4', 'unidentified' => true], ['at' => 'n4.u', 'text' => 'Pote']]];
+        [, $artesanato] = $this->artesanato();
+        $old = ['nodes' => $this->artesanato(), 'others' => [], 'more' => [['at' => "n{$artesanato}", 'unidentified' => true], ['at' => "n{$artesanato}.u", 'text' => 'Pote']]];
         $message = ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado › Outro: Pote']);
 
         $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $old])->getSendValidationErrors();

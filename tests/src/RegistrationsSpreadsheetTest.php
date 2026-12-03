@@ -121,7 +121,7 @@ class RegistrationsSpreadsheetTest extends TestCase
     {
         $registration = $this->registration();
         $field = $this->field('atuacao');
-        $ids = $this->path('Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas');
+        $ids = $this->path('Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas, Charruas e Tranças');
 
         $this->app->controller('registration')->setEntityProperties($registration, [
             $field => ['nodes' => $ids, 'others' => [['parent' => $ids[2], 'text' => 'Couro de bode']]],
@@ -133,7 +133,7 @@ class RegistrationsSpreadsheetTest extends TestCase
         $rows = array_column($this->batch($this->job($registration, "number,{$field}")), $field, 'number');
 
         $this->assertSame(
-            'Saberes e Ofícios › Artesanato › Couro › Bruacas | Saberes e Ofícios › Artesanato › Couro › Outro: Couro de bode',
+            'Saberes e Ofícios › Artesanato › Couro › Bruacas, Charruas e Tranças | Saberes e Ofícios › Artesanato › Couro › Outro: Couro de bode',
             $rows[$registration->number] ?? null,
             'O job apaga as quebras de linha da célula: os caminhos vão separados por " | "'
         );

@@ -50,7 +50,7 @@ class TreeLoadTest extends TestCase
 
     function testLoadsEveryNodeOfTheSpreadsheet()
     {
-        $this->assertSame(356, $this->repo()->count(['status' => Node::STATUS_ENABLED, 'tree' => Node::TREE_ACTING]));
+        $this->assertSame(776, $this->repo()->count(['status' => Node::STATUS_ENABLED, 'tree' => Node::TREE_ACTING]));
         $this->assertCount(7, $this->repo()->findTree());
     }
 
@@ -60,7 +60,7 @@ class TreeLoadTest extends TestCase
             "SELECT level, COUNT(*) FROM mdc_tree_node WHERE tree = 'atuacao' GROUP BY level ORDER BY level"
         );
 
-        $this->assertEquals([1 => 7, 2 => 129, 3 => 151, 4 => 69], $levels);
+        $this->assertEquals([1 => 7, 2 => 94, 3 => 193, 4 => 482], $levels);
     }
 
     function testMatchesTheJsonFileInContentAndOrder()
@@ -81,8 +81,8 @@ class TreeLoadTest extends TestCase
         $tree = $this->repo()->findTree();
 
         foreach ([
-            ['Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas'],
-            ['Música e Instrumentos Populares', 'Zabumba', 'Zabumbeiro'],
+            ['Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas, Charruas e Tranças'],
+            ['Música e Instrumentos Populares', 'Instrumentação Musical', 'Zabumba', 'Zabumbeiro'],
             ['Identidades e Territórios', 'Cultura dos Geraizeiros'],
         ] as $path) {
             $node = $this->follow($tree, $path);
@@ -90,13 +90,6 @@ class TreeLoadTest extends TestCase
             $this->assertNotNull($node, implode(' > ', $path));
             $this->assertSame($path, $this->repo()->findPath($node->id));
         }
-    }
-
-    function testDoesNotRepeatTheParentAsItsOwnChild()
-    {
-        $batuqueiro = $this->follow($this->repo()->findTree(), ['Música e Instrumentos Populares', 'Batuqueiro']);
-
-        $this->assertSame([], $batuqueiro->children);
     }
 
     function testRecordsTheCreationRevisionOfEachNode()
@@ -117,6 +110,6 @@ class TreeLoadTest extends TestCase
 
         $updates[self::UPDATE]();
 
-        $this->assertSame(356, $this->repo()->count(['tree' => Node::TREE_ACTING]));
+        $this->assertSame(776, $this->repo()->count(['tree' => Node::TREE_ACTING]));
     }
 }

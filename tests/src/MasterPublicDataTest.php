@@ -61,7 +61,7 @@ class MasterPublicDataTest extends TestCase
         $this->app->config[ProgramSeal::CONFIG_KEY] = $seal->id;
     }
 
-    // Enviada, com a atuação (Carnaval e Folia de Reis, em Celebrações e Rituais), a cidade e o nome artístico; sem
+    // Enviada, com a atuação (Carnaval e Folia e Festa de Reis, em Celebrações e Rituais), a cidade e o nome artístico; sem
     // resposta no campo do nome, ele fica só no perfil.
     private function registration(bool $answerTheName = true): Registration
     {
@@ -70,7 +70,7 @@ class MasterPublicDataTest extends TestCase
         $registration->registerFieldsMetadata();
 
         $nodes = [];
-        foreach (['Carnaval', 'Folia de Reis'] as $name) {
+        foreach (['Carnaval', 'Folia e Festa de Reis'] as $name) {
             $node = $this->app->conn->fetchAssociative("SELECT id, parent_id FROM mdc_tree_node WHERE name = :name AND tree = 'atuacao' ORDER BY level LIMIT 1", ['name' => $name]);
             $nodes[$node['parent_id']] = ['id' => (int) $node['parent_id'], 'parent' => null, 'name' => 'Celebrações e Rituais'];
             $nodes[$node['id']] = ['id' => (int) $node['id'], 'parent' => (int) $node['parent_id'], 'name' => $name];
@@ -123,7 +123,7 @@ class MasterPublicDataTest extends TestCase
         $this->assertSame('PE', $agent->{MasterPublicData::UF});
         $this->assertSame('Nordeste', $agent->{MasterPublicData::REGION});
         $this->assertSame('Olinda, PE', $agent->{MasterPublicData::CITY});
-        $this->assertSame('Carnaval, Folia de Reis', $agent->{MasterPublicData::ACTIVITIES});
+        $this->assertSame('Carnaval, Folia e Festa de Reis', $agent->{MasterPublicData::ACTIVITIES});
         $carnaval = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Carnaval' AND tree = 'atuacao' ORDER BY level LIMIT 1");
         $this->assertStringContainsString("|{$carnaval}|", (string) $agent->{MasterPublicData::ACTING}, 'Os itens da atuação, para o filtro');
     }
@@ -240,7 +240,7 @@ class MasterPublicDataTest extends TestCase
         $this->assertSame('Mestra Maria', $agent->{MasterPublicData::KNOWN_AS});
         $this->assertSame('Olinda, PE', $agent->{MasterPublicData::CITY});
         $this->assertSame('PE', $agent->{MasterPublicData::UF});
-        $this->assertSame('Carnaval, Folia de Reis', $agent->{MasterPublicData::ACTIVITIES});
+        $this->assertSame('Carnaval, Folia e Festa de Reis', $agent->{MasterPublicData::ACTIVITIES});
         $this->assertNotSame('|1|', $agent->{MasterPublicData::ACTING});
         $this->assertSame('Editado no PATCH', $agent->shortDescription, 'O resto da edição segue');
     }

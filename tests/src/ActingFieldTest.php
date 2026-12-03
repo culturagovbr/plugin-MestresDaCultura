@@ -24,7 +24,7 @@ class ActingFieldTest extends TestCase
         AgentDirector,
         UserDirector;
 
-    private const PATH = ['Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas'];
+    private const PATH = ['Saberes e Ofícios', 'Artesanato', 'Couro', 'Bruacas, Charruas e Tranças'];
 
     /** @return int[] ids da raiz até o último nome do caminho */
     private function ids(string ...$path): array
@@ -179,7 +179,7 @@ class ActingFieldTest extends TestCase
 
         $value = ['nodes' => $this->snapshotOf($ids), 'others' => [['parent' => $ids[2], 'text' => 'Couro de bode']]];
 
-        $this->assertSame(['Couro', 'Bruacas', 'Outro: Couro de bode'], ActingField::removedFromTree($value));
+        $this->assertSame(['Couro', 'Bruacas, Charruas e Tranças', 'Outro: Couro de bode'], ActingField::removedFromTree($value));
     }
 
     function testPointsOutNothingWhenTheTreeIsIntact()
@@ -388,7 +388,7 @@ class ActingFieldTest extends TestCase
 
         $errors = $this->reload($registration)->getSendValidationErrors()[$field] ?? [];
 
-        $this->assertContains(ActingField::staleMessage(['Couro', 'Bruacas']), $errors);
+        $this->assertContains(ActingField::staleMessage(['Couro', 'Bruacas, Charruas e Tranças']), $errors);
     }
 
     function testSendingFreezesTheAnswer()
