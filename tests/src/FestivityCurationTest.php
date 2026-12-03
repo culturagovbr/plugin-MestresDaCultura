@@ -331,6 +331,40 @@ class FestivityCurationTest extends TestCase
         $this->assertSame([], $this->get('curationOthers', ['tree' => $tree])[1], 'Tratado, sai dos pendentes');
     }
 
+    function testTheSubtypologyWrittenBelowAWrittenTypologyWaitsInTheQueue()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $tree = Node::TREE_FESTIVITY_CLASSIFICATION;
+        $segment = $this->nodeOf($tree, 'Celebrações e Rituais');
+        $opportunity = $this->opportunityBuilder
+            ->reset(owner: $this->app->user->profile, owner_entity: $this->app->user->profile)
+            ->fillRequiredProperties()
+            ->save()
+            ->firstPhase()
+                ->setRegistrationPeriod(new Open)
+                ->createStep('etapa')
+                ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
+                ->done()
+            ->save()
+            ->refresh()
+            ->getInstance();
+        [$registration] = $this->registrationDirector->createDraftRegistrations($opportunity, 1);
+        $registration->opportunity->registerRegistrationMetadata();
+        $registration->registerFieldsMetadata();
+        App::i()->controller('registration')->setEntityProperties($registration, [$this->opportunityBuilder->getFieldName('classificacao') => [
+            'nodes' => [$segment->id],
+            'others' => [['parent' => $segment->id, 'text' => 'Festa do Divino']],
+            'more' => [['at' => "n{$segment->id}.t", 'text' => 'Folia']],
+        ]]);
+        $registration->save(true);
+
+        [$status, $waiting] = $this->get('curationOthersWaiting', ['tree' => $tree]);
+
+        $this->assertSame(200, $status);
+        $this->assertSame([['node' => $segment->id, 'path' => 'Outro: Festa do Divino', 'text' => 'Folia', 'sent' => 0, 'drafts' => 1]], $waiting);
+        $this->assertSame(['Festa do Divino'], array_column($this->get('curationOthers', ['tree' => $tree])[1], 'text'), 'A tipologia escrita segue na fila');
+    }
+
     function testTheGeneralOtherOfTheEconomyDoesNotMixWithTheActingOne()
     {
         $this->asCurator();

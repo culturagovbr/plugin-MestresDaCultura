@@ -111,7 +111,7 @@ class FestivityClassificationFieldTest extends TestCase
         $this->subtypology('Frevo', 'Carnaval');
         [$registration, $field] = $this->draftWithField();
         $carnaval = $this->idOf('Carnaval');
-        $missing = 'Escolha a subtipologia de: Carnaval. Se não estiver na lista, marque "Não identificado" ou escreva a subtipologia.';
+        $missing = 'Escolha a subtipologia de: Carnaval. Se não estiver na lista, marque "Não identificado" ou "Outro (informar)".';
 
         $registration = $this->answer($registration, $field, $this->choice(['Carnaval', 'Congadas']));
         $this->assertContains($missing, $registration->getSendValidationErrors()[$field] ?? [], 'Congadas não tem subtipologia');
@@ -129,6 +129,46 @@ class FestivityClassificationFieldTest extends TestCase
 
         $this->curation('UPDATE mdc_tree_node SET status = ? WHERE name = ? AND tree = ?', [Node::STATUS_DISABLED, 'Frevo', Node::TREE_FESTIVITY_CLASSIFICATION]);
         $this->assertArrayNotHasKey($field, $this->answer($this->reload($registration), $field, $this->choice(['Carnaval']))->getSendValidationErrors(), 'A subtipologia desativada não cobra');
+    }
+
+    function testTheTypologyMayBeUnidentifiedAloneAndEndsThere()
+    {
+        [$registration, $field] = $this->draftWithField();
+        $segment = $this->idOf(self::SEGMENT);
+        $invalid = 'A classificação tem itens inválidos. Recarregue a página e confira a seleção.';
+        $unidentified = ['more' => [['at' => "n{$segment}", 'unidentified' => true]]];
+
+        $registration = $this->answer($registration, $field, $this->choice() + $unidentified);
+
+        $this->assertSame([['at' => "n{$segment}", 'unidentified' => true]], $registration->$field['more']);
+        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors(), '"Não identificado" vale como a tipologia');
+        $this->assertSame("Segmento: Celebrações e Rituais\nTipologias: Não identificado", FestivityClassificationField::toText($registration->$field));
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice(other: 'Festa do Divino') + $unidentified), 'Sozinho, sem o "Outro"');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice() + ['more' => [['at' => "n{$segment}", 'unidentified' => true], ['at' => "n{$segment}.t", 'text' => 'X']]]), 'Nada abaixo dele');
+    }
+
+    function testAWrittenTypologyMayHaveAWrittenSubtypology()
+    {
+        [$registration, $field] = $this->draftWithField();
+        $segment = $this->idOf(self::SEGMENT);
+        $carnaval = $this->idOf('Carnaval');
+        $invalid = 'A classificação tem itens inválidos. Recarregue a página e confira a seleção.';
+        $below = ['more' => [['at' => "n{$segment}.t", 'text' => ' Folia ']]];
+
+        $registration = $this->answer($registration, $field, $this->choice(other: 'Festa do Divino') + $below);
+
+        $this->assertSame([['at' => "n{$segment}.t", 'text' => 'Folia']], $registration->$field['more']);
+        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
+        $this->assertSame(
+            "Segmento: Celebrações e Rituais\nOutra tipologia: Festa do Divino\nSubtipologias: Festa do Divino › Outra: Folia",
+            FestivityClassificationField::toText($registration->$field)
+        );
+        $this->assertArrayNotHasKey($field, $this->answer($registration, $field, $this->choice(other: 'Festa do Divino'))->getSendValidationErrors(), 'Sem a subtipologia, o caminho termina no texto');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice(['Carnaval']) + $below), 'Sem a tipologia escrita');
+        $withText = $this->choice(['Carnaval'], 'Festa do Divino');
+        $withText['others'][] = ['parent' => $carnaval, 'text' => 'Bloco de rua'];
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $withText + ['more' => [['at' => "n{$carnaval}.t", 'text' => 'X']]]), 'Abaixo da subtipologia escrita, nada');
+        $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice(other: 'Festa do Divino') + ['more' => [['at' => "n{$segment}.t", 'unidentified' => true]]]), 'Abaixo de texto, só texto');
     }
 
     function testTheDraftSavesWithoutTheSubtypology()
@@ -166,7 +206,7 @@ class FestivityClassificationFieldTest extends TestCase
     function testSavingRefusesATypologyOfAnotherSegmentMoreThanTwoAndAnItemOfAnotherTree()
     {
         [$registration, $field] = $this->draftWithField();
-        $rules = sprintf('Escolha um segmento e de 1 a %d tipologias dele; a outra tipologia conta como uma.', FestivityClassificationField::MAX_TYPOLOGIES);
+        $rules = sprintf('Escolha um segmento e de 1 a %d tipologias dele; "Outro" e "Não identificado" contam como uma.', FestivityClassificationField::MAX_TYPOLOGIES);
         $outside = $this->idOf('Carnaval');
         $otherSegment = $this->app->conn->fetchOne('SELECT name FROM mdc_tree_node WHERE tree = ? AND parent_id IS NULL AND name <> ? ORDER BY id LIMIT 1', [Node::TREE_FESTIVITY_CLASSIFICATION, self::SEGMENT]);
 
@@ -312,6 +352,28 @@ class FestivityClassificationFieldTest extends TestCase
         $this->logout();
         $profile = (new FestivityProfile(new FestivitySeal, new ProgramSeal))->of($event);
         $this->assertSame(['Carnaval' => ['Frevo', 'Bloco de rua']], $profile['subtypologies']);
+    }
+
+    function testTheWrittenSubtypologyReachesTheEventAndTheUnidentifiedTypologyDoesNot()
+    {
+        $this->createFestivityRegistration();
+        $field = $this->addFestivityField(FestivityClassificationField::SLUG, visible: true);
+        $segment = $this->idOf(self::SEGMENT);
+        $this->fill($field, json_encode($this->choice(other: 'Festa do Divino') + ['more' => [['at' => "n{$segment}.t", 'text' => 'Folia']]]));
+
+        $this->approve();
+        $event = $this->event();
+
+        $this->assertSame('Festa do Divino', $event->{FestivityFields::OTHER_TYPOLOGY});
+        $this->assertSame(['Festa do Divino › Folia'], (array) $event->{FestivityFields::SUBTYPOLOGIES}, 'Com o nome da tipologia escrita');
+
+        $this->fill($field, json_encode($this->choice() + ['more' => [['at' => "n{$segment}", 'unidentified' => true]]]));
+        $this->approveAgain();
+        $event = $this->event();
+
+        $this->assertSame([], (array) $event->{FestivityFields::TYPOLOGIES}, '"Não identificado" fica fora do evento');
+        $this->assertSame('', (string) $event->{FestivityFields::OTHER_TYPOLOGY});
+        $this->assertSame([], (array) $event->{FestivityFields::SUBTYPOLOGIES});
     }
 
     function testAnUnansweredClassificationLeavesTheEventAndAHiddenOneClearsIt()
