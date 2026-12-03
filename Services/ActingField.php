@@ -12,9 +12,9 @@ use MDC\Entities\Node;
  * Campo da pergunta "Atuação Cultural": grava o espelho (TreeMirror) da árvore de atuação; `parent: null` em `others`
  * é o "Outro" geral.
  *
- * A chave `more` guarda o "Não identificado" e os textos abaixo de texto ou de "Não identificado", um por lista:
- * `{at: 'n12', unidentified: true}`, `{at: 'n12.t', text}`, `{at: 'n12.u', unidentified: true}`. O `at` é a lista:
- * `n<id>` abaixo do item e, a cada `.t` ou `.u`, abaixo do texto ou do "Não identificado" daquela lista.
+ * A chave `more` guarda o "Não identificado" e os textos abaixo de texto, um por lista: `{at: 'n12', unidentified: true}`,
+ * `{at: 'n12.t', text}`. O `at` é a lista: `n<id>` abaixo do item e, a cada `.t`, abaixo do texto daquela lista. O
+ * sufixo `.u` (lista abaixo do "Não identificado") só existe em respostas antigas, que seguem lidas.
  */
 class ActingField
 {
@@ -29,7 +29,7 @@ class ActingField
     const LAST_LEVEL = 4;
 
     /** Nível a partir do qual a lista oferece "Não identificado". */
-    const UNIDENTIFIED_FROM_LEVEL = 3;
+    const UNIDENTIFIED_FROM_LEVEL = 2;
 
     const MORE_MAX_ENTRIES = 100;
 
@@ -62,13 +62,19 @@ class ActingField
     }
 
     /** @param string[] $paths */
+    static function outdatedMessage(array $paths): string
+    {
+        return sprintf(i::__('Revise a Atuação: "Não identificado" encerra o caminho, e abaixo de um texto só cabe outro texto: %s'), implode('; ', $paths));
+    }
+
+    /** @param string[] $paths */
     static function incompleteMessage(array $paths): string
     {
         return sprintf(i::__('Complete até a Atividade: %s'), implode('; ', $paths));
     }
 
-    // O erro da Atuação: estrutura, item que saiu da árvore (no rascunho) e, fora da gravação, caminho que não chega à
-    // Atividade.
+    // O erro da Atuação: estrutura, item que saiu da árvore (no rascunho) e, fora da gravação, o que fica abaixo de
+    // "Não identificado" ou de texto (no campo em preenchimento) e o caminho que não chega à Atividade.
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
         if (!self::isValid($value)) {
@@ -81,13 +87,65 @@ class ActingField
             return self::staleMessage($removed);
         }
 
-        $incomplete = TreeMirror::isSaving() ? [] : self::incompletePaths($value);
+        if (TreeMirror::isSaving()) {
+            return null;
+        }
+
+        $outdated = self::isBeingFilled($registration, $fieldName) ? self::outdatedPaths($value) : [];
+
+        if ($outdated) {
+            return self::outdatedMessage($outdated);
+        }
+
+        $incomplete = self::incompletePaths($value);
 
         return $incomplete ? self::incompleteMessage($incomplete) : null;
     }
 
+    // O campo em preenchimento: no rascunho ou reaberto na correção e na atualização.
+    private static function isBeingFilled(Registration $registration, string $fieldName): bool
+    {
+        return $registration->status === Registration::STATUS_DRAFT || in_array($fieldName, ApprovedUpdate::writable($registration), true);
+    }
+
     /**
-     * Caminhos que terminam antes da Atividade, pela profundidade no espelho; o "Outro" geral não conta.
+     * Caminhos que só a regra antiga aceitava: algo abaixo de "Não identificado" ou "Não identificado" abaixo de texto.
+     * @return string[]
+     */
+    static function outdatedPaths(array $value): array
+    {
+        $more = self::moreOf($value);
+        $others = self::firstOthers($value);
+        $names = array_column($value['nodes'] ?? [], 'name', 'id');
+        $parent_of = array_column($value['nodes'] ?? [], 'parent', 'id');
+        $paths = [];
+
+        foreach ($more as $at => $entry) {
+            if (!preg_match(self::AT_PATTERN, $at, $match)) {
+                continue;
+            }
+
+            $marks = array_values(array_filter(explode('.', $match[2])));
+
+            if (!in_array('u', $marks, true) && !(isset($entry['unidentified']) && in_array('t', $marks, true))) {
+                continue;
+            }
+
+            $chain = [];
+
+            for ($id = (int) $match[1]; $id !== null && isset($names[$id]) && count($chain) <= self::LAST_LEVEL; $id = $parent_of[$id] ?? null) {
+                array_unshift($chain, (string) $names[$id]);
+            }
+
+            $paths[] = implode(' › ', [...$chain, ...self::marksPath((int) $match[1], $marks, $others, $more), self::moreLabel($entry)]);
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Caminhos que param num item da lista antes da Atividade; texto e "Não identificado" encerram o caminho, e o
+     * "Outro" geral não conta.
      * @return string[]
      */
     static function incompletePaths(array $value): array
@@ -206,12 +264,7 @@ class ActingField
     static function nestedTexts(array $value): array
     {
         $more = self::moreOf($value);
-        $others = [];
-
-        foreach ($value['others'] ?? [] as $other) {
-            $others[$other['parent'] ?? 0] ??= $other['text'];
-        }
-
+        $others = self::firstOthers($value);
         $texts = [];
 
         foreach ($more as $at => $entry) {
@@ -219,20 +272,42 @@ class ActingField
                 continue;
             }
 
-            $path = [];
-            $list = 'n' . $match[1];
-
-            foreach (str_split(substr($match[2], 1), 2) as $mark) {
-                $mark = $mark[0];
-                $above = $list === 'n' . $match[1] && $mark === 't' ? ['text' => $others[(int) $match[1]] ?? ''] : ($more[$list] ?? []);
-                $path[] = $mark === 'u' ? i::__('Não identificado') : sprintf(i::__('Outro: %s'), $above['text'] ?? '');
-                $list .= '.' . $mark;
-            }
-
-            $texts[] = ['node' => (int) $match[1], 'path' => $path, 'text' => $entry['text']];
+            $marks = array_values(array_filter(explode('.', $match[2])));
+            $texts[] = ['node' => (int) $match[1], 'path' => self::marksPath((int) $match[1], $marks, $others, $more), 'text' => $entry['text']];
         }
 
         return $texts;
+    }
+
+    /** @return array<int, string> o primeiro texto de "Outro" de cada item */
+    private static function firstOthers(array $value): array
+    {
+        $others = [];
+
+        foreach ($value['others'] ?? [] as $other) {
+            $others[$other['parent'] ?? 0] ??= $other['text'];
+        }
+
+        return $others;
+    }
+
+    /**
+     * Os rótulos entre o item e a lista: um por marca (`t` texto, `u` "Não identificado").
+     * @param string[] $marks
+     * @return string[]
+     */
+    private static function marksPath(int $id, array $marks, array $others, array $more): array
+    {
+        $path = [];
+        $list = 'n' . $id;
+
+        foreach ($marks as $mark) {
+            $above = $list === 'n' . $id && $mark === 't' ? ['text' => $others[$id] ?? ''] : ($more[$list] ?? []);
+            $path[] = $mark === 'u' ? i::__('Não identificado') : sprintf(i::__('Outro: %s'), $above['text'] ?? '');
+            $list .= '.' . $mark;
+        }
+
+        return $path;
     }
 
     // Confere a estrutura do espelho e do `more`.
@@ -412,7 +487,7 @@ class ActingField
         return self::morePaths($more, self::belowMore($at, $more[$at]), $entry_path) ?: [implode(' › ', $entry_path)];
     }
 
-    /** @return string[] caminhos que param antes da Atividade, a partir da lista do item `$parent` no nível `$level` */
+    /** @return string[] caminhos que param num item antes da Atividade, a partir da lista do item `$parent` no nível `$level` */
     private static function shortPaths(array $children_of, array $more, int $parent, array $path, int $level): array
     {
         $short = [];
@@ -425,31 +500,7 @@ class ActingField
             array_push($short, ...($leaf && $level < self::LAST_LEVEL ? [implode(' › ', $node_path)] : $below));
         }
 
-        if ($parent === self::ROOT) {
-            return $short;
-        }
-
-        foreach ($children_of[$parent]['others'] ?? [] as $index => $text) {
-            $text_path = [...$path, sprintf(i::__('Outro: %s'), $text)];
-            $below = $index === 0 ? self::shortMore($more, "n{$parent}.t", $text_path, $level + 1) : null;
-
-            array_push($short, ...($below ?? ($level < self::LAST_LEVEL ? [implode(' › ', $text_path)] : [])));
-        }
-
-        return [...$short, ...(self::shortMore($more, "n{$parent}", $path, $level) ?? [])];
-    }
-
-    /** @return ?string[] caminhos curtos a partir da lista `$at` do `more`, no nível `$level`; null sem entrada */
-    private static function shortMore(array $more, string $at, array $path, int $level): ?array
-    {
-        if (!isset($more[$at])) {
-            return null;
-        }
-
-        $entry_path = [...$path, self::moreLabel($more[$at])];
-        $below = self::shortMore($more, self::belowMore($at, $more[$at]), $entry_path, $level + 1);
-
-        return $below ?? ($level < self::LAST_LEVEL ? [implode(' › ', $entry_path)] : []);
+        return $short;
     }
 
     /** @return array<int,array{nodes?: array, others?: string[]}> itens e textos de "Outro", por id do pai */
