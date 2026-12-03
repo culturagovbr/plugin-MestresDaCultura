@@ -52,6 +52,12 @@
         };
     }
 
+    // Conclui a avaliação contando uma vez só no resumo da tela.
+    component.methods.finishEvaluation = async function () {
+        this.dispatchErrors();
+        await this.saveEvaluation({ finish: true });
+    };
+
     component.methods.finishEvaluation = guard(component.methods.finishEvaluation);
     component.methods.finishEvaluationSend = guard(component.methods.finishEvaluationSend);
     component.methods.finishEvaluationSendLater = guard(component.methods.finishEvaluationSendLater);
