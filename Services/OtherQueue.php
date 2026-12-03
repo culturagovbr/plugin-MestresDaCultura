@@ -246,14 +246,21 @@ class OtherQueue
     }
 
     /**
-     * Textos da Atuação escritos abaixo de outro texto ou de "Não identificado", só para leitura, agrupados pelo item de
-     * onde a lista parte, pelo caminho e pelo texto comparável; mais citados antes.
+     * Textos da Atuação e da classificação do festejo escritos abaixo de outro texto (ou, em respostas antigas da
+     * Atuação, de "Não identificado"), só para leitura, agrupados pelo item de onde a lista parte, pelo caminho e pelo
+     * texto comparável; mais citados antes.
      *
      * @return array{node: int, path: string, text: string, sent: int, drafts: int}[]
      */
     function waiting(): array
     {
-        if ($this->tree !== Node::TREE_ACTING) {
+        $type = match (CurationTrees::of($this->tree)['field']) {
+            ActingField::SLUG => ActingField::class,
+            FestivityClassificationField::SLUG => FestivityClassificationField::class,
+            default => null,
+        };
+
+        if ($type === null) {
             return [];
         }
 
@@ -263,19 +270,19 @@ class OtherQueue
                JOIN registration r ON r.id = m.object_id
                JOIN registration_field_configuration f ON m.key = 'field_' || f.id AND f.field_type = :type
               WHERE m.value LIKE '{%' AND m.value LIKE '%\"more\"%' AND r.status >= :draft",
-            ['type' => ActingField::SLUG, 'draft' => Registration::STATUS_DRAFT]
+            ['type' => $type::SLUG, 'draft' => Registration::STATUS_DRAFT]
         );
 
         $groups = [];
 
         foreach ($rows as $row) {
-            $value = ActingField::unserialize($row['value']);
+            $value = TreeMirror::unserialize($row['value']);
 
-            if (!$value || !ActingField::isValid($value)) {
+            if (!$value || !$type::isValid($value)) {
                 continue;
             }
 
-            foreach (ActingField::nestedTexts($value) as $nested) {
+            foreach ($type::nestedTexts($value) as $nested) {
                 $path = implode(' › ', $nested['path']);
                 $group = &$groups[$nested['node'] . '|' . $path . '|' . TreeText::comparable($nested['text'])];
                 $group['node'] = $nested['node'];

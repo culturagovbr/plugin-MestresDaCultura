@@ -475,7 +475,7 @@ class Controller extends \MapasCulturais\Controller
         $this->json($result['entries']);
     }
 
-    // Os textos aninhados da Atuação na fila "Não encontrou?", só para leitura (ver OtherQueue::waiting).
+    // Os textos aninhados na fila "Não encontrou?", só para leitura (ver OtherQueue::waiting).
     function GET_curationOthersWaiting()
     {
         $this->requireCurator();
