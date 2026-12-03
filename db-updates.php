@@ -1981,4 +1981,18 @@ return [
             return false;
         }
     },
+
+    // Recalcula pela árvore v2 a atuação copiada no agente das mestras aprovadas (atividades do cartão e itens do filtro
+    // da busca da Rede). Só depois da troca: sem ela registrada, espera a próxima subida.
+    'mdc: recalcula a atuação das mestras aprovadas na árvore v2' => function () {
+        if (!App::i()->conn->fetchOne('SELECT 1 FROM db_update WHERE name = ?', ['mdc: troca a árvore de atuação v1 pela v2'])) {
+            return false;
+        }
+
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        (new Services\MasterPublicData)->refreshActing($opportunity);
+    },
 ];

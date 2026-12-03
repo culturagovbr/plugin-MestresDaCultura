@@ -4,8 +4,10 @@ namespace MDC\Services;
 
 use MapasCulturais\App;
 use MapasCulturais\Entities\Agent;
+use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
+use MDC\Entities\Node;
 
 /**
  * Dados públicos do programa no agente da mestra aprovada (nome artístico, UF, região, cidade e atuação), para o perfil e a
@@ -49,21 +51,142 @@ class MasterPublicData
 
         try {
             $registration->opportunity->registerRegistrationMetadata();
-            $acting = MasterProfile::actingOf($registration);
+            $acting = self::actingCopy(MasterProfile::actingOf($registration), ...self::actingTree());
             $city = MasterAddress::cityOf($registration);
-            $ids = array_column($acting['nodes'] ?? [], 'id');
 
             $agent->{self::KNOWN_AS} = MasterProfile::knownAsOf($registration);
             $agent->{self::CITY} = $city;
             $uf = AddressRegion::ufOf($city);
             $agent->{self::UF} = $uf;
             $agent->{self::REGION} = AddressRegion::of($uf);
-            $agent->{self::ACTIVITIES} = implode(', ', MasterProfile::activities($acting ?? []));
-            $agent->{self::ACTING} = $ids ? '|' . implode('|', $ids) . '|' : '';
+            $agent->{self::ACTIVITIES} = $acting['activities'];
+            $agent->{self::ACTING} = $acting['ids'];
             $agent->save(true);
         } finally {
             $app->enableAccessControl();
         }
+    }
+
+    /**
+     * Recalcula, pela árvore atual, a atuação copiada no agente das mestras no ar da oportunidade (aprovadas e as com a
+     * atualização devolvida, que seguem com a versão aprovada); grava só a que mudou e devolve quantas.
+     */
+    function refreshActing(Opportunity $opportunity): int
+    {
+        $app = App::i();
+        [$tree, $equivalent] = self::actingTree();
+        $ids = $app->conn->fetchFirstColumn(
+            'SELECT r.id FROM registration r WHERE r.opportunity_id = :opportunity AND ' . ApprovedVersion::PUBLIC_SQL . ' ORDER BY r.id',
+            [
+                'opportunity' => $opportunity->id,
+                'approved' => Registration::STATUS_APPROVED,
+                'sent' => Registration::STATUS_SENT,
+                'version' => ApprovedVersion::MASTER,
+            ]
+        );
+        $opportunity->registerRegistrationMetadata();
+        $changed = 0;
+
+        $app->disableAccessControl();
+
+        try {
+            foreach (array_map('intval', $ids) as $index => $id) {
+                if ($index > 0 && $index % 50 === 0) {
+                    $app->em->clear();
+                }
+
+                $registration = $app->repo('Registration')->find($id);
+                $acting = self::actingCopy(MasterProfile::actingOf($registration), $tree, $equivalent);
+                $agent = $registration->owner;
+
+                if ((string) $agent->{self::ACTIVITIES} === $acting['activities'] && (string) $agent->{self::ACTING} === $acting['ids']) {
+                    continue;
+                }
+
+                $agent->{self::ACTIVITIES} = $acting['activities'];
+                $agent->{self::ACTING} = $acting['ids'];
+                $agent->save(true);
+                $changed++;
+            }
+        } finally {
+            $app->enableAccessControl();
+        }
+
+        return $changed;
+    }
+
+    /**
+     * A atuação aprovada lida na árvore atual. Atividades: as folhas da resposta, com o nome atual (o item juntado vira
+     * o que ficou; o que saiu sem par fica com o nome aprovado). Itens do filtro: os ativos da resposta e os pais
+     * atuais deles, como "|1|4|5|".
+     *
+     * @param array<int, array{parent: ?int, name: string, enabled: bool}> $tree
+     * @param array<int, int> $equivalent item => item que ficou
+     * @return array{activities: string, ids: string}
+     */
+    static function actingCopy(?array $acting, array $tree, array $equivalent): array
+    {
+        $nodes = $acting['nodes'] ?? [];
+        $parents = array_flip(array_filter(array_column($nodes, 'parent'), fn ($parent) => $parent !== null));
+        $activities = [];
+        $ids = [];
+
+        foreach ($nodes as $node) {
+            $active = self::activeOf((int) $node['id'], $tree, $equivalent);
+
+            if ($active !== null) {
+                $ids[$active] = true;
+            }
+
+            if (!isset($parents[$node['id']])) {
+                $activities[] = $active !== null ? $tree[$active]['name'] : (string) $node['name'];
+            }
+        }
+
+        foreach (array_keys($ids) as $id) {
+            for ($parent = $tree[$id]['parent']; $parent !== null && !isset($ids[$parent]) && ($tree[$parent]['enabled'] ?? false); $parent = $tree[$parent]['parent']) {
+                $ids[$parent] = true;
+            }
+        }
+
+        return [
+            'activities' => implode(', ', array_values(array_unique($activities))),
+            'ids' => $ids ? '|' . implode('|', array_keys($ids)) . '|' : '',
+        ];
+    }
+
+    // O item ativo da árvore que responde pelo id: ele mesmo ou aquele a que equivale.
+    private static function activeOf(int $id, array $tree, array $equivalent): ?int
+    {
+        if ($tree[$id]['enabled'] ?? false) {
+            return $id;
+        }
+
+        $reference = $equivalent[$id] ?? null;
+
+        return $reference !== null && ($tree[$reference]['enabled'] ?? false) ? $reference : null;
+    }
+
+    /** @return array{0: array<int, array{parent: ?int, name: string, enabled: bool}>, 1: array<int, int>} a árvore de atuação e as equivalências dela */
+    private static function actingTree(): array
+    {
+        $conn = App::i()->conn;
+        $tree = [];
+
+        foreach ($conn->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE tree = :tree', ['tree' => Node::TREE_ACTING]) as $row) {
+            $tree[(int) $row['id']] = [
+                'parent' => $row['parent_id'] === null ? null : (int) $row['parent_id'],
+                'name' => (string) $row['name'],
+                'enabled' => (int) $row['status'] === Node::STATUS_ENABLED,
+            ];
+        }
+
+        $equivalent = array_map('intval', $conn->fetchAllKeyValue(
+            'SELECT e.node_id, e.equivalent_to FROM mdc_tree_equivalence e JOIN mdc_tree_node n ON n.id = e.node_id WHERE n.tree = :tree',
+            ['tree' => Node::TREE_ACTING]
+        ));
+
+        return [$tree, $equivalent];
     }
 
     // Apaga os dados públicos do agente; sem dado publicado, não grava.
