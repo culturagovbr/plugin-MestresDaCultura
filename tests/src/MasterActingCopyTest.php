@@ -79,6 +79,27 @@ class MasterActingCopyTest extends TestCase
         );
     }
 
+    function testAnItemMovedToAnotherSegmentLeavesTheOldPathBehind()
+    {
+        $this->assertSame(
+            ['activities' => 'Renda, Folia', 'ids' => '|3|10|11|'],
+            MasterPublicData::actingCopy(self::APPROVED, $this->tree([3 => ['parent' => 10]]), []),
+            'Saberes e Artesanato só estavam no filtro como caminho da Renda'
+        );
+    }
+
+    function testTheOldPathStaysWhileAnotherItemIsStillThere()
+    {
+        $approved = self::APPROVED;
+        $approved['nodes'][] = ['id' => 6, 'parent' => 2, 'name' => 'Bilro'];
+        $tree = $this->tree([3 => ['parent' => 10]]) + [6 => ['parent' => 2, 'name' => 'Bilro', 'enabled' => true]];
+
+        $this->assertSame(
+            ['activities' => 'Renda, Folia, Bilro', 'ids' => '|1|2|3|10|11|6|'],
+            MasterPublicData::actingCopy($approved, $tree, [])
+        );
+    }
+
     function testWithoutAnApprovedActingTheCopyIsEmpty()
     {
         $this->assertSame(['activities' => '', 'ids' => ''], MasterPublicData::actingCopy(null, $this->tree(), []));

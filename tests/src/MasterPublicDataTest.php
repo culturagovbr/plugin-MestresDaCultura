@@ -7,7 +7,7 @@ use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MDC\Entities\Node;
-use MDC\Jobs\RefreshMasterActing;
+use MDC\Jobs\RefreshTreeCopies;
 use MDC\Services\ActingField;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\MasterPublicData;
@@ -355,7 +355,7 @@ class MasterPublicDataTest extends TestCase
 
     private function queuedRefreshes(): int
     {
-        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM job WHERE name = ?', [RefreshMasterActing::SLUG]);
+        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM job WHERE name = ?', [RefreshTreeCopies::SLUG]);
     }
 
     function testMovingAnItemInTheCurationReachesTheCopyThroughTheJob()
@@ -426,12 +426,13 @@ class MasterPublicDataTest extends TestCase
         $this->assertSame('Carnaval, Folia Renomeada', $this->agent($second)->{MasterPublicData::ACTIVITIES});
     }
 
-    function testTheFestivityTreesQueueNothing()
+    function testAFestivityTreeQueuesItsOwnRefresh()
     {
         $segment = $this->app->conn->fetchOne("SELECT name FROM mdc_tree_node WHERE tree = 'festejos-classificacao' AND parent_id IS NULL AND status > 0 LIMIT 1");
 
-        (new TreeCuration)->rename($this->node($segment, 'festejos-classificacao'), $segment . ' Renomeado');
+        (new TreeCuration)->rename($this->node($segment, Node::TREE_FESTIVITY_CLASSIFICATION), $segment . ' Renomeado');
+        $metadata = json_decode((string) $this->app->conn->fetchOne('SELECT metadata FROM job WHERE name = ?', [RefreshTreeCopies::SLUG]), true);
 
-        $this->assertSame(0, $this->queuedRefreshes());
+        $this->assertSame(Node::TREE_FESTIVITY_CLASSIFICATION, $metadata['tree'], 'O recálculo é da árvore do item');
     }
 }
