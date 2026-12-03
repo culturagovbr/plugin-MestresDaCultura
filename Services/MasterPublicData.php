@@ -29,6 +29,9 @@ class MasterPublicData
     // Os itens da árvore marcados, como "|1|4|5|": o filtro da busca procura "|4|".
     const ACTING = 'mdcAtuacao';
 
+    // Mestras por lote no recálculo da atuação.
+    const REFRESH_CHUNK = 100;
+
     /** @return array<string, array> a definição de cada metadado, públicos */
     static function metadata(): array
     {
@@ -70,49 +73,80 @@ class MasterPublicData
     /**
      * Recalcula, pela árvore atual, a atuação copiada no agente das mestras no ar da oportunidade (aprovadas e as com a
      * atualização devolvida, que seguem com a versão aprovada); grava só a que mudou e devolve quantas.
+     * Com `$nodes`, só as que marcaram algum desses itens. Em lotes de REFRESH_CHUNK, uma transação por lote.
      */
-    function refreshActing(Opportunity $opportunity): int
+    function refreshActing(Opportunity $opportunity, ?array $nodes = null): int
     {
         $app = App::i();
+        $sql = 'SELECT r.id FROM registration r WHERE r.opportunity_id = :opportunity AND ' . ApprovedVersion::PUBLIC_SQL;
+        $params = [
+            'opportunity' => $opportunity->id,
+            'approved' => Registration::STATUS_APPROVED,
+            'sent' => Registration::STATUS_SENT,
+            'version' => ApprovedVersion::MASTER,
+        ];
+
+        if ($nodes !== null) {
+            $nodes = array_unique(array_map('intval', $nodes));
+
+            if (!$nodes) {
+                return 0;
+            }
+
+            // O item aparece como `"id":N` no espelho da resposta e na versão aprovada.
+            $sql .= ' AND EXISTS (SELECT 1 FROM registration_meta m WHERE m.object_id = r.id AND m.value ~ :items)';
+            $params['items'] = '"id":(' . implode('|', $nodes) . ')[,}]';
+        }
+
+        $ids = array_map('intval', $app->conn->fetchFirstColumn($sql . ' ORDER BY r.id', $params));
         [$tree, $equivalent] = self::actingTree();
-        $ids = $app->conn->fetchFirstColumn(
-            'SELECT r.id FROM registration r WHERE r.opportunity_id = :opportunity AND ' . ApprovedVersion::PUBLIC_SQL . ' ORDER BY r.id',
-            [
-                'opportunity' => $opportunity->id,
-                'approved' => Registration::STATUS_APPROVED,
-                'sent' => Registration::STATUS_SENT,
-                'version' => ApprovedVersion::MASTER,
-            ]
-        );
         $opportunity->registerRegistrationMetadata();
         $changed = 0;
 
         $app->disableAccessControl();
 
         try {
-            foreach (array_map('intval', $ids) as $index => $id) {
-                if ($index > 0 && $index % 50 === 0) {
+            foreach (array_chunk($ids, self::REFRESH_CHUNK) as $index => $chunk) {
+                if ($index > 0) {
                     $app->em->clear();
                 }
 
-                $registration = $app->repo('Registration')->find($id);
-                $acting = self::actingCopy(MasterProfile::actingOf($registration), $tree, $equivalent);
-                $agent = $registration->owner;
+                $app->conn->beginTransaction();
 
-                if ((string) $agent->{self::ACTIVITIES} === $acting['activities'] && (string) $agent->{self::ACTING} === $acting['ids']) {
-                    continue;
+                try {
+                    foreach ($chunk as $id) {
+                        $changed += (int) $this->refreshActingOf($app->repo('Registration')->find($id), $tree, $equivalent);
+                    }
+
+                    $app->conn->commit();
+                } catch (\Throwable $e) {
+                    $app->conn->rollBack();
+
+                    throw $e;
                 }
-
-                $agent->{self::ACTIVITIES} = $acting['activities'];
-                $agent->{self::ACTING} = $acting['ids'];
-                $agent->save(true);
-                $changed++;
             }
         } finally {
             $app->enableAccessControl();
         }
 
         return $changed;
+    }
+
+    /** Grava no agente a atuação recalculada, se mudou. */
+    private function refreshActingOf(Registration $registration, array $tree, array $equivalent): bool
+    {
+        $acting = self::actingCopy(MasterProfile::actingOf($registration), $tree, $equivalent);
+        $agent = $registration->owner;
+
+        if ((string) $agent->{self::ACTIVITIES} === $acting['activities'] && (string) $agent->{self::ACTING} === $acting['ids']) {
+            return false;
+        }
+
+        $agent->{self::ACTIVITIES} = $acting['activities'];
+        $agent->{self::ACTING} = $acting['ids'];
+        $agent->save(true);
+
+        return true;
     }
 
     /**

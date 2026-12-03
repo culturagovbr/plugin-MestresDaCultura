@@ -45,6 +45,7 @@ class Plugin extends \MapasCulturais\Plugin
             $app->registerRegistrationFieldType(new RegistrationFieldType($type::definition()));
         }
         $app->registerJobType(new Jobs\ReleaseStaleDrafts(Jobs\ReleaseStaleDrafts::SLUG));
+        $app->registerJobType(new Jobs\RefreshMasterActing(Jobs\RefreshMasterActing::SLUG));
         $this->registerModerationQueueOptions();
 
         foreach (Services\ApprovedUpdate::metadata() as $key => $definition) {
