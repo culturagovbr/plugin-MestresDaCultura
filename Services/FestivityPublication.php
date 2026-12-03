@@ -10,6 +10,7 @@ use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\i;
+use MDC\Entities\Node;
 
 /**
  * O evento do festejo segue a inscrição: aprovada, publicado do mesmo dono no subsite do programa, escrito da versão
@@ -71,6 +72,9 @@ class FestivityPublication
         FestivityPeriodField::SLUG => FestivityPeriodField::class,
         FestivityMastersField::SLUG => FestivityMastersField::class,
     ];
+
+    // Festejos por lote no recálculo das cópias.
+    const REFRESH_CHUNK = 100;
 
     // O tamanho da coluna do nome do evento.
     const NAME_LIMIT = 255;
@@ -518,6 +522,97 @@ class FestivityPublication
         );
 
         return array_filter($links, fn ($event, $registration) => ($back[$event] ?? null) === (string) $registration, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /**
+     * Recalcula, pela árvore atual, o que o festejo publicado copiou da resposta aprovada nessa árvore (classificação
+     * ou economia); grava o evento e a versão aprovada juntos, só quando muda, e devolve quantos. Com `$nodes`, só os
+     * que marcaram algum desses itens. Em lotes de REFRESH_CHUNK, uma transação por lote.
+     */
+    function refreshCopies(string $tree, ?array $nodes = null): int
+    {
+        $app = App::i();
+        $copier = self::COPIED_FIELD_TYPES[CurationTrees::of($tree)['field']];
+        $sql = 'SELECT object_id FROM registration_meta WHERE key = :version';
+        $params = ['version' => ApprovedVersion::FESTIVITY];
+
+        if ($nodes !== null) {
+            $nodes = array_unique(array_map('intval', $nodes));
+
+            if (!$nodes) {
+                return 0;
+            }
+
+            // O item aparece como `"id":N` no espelho da resposta guardada na versão aprovada.
+            $sql .= ' AND value ~ :items';
+            $params['items'] = '"id":(' . implode('|', $nodes) . ')[,}]';
+        }
+
+        $published = self::publishedEventsOf(array_map('intval', $app->conn->fetchFirstColumn($sql . ' ORDER BY object_id', $params)));
+        $fields = array_flip($app->conn->fetchFirstColumn("SELECT 'field_' || id FROM registration_field_configuration WHERE field_type = ?", [CurationTrees::of($tree)['field']]));
+        [$current, $equivalent] = $app->repo(Node::class)->findCurrent($tree);
+        $changed = 0;
+
+        $app->disableAccessControl();
+
+        try {
+            foreach (array_chunk($published, self::REFRESH_CHUNK, true) as $index => $chunk) {
+                if ($index > 0) {
+                    $app->em->clear();
+                }
+
+                $app->conn->beginTransaction();
+
+                try {
+                    foreach ($chunk as $registrationId => $eventId) {
+                        $changed += (int) $this->refreshCopiesOf($registrationId, $eventId, $copier, $fields, $current, $equivalent);
+                    }
+
+                    $app->conn->commit();
+                } catch (\Throwable $e) {
+                    $app->conn->rollBack();
+
+                    throw $e;
+                }
+            }
+        } finally {
+            $app->enableAccessControl();
+        }
+
+        return $changed;
+    }
+
+    /** Grava no evento e na versão aprovada as chaves recalculadas, se mudaram. */
+    private function refreshCopiesOf(int $registrationId, int $eventId, string $copier, array $fields, array $tree, array $equivalent): bool
+    {
+        $app = App::i();
+        $app->conn->executeQuery("SELECT pg_advisory_xact_lock(hashtext('mdc.festivityPublication'), :id)", ['id' => $registrationId]);
+        $version = (array) ApprovedVersion::read($registrationId, ApprovedVersion::FESTIVITY);
+        $copied = [];
+
+        foreach (array_intersect_key((array) ($version['answers'] ?? []), $fields) as $answer) {
+            if (is_array($answer)) {
+                $copied = $copier::eventFields(TreeMirror::onCurrentTree($answer, $tree, $equivalent)) + $copied;
+            }
+        }
+
+        $stored = (array) ($version['fields'] ?? []);
+
+        if (!array_filter($copied, fn ($value, $key) => ($stored[$key] ?? null) !== $value, ARRAY_FILTER_USE_BOTH)) {
+            return false;
+        }
+
+        $event = $app->repo('Event')->find($eventId);
+
+        foreach ($copied as $key => $value) {
+            $event->$key = $value;
+        }
+
+        $event->save(true);
+        $version['fields'] = array_replace($stored, $copied);
+        ApprovedVersion::store($registrationId, ApprovedVersion::FESTIVITY, $version);
+
+        return true;
     }
 
     // O evento publicado da inscrição, ligado a ela dos dois lados.

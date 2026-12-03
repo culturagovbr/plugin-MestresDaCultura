@@ -6,6 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
 use MDC\Entities\Node;
+use MDC\Jobs\RefreshTreeCopies;
 use MDC\Jobs\ReleaseStaleDrafts;
 use MDC\Services;
 
@@ -1994,5 +1995,18 @@ return [
         }
 
         (new Services\MasterPublicData)->refreshActing($opportunity);
+    },
+
+    // As cópias das mestras no ar e dos festejos publicados, lidas na árvore atual de cada uma.
+    'mdc: recalcula as cópias das mestras e dos festejos pela árvore atual' => function () {
+        try {
+            foreach (Node::TREES as $tree) {
+                RefreshTreeCopies::refresh($tree);
+            }
+        } catch (\Throwable $e) {
+            App::i()->log->error('MDC: o recálculo das cópias pela árvore atual falhou; nova tentativa na próxima subida: ' . $e->getMessage());
+
+            return false;
+        }
     },
 ];

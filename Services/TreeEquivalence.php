@@ -6,7 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\i;
 use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
-use MDC\Jobs\RefreshMasterActing;
+use MDC\Jobs\RefreshTreeCopies;
 
 /**
  * Equivalências de uma árvore da curadoria: "este item equivale àquele", na mesma árvore, para os relatórios contarem
@@ -54,7 +54,7 @@ class TreeEquivalence
             'equivalent_to' => $reference->id,
             'user_id' => App::i()->user->id,
         ]);
-        RefreshMasterActing::queue($node);
+        RefreshTreeCopies::queue($node);
     }
 
     function undo(Node $node): void
@@ -66,6 +66,6 @@ class TreeEquivalence
         }
 
         App::i()->em->getConnection()->delete('mdc_tree_equivalence', ['node_id' => $node->id]);
-        RefreshMasterActing::queue($node);
+        RefreshTreeCopies::queue($node);
     }
 }

@@ -6,7 +6,7 @@ use MapasCulturais\App;
 use MapasCulturais\i;
 use MDC\Entities\Node;
 use MDC\Exceptions\CurationRefused;
-use MDC\Jobs\RefreshMasterActing;
+use MDC\Jobs\RefreshTreeCopies;
 
 /**
  * Ações de curadoria das árvores (CurationTrees), com as regras de conteúdo num só lugar. Quebrar uma regra lança
@@ -58,7 +58,7 @@ class TreeCuration
 
         $node->name = $name;
         $node->save(true);
-        RefreshMasterActing::queue($node);
+        RefreshTreeCopies::queue($node);
 
         return $node;
     }
@@ -131,7 +131,7 @@ class TreeCuration
         $node->displayOrder = $this->nextOrderUnder($parent, $node->getTree());
         $node->parent = $parent;
         $node->save(true);
-        RefreshMasterActing::queue($node, $descendant_ids);
+        RefreshTreeCopies::queue($node, $descendant_ids);
     }
 
     /**
@@ -152,7 +152,7 @@ class TreeCuration
         }
 
         App::i()->em->flush();
-        RefreshMasterActing::queue($node, array_map(fn (Node $item) => $item->id, $branch));
+        RefreshTreeCopies::queue($node, array_map(fn (Node $item) => $item->id, $branch));
     }
 
     /**
@@ -172,7 +172,7 @@ class TreeCuration
 
         $node->status = Node::STATUS_ENABLED;
         $node->save(true);
-        RefreshMasterActing::queue($node);
+        RefreshTreeCopies::queue($node);
     }
 
     private function refuseDisabled(Node $node, string $message): void

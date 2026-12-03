@@ -194,4 +194,29 @@ class Node extends \MapasCulturais\Repository
 
         return $branch;
     }
+
+    /**
+     * A árvore como está, para ler respostas gravadas: cada item com pai, nome e se está ativo, e as equivalências.
+     * @return array{0: array<int, array{parent: ?int, name: string, enabled: bool}>, 1: array<int, int>}
+     */
+    function findCurrent(string $tree): array
+    {
+        $conn = $this->_em->getConnection();
+        $nodes = [];
+
+        foreach ($conn->fetchAllAssociative('SELECT id, parent_id, name, status FROM mdc_tree_node WHERE tree = :tree', ['tree' => $tree]) as $row) {
+            $nodes[(int) $row['id']] = [
+                'parent' => $row['parent_id'] === null ? null : (int) $row['parent_id'],
+                'name' => (string) $row['name'],
+                'enabled' => (int) $row['status'] === NodeEntity::STATUS_ENABLED,
+            ];
+        }
+
+        $equivalent = array_map('intval', $conn->fetchAllKeyValue(
+            'SELECT e.node_id, e.equivalent_to FROM mdc_tree_equivalence e JOIN mdc_tree_node n ON n.id = e.node_id WHERE n.tree = :tree',
+            ['tree' => $tree]
+        ));
+
+        return [$nodes, $equivalent];
+    }
 }

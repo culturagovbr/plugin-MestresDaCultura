@@ -280,4 +280,77 @@ final class TreeMirror
 
         return $nodes;
     }
+
+    /**
+     * O espelho gravado lido na árvore atual: cada item com o nome e o pai de hoje (o juntado vira o que ficou, o
+     * desativado fica como foi gravado), com os pais novos de quem mudou de lugar e sem o pai antigo que ficou sem nada
+     * abaixo. Os "Outro" e o `more` acompanham o item juntado.
+     *
+     * @param array<int, array{parent: ?int, name: string, enabled: bool}> $tree
+     * @param array<int, int> $equivalent item => item que ficou
+     */
+    static function onCurrentTree(?array $mirror, array $tree, array $equivalent): ?array
+    {
+        if ($mirror === null) {
+            return null;
+        }
+
+        $current = function (int $id) use ($tree, $equivalent): ?int {
+            if ($tree[$id]['enabled'] ?? false) {
+                return $id;
+            }
+
+            $reference = $equivalent[$id] ?? null;
+
+            return $reference !== null && ($tree[$reference]['enabled'] ?? false) ? $reference : null;
+        };
+        $follow = fn (mixed $id) => $id === null ? null : ($current((int) $id) ?? (int) $id);
+
+        $nodes = [];
+        $hadBelow = [];
+
+        foreach ($mirror['nodes'] ?? [] as $node) {
+            $id = (int) $node['id'];
+            $parent = $node['parent'] === null ? null : (int) $node['parent'];
+            $active = $current($id);
+            $parent !== null && $hadBelow[$parent] = true;
+            $entry = $active === null
+                ? ['id' => $id, 'parent' => $parent, 'name' => (string) $node['name']]
+                : ['id' => $active, 'parent' => $tree[$active]['parent'], 'name' => $tree[$active]['name']];
+            $nodes[$entry['id']] ??= $entry;
+        }
+
+        foreach (array_keys($nodes) as $id) {
+            if (!($tree[$id]['enabled'] ?? false)) {
+                continue;
+            }
+
+            for ($parent = $tree[$id]['parent']; $parent !== null && !isset($nodes[$parent]) && ($tree[$parent]['enabled'] ?? false); $parent = $tree[$parent]['parent']) {
+                $nodes[$parent] = ['id' => $parent, 'parent' => $tree[$parent]['parent'], 'name' => $tree[$parent]['name']];
+            }
+        }
+
+        $others = array_map(fn (array $other) => ['parent' => $follow($other['parent'] ?? null)] + $other, (array) ($mirror['others'] ?? []));
+        $more = array_map(
+            fn (array $entry) => ['at' => preg_replace_callback('/^n(\d+)/', fn ($match) => 'n' . $follow($match[1]), (string) ($entry['at'] ?? ''))] + $entry,
+            array_filter((array) ($mirror['more'] ?? []), 'is_array')
+        );
+
+        $hasBelow = fn (int $id, array $nodes) => (bool) array_filter($nodes, fn (array $node) => $node['parent'] === $id)
+            || in_array($id, array_column($others, 'parent'), true)
+            || (bool) array_filter($more, fn (array $entry) => (bool) preg_match('/^n' . $id . '(\D|$)/', $entry['at']));
+
+        do {
+            $dropped = false;
+
+            foreach ($nodes as $id => $node) {
+                if (isset($hadBelow[$id]) && !$hasBelow($id, $nodes)) {
+                    unset($nodes[$id]);
+                    $dropped = true;
+                }
+            }
+        } while ($dropped);
+
+        return ['nodes' => array_values($nodes), 'others' => $others] + ($more ? ['more' => array_values($more)] : []) + $mirror;
+    }
 }
