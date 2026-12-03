@@ -1,6 +1,9 @@
 // Mesmo limite de ActingField::OTHER_MAX_LENGTH, no servidor.
 const MDC_ACTING_OTHER_MAX_LENGTH = 255;
 
+// Mesmo nível de ActingField::UNIDENTIFIED_FROM_LEVEL, no servidor.
+const MDC_ACTING_UNIDENTIFIED_FROM_LEVEL = 2;
+
 app.component('mdc-acting-field', {
     template: $TEMPLATES['mdc-acting-field'],
     emits: ['change'],
@@ -49,6 +52,7 @@ app.component('mdc-acting-field', {
             loading: true,
             failed: false,
             otherMaxLength: MDC_ACTING_OTHER_MAX_LENGTH,
+            unidentifiedFrom: MDC_ACTING_UNIDENTIFIED_FROM_LEVEL,
 
             // Até o envio, a árvore atual manda; depois dele, a resposta é o espelho gravado.
             sent: Number(this.entity.status || 0) !== 0,
@@ -67,8 +71,13 @@ app.component('mdc-acting-field', {
                 entry.at, entry.unidentified ? { unidentified: true } : { text: entry.text },
             ])),
 
+            // lista (`at`) => true, com a caixa "Outro (informar)" marcada
+            otherOpen: {},
+
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
             removed: [],
+            // o que só a regra antiga aceitava, tirado ao abrir o campo editável
+            outdated: [],
         };
     },
 
@@ -90,7 +99,7 @@ app.component('mdc-acting-field', {
                     label: this.format('outro etiqueta', value),
                     parent: parent === 'null' ? null : 'n' + parent,
                     plain: parent === 'null',
-                    remove: () => (parent === 'null' ? this.removeGeneral() : this.setText('n' + parent, '')),
+                    remove: () => (parent === 'null' ? this.removeGeneral() : this.setOtherOpen('n' + parent, false)),
                 });
             }
 
@@ -100,7 +109,7 @@ app.component('mdc-acting-field', {
                     key: 'm' + at,
                     label: entry.unidentified ? this.text('nao identificado') : this.format('outro etiqueta', entry.text),
                     parent: this.selectedParentOf(at),
-                    remove: () => (entry.unidentified ? this.setUnidentified(at, false) : this.setText(at, '')),
+                    remove: () => (entry.unidentified ? this.setUnidentified(at, false) : this.setOtherOpen(at, false)),
                 });
             }
 
@@ -137,16 +146,35 @@ app.component('mdc-acting-field', {
             visit(tree, null);
             this.tree = tree;
 
+            const revised = !this.disabled && this.dropOutdated();
+
             if (this.sent) {
+                revised && this.emit();
                 return;
             }
 
             const dropped = this.dropRemovedFromTree();
             const completed = this.addMovedAncestors();
 
-            if (dropped || completed) {
+            if (revised || dropped || completed) {
                 this.emit();
             }
+        },
+
+        // Campo editável segue a regra nova: sai o que estava abaixo de "Não identificado" e o "Não identificado"
+        // abaixo de texto, com aviso.
+        dropOutdated() {
+            const outdated = Object.keys(this.more).filter(at => {
+                const marks = at.split('.').slice(1);
+
+                return marks.includes('u') || (this.more[at].unidentified && marks.includes('t'));
+            });
+
+            this.outdated = outdated
+                .map(at => (this.more[at].unidentified ? this.text('nao identificado') : this.format('outro etiqueta', this.more[at].text)));
+            outdated.forEach(at => this.clearBelow(at));
+
+            return outdated.length > 0;
         },
 
         // Rascunho segue a lista atual: o que saiu dela (com o que estava abaixo) é desmarcado, com aviso.
@@ -251,6 +279,32 @@ app.component('mdc-acting-field', {
             return Boolean(this.more[at]?.unidentified);
         },
 
+        isOtherOpen(at) {
+            return Boolean(this.otherOpen[at] || this.textAt(at));
+        },
+
+        // A caixa "Outro (informar)": marcada, mostra o campo e tira o "Não identificado"; desmarcada, apaga o texto e
+        // o que estava abaixo dele.
+        setOtherOpen(at, on) {
+            if (this.disabled) {
+                return;
+            }
+
+            if (on) {
+                this.otherOpen[at] = true;
+
+                if (this.isUnidentified(at)) {
+                    this.dropUnidentified(at);
+                    this.emit();
+                }
+
+                return;
+            }
+
+            delete this.otherOpen[at];
+            this.setText(at, '');
+        },
+
         // O texto da lista `at`; preenchido, tira o "Não identificado" dela; vazio, leva o que estava abaixo dele.
         setText(at, value) {
             if (this.disabled) {
@@ -290,6 +344,7 @@ app.component('mdc-acting-field', {
                 }
 
                 this.clearBelow(at + '.t');
+                delete this.otherOpen[at];
                 this.more[at] = { unidentified: true };
             } else {
                 this.dropUnidentified(at);
@@ -305,11 +360,12 @@ app.component('mdc-acting-field', {
             }
         },
 
-        // Apaga a lista `at` do `more` e as que abrem abaixo dela.
+        // Apaga a lista `at` do `more` e as que abrem abaixo dela, com as caixas "Outro" delas.
         clearBelow(at) {
-            Object.keys(this.more)
-                .filter(key => key === at || key.startsWith(at + '.'))
-                .forEach(key => delete this.more[key]);
+            const within = key => key === at || key.startsWith(at + '.');
+
+            Object.keys(this.more).filter(within).forEach(key => delete this.more[key]);
+            Object.keys(this.otherOpen).filter(within).forEach(key => delete this.otherOpen[key]);
         },
 
         // A chave, no "Selecionados", do que abriu a lista da entrada `at`.

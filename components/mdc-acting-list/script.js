@@ -5,7 +5,7 @@ app.component('mdc-acting-list', {
     inject: ['acting'],
 
     props: {
-        // A lista, como em ActingField: `n12` abaixo do item 12; `.t` e `.u` abaixo do texto e do "Não identificado".
+        // A lista, como em ActingField: `n12` abaixo do item 12; `.t` abaixo do texto.
         at: {
             type: String,
             required: true,
@@ -31,6 +31,17 @@ app.component('mdc-acting-list', {
         return { helpOpen: false };
     },
 
+    methods: {
+        // Marcar "Outro (informar)" leva o foco ao campo.
+        setOther(on) {
+            this.acting.setOtherOpen(this.at, on);
+
+            if (on) {
+                this.$nextTick(() => this.$refs.other?.focus());
+            }
+        },
+    },
+
     computed: {
         idPrefix() {
             return 'mdc-acting-' + this.acting.uid + '-' + this.at.replaceAll('.', '-');
@@ -42,6 +53,15 @@ app.component('mdc-acting-list', {
 
         unidentified() {
             return this.acting.isUnidentified(this.at);
+        },
+
+        // Abaixo de texto, só "Outro (informar)".
+        offersUnidentified() {
+            return this.level >= this.acting.unidentifiedFrom && !this.at.endsWith('.t');
+        },
+
+        otherOpen() {
+            return this.acting.isOtherOpen(this.at);
         },
 
         written() {

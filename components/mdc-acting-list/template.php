@@ -25,20 +25,22 @@
         </div>
     </template>
 
-    <template v-if="level >= 3">
-        <label class="check-row" :class="{ selected: unidentified }">
-            <input type="checkbox" :checked="unidentified" :disabled="acting.disabled" @change="acting.setUnidentified(at, $event.target.checked)">
-            {{acting.text('nao identificado')}}
+    <label v-if="offersUnidentified" class="check-row" :class="{ selected: unidentified }">
+        <input type="checkbox" :checked="unidentified" :disabled="acting.disabled" @change="acting.setUnidentified(at, $event.target.checked)">
+        {{acting.text('nao identificado')}}
+    </label>
+
+    <label class="check-row" :class="{ selected: otherOpen }">
+        <input type="checkbox" :checked="otherOpen" :disabled="acting.disabled" @change="setOther($event.target.checked)">
+        {{acting.text('outro informar')}}
+    </label>
+
+    <div v-if="otherOpen" class="field mdc-acting-list__other">
+        <label :for="idPrefix + '-outro'">
+            {{acting.text('informe nivel ' + level)}}
+            <span class="required">{{acting.text('obrigatorio')}}</span>
         </label>
-
-        <div v-if="unidentified && !last" class="subtipologia-box">
-            <mdc-acting-list :at="at + '.u'" :level="level + 1" :label="acting.text('nao identificado')"></mdc-acting-list>
-        </div>
-    </template>
-
-    <div class="field">
-        <label :for="idPrefix + '-outro'">{{acting.text('informe nivel ' + level)}}</label>
-        <input type="text" :id="idPrefix + '-outro'" :value="written" :maxlength="acting.otherMaxLength" :disabled="acting.disabled" @change="acting.setText(at, $event.target.value)">
+        <input type="text" ref="other" :id="idPrefix + '-outro'" :value="written" :maxlength="acting.otherMaxLength" :disabled="acting.disabled" aria-required="true" @change="acting.setText(at, $event.target.value)">
     </div>
 
     <div v-if="written && !last" class="subtipologia-box">
