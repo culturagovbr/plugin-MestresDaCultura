@@ -59,16 +59,45 @@ $this->import('
                                     <input type="checkbox" :checked="choiceOf(typology.id).unidentified" :disabled="disabled" @change="setUnidentified(typology.id, $event.target.checked)">
                                     {{text('nao identificado')}}
                                 </label>
-                                <div class="field">
-                                    <label :for="'mdc-festivity-below-other-' + uid + '-' + typology.id">{{text('informe subtipologia')}}</label>
-                                    <input type="text" :id="'mdc-festivity-below-other-' + uid + '-' + typology.id" :value="choiceOf(typology.id).text" :maxlength="otherMaxLength" :disabled="disabled" @change="setBelowText(typology.id, $event.target.value)">
+                                <label class="check-row" :class="{ selected: choiceOf(typology.id).open || choiceOf(typology.id).text }">
+                                    <input type="checkbox" :checked="choiceOf(typology.id).open || !!choiceOf(typology.id).text" :disabled="disabled" @change="setBelowOpen(typology.id, $event.target.checked); focusOn($event.target.checked, 'mdc-festivity-below-other-' + uid + '-' + typology.id)">
+                                    {{text('outro informar')}}
+                                </label>
+                                <div v-if="choiceOf(typology.id).open || choiceOf(typology.id).text" class="field mdc-acting-list__other">
+                                    <label :for="'mdc-festivity-below-other-' + uid + '-' + typology.id">{{text('informe subtipologia')}} <span class="required">{{text('obrigatorio')}}</span></label>
+                                    <input type="text" :id="'mdc-festivity-below-other-' + uid + '-' + typology.id" :value="choiceOf(typology.id).text" :maxlength="otherMaxLength" :disabled="disabled" aria-required="true" @change="setBelowText(typology.id, $event.target.value)">
                                 </div>
                             </div>
                         </div>
                     </template>
-                    <div class="field">
-                        <label :for="'mdc-festivity-typology-other-' + uid">{{text('outra')}}</label>
-                        <input type="text" :id="'mdc-festivity-typology-other-' + uid" :value="other" :maxlength="otherMaxLength" :disabled="disabled || (isFull && !other)" :placeholder="text('outra ajuda')" @change="setOther($event.target.value)">
+                    <label class="check-row" :class="{ selected: unidentified }">
+                        <input type="checkbox" :checked="unidentified" :disabled="disabled" @change="setTypologyUnidentified($event.target.checked)">
+                        {{text('nao identificado')}}
+                    </label>
+                    <label class="check-row" :class="{ selected: otherOpen }">
+                        <input type="checkbox" :checked="otherOpen" :disabled="disabled || (isFull && !otherOpen)" @change="setOtherOpen($event.target.checked); focusOn($event.target.checked, 'mdc-festivity-typology-other-' + uid)">
+                        {{text('outro informar')}}
+                    </label>
+                    <div v-if="otherOpen" class="field mdc-acting-list__other">
+                        <label :for="'mdc-festivity-typology-other-' + uid">{{text('informe tipologia')}} <span class="required">{{text('obrigatorio')}}</span></label>
+                        <input type="text" :id="'mdc-festivity-typology-other-' + uid" :value="other" :maxlength="otherMaxLength" :disabled="disabled" aria-required="true" @change="setOther($event.target.value)">
+                    </div>
+
+                    <!-- Abaixo da tipologia escrita, só "Outro (informar)". -->
+                    <div v-if="other" class="subtipologia-box">
+                        <div class="mdc-acting-list" role="group" :aria-labelledby="'mdc-festivity-below-' + uid + '-outra'">
+                            <span class="mdc-acting-list__title">
+                                <span :id="'mdc-festivity-below-' + uid + '-outra'">{{format('titulo subtipologias', other)}}</span>
+                            </span>
+                            <label class="check-row" :class="{ selected: otherBelowOpen || otherBelow }">
+                                <input type="checkbox" :checked="otherBelowOpen || !!otherBelow" :disabled="disabled" @change="setOtherBelowOpen($event.target.checked); focusOn($event.target.checked, 'mdc-festivity-below-other-' + uid + '-outra')">
+                                {{text('outro informar')}}
+                            </label>
+                            <div v-if="otherBelowOpen || otherBelow" class="field mdc-acting-list__other">
+                                <label :for="'mdc-festivity-below-other-' + uid + '-outra'">{{text('informe subtipologia')}} <span class="required">{{text('obrigatorio')}}</span></label>
+                                <input type="text" :id="'mdc-festivity-below-other-' + uid + '-outra'" :value="otherBelow" :maxlength="otherMaxLength" :disabled="disabled" aria-required="true" @change="setOtherBelow($event.target.value)">
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <p v-else class="mdc-festivity-choices__empty">{{format('fechado', item.children.length)}}</p>
