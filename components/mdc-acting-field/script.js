@@ -4,6 +4,9 @@ const MDC_ACTING_OTHER_MAX_LENGTH = 255;
 // Mesmo nível de ActingField::UNIDENTIFIED_FROM_LEVEL, no servidor.
 const MDC_ACTING_UNIDENTIFIED_FROM_LEVEL = 2;
 
+// Mesmo nível de ActingField::LAST_LEVEL, no servidor.
+const MDC_ACTING_LAST_LEVEL = 4;
+
 app.component('mdc-acting-field', {
     template: $TEMPLATES['mdc-acting-field'],
     emits: ['change'],
@@ -78,6 +81,8 @@ app.component('mdc-acting-field', {
             removed: [],
             // o que só a regra antiga aceitava, tirado ao abrir o campo editável
             outdated: [],
+            // o que saiu porque um item mudou de lugar na lista, ao abrir o rascunho
+            adjusted: [],
         };
     },
 
@@ -155,10 +160,58 @@ app.component('mdc-acting-field', {
 
             const dropped = this.dropRemovedFromTree();
             const completed = this.addMovedAncestors();
+            const adjusted = this.dropAfterMoves();
 
-            if (revised || dropped || completed) {
+            if (revised || dropped || completed || adjusted) {
                 this.emit();
             }
+        },
+
+        // Rascunho com item que mudou de lugar: sai, com aviso, o pai antigo que só estava marcado por ele e o
+        // "Não identificado" ou texto que passaria do último nível.
+        dropAfterMoves() {
+            const leaving = new Set();
+            const hasBelow = id => [...this.checked].some(other => !leaving.has(other) && this.parentFor(other) === id)
+                || this.others[String(id)] !== undefined
+                || Object.keys(this.more).some(at => this.rootOf(at) === id);
+            const movedAway = (child, id) => leaving.has(child.id) || (this.checked.has(child.id) && this.parentFor(child.id) !== id);
+
+            for (let changed = true; changed;) {
+                changed = false;
+
+                for (const id of this.checked) {
+                    const children = Object.values(this.stored).filter(node => node.parent === id);
+
+                    if (!leaving.has(id) && children.length && !hasBelow(id) && children.every(child => movedAway(child, id))) {
+                        leaving.add(id);
+                        changed = true;
+                    }
+                }
+            }
+
+            const adjusted = [...leaving].map(id => this.nameOf(id));
+            leaving.forEach(id => this.checked.delete(id));
+
+            const depthOf = id => this.ancestorsOf(id).length + 1;
+
+            for (const at of Object.keys(this.more)) {
+                if (at in this.more && depthOf(this.rootOf(at)) + at.split('.').length > MDC_ACTING_LAST_LEVEL) {
+                    adjusted.push(this.more[at].unidentified ? this.text('nao identificado') : this.format('outro etiqueta', this.more[at].text));
+                    this.clearBelow(at);
+                }
+            }
+
+            for (const [parent, text] of Object.entries(this.others)) {
+                if (parent !== 'null' && depthOf(Number(parent)) >= MDC_ACTING_LAST_LEVEL) {
+                    adjusted.push(this.format('outro etiqueta', text));
+                    delete this.others[parent];
+                    this.clearBelow('n' + parent + '.t');
+                }
+            }
+
+            this.adjusted = adjusted;
+
+            return adjusted.length > 0;
         },
 
         // Campo editável segue a regra nova: sai o que estava abaixo de "Não identificado" e o "Não identificado"

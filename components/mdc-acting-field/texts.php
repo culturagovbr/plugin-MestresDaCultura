@@ -7,6 +7,7 @@ return [
     'carregando' => i::__('Carregando a lista de atuação...'),
     'falha' => i::__('Não foi possível carregar a lista de atuação. Recarregue a página para tentar de novo.'),
     'removidos' => i::__('Saíram da lista e foram desmarcadas: %s. Confira a seleção.'),
+    'ajustados' => i::__('Mudaram de lugar na lista e foram ajustados: %s. Confira a seleção.'),
     'revistos' => i::__('"Não identificado" agora encerra o caminho, e abaixo de um texto só cabe outro texto. Por isso saiu: %s. Confira a seleção.'),
     'selecionados' => i::__('Selecionados:'),
     'nenhum' => i::__('Nenhuma atuação marcada ainda.'),

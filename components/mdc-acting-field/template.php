@@ -20,6 +20,7 @@ $this->import('
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>
     <mc-alert v-if="outdated.length" type="warning">{{format('revistos', outdated.join(', '))}}</mc-alert>
+    <mc-alert v-if="adjusted.length" type="warning">{{format('ajustados', adjusted.join(', '))}}</mc-alert>
 
     <template v-if="tree">
         <div class="mdc-acting-field__selected">
