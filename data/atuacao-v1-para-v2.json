@@ -1,0 +1,9768 @@
+{
+ "antes": [
+  [
+   "Saberes e Ofícios"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artífice"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artífice",
+   "Enxaimel"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Barro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Barro",
+   "Panela"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Cerâmica"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Cerâmica Marajoara"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Couro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Couro",
+   "Bruacas"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Couro",
+   "Charruas"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Couro",
+   "Tranças"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Ferro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Miriti"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Balata"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Renda"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Renda",
+   "Bilros"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Lã natural"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Fibras naturais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Fibras naturais",
+   "Cestaria"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Fios"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Capim Dourado"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Palha"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Palha",
+   "Chapéu"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Caixeta"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Xilogravura"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Brinquedos"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Brinquedos",
+   "Pipa"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Brinquedos",
+   "Boneco"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Brinquedos",
+   "Bonecões"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Instrumentos de Pesca"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Estandarte"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Tecelagem Tradicional"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Tecelagem Tradicional",
+   "Fibras naturais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Tecelagem Tradicional",
+   "Tecidos"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Olaria"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Olaria",
+   "Tapeçarias"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Olaria",
+   "Barro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Olaria",
+   "Argila"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Escultura"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Escultura",
+   "Cerâmica"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Escultura",
+   "Madeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Escultura",
+   "Ferro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Arte Santeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Arte Santeira",
+   "Madeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Arte Santeira",
+   "Cerâmica"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Arte Santeira",
+   "Ferro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Caretas e Máscaras"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Caretas e Máscaras",
+   "Madeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Caretas e Máscaras",
+   "Pano"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artesanato",
+   "Caretas e Máscaras",
+   "Máscaras de Papangu"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artes Plásticas/Visuais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artes Plásticas/Visuais",
+   "Pintura"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Artes Plásticas/Visuais",
+   "Fotografia"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Carpintarias"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Carpintarias",
+   "Carpintaria Naval"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Carpintarias",
+   "Carpintaria Naval",
+   "Construção de embarcações"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Carpintarias",
+   "Carpintaria"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Carpintarias",
+   "Carpintaria",
+   "Confecção de carros de bois"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria",
+   "Rabeca"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria",
+   "Violas"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria",
+   "Tambores"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria",
+   "Pífano"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Luthieria",
+   "Flautas"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Espaços"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Espaços",
+   "Casa de Farinha (Farinhada)"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Culinária Tradicional"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Culinária Tradicional",
+   "Comida de Santo"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Alimentos Tradicionais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Alimentos Tradicionais",
+   "Mandioca"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Alimentos Tradicionais",
+   "Farinha D'água"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Alimentos Tradicionais",
+   "Baião"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Bebidas Tradicionais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Bebidas Tradicionais",
+   "Guaraná"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Alimento e Culinária Tradicional",
+   "Bebidas Tradicionais",
+   "Bebida tradicional consertada"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Curas e Natureza"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Curas e Natureza",
+   "Benzedeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Curas e Natureza",
+   "Rezadeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Curas e Natureza",
+   "Ayahuasca"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Curas e Natureza",
+   "Jurema"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Parteira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Raizeira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Erveira"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Mateira / Mateiro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Cipozeira / Cipozeiro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Medicina Popular e Tradicional",
+   "Medicina Tradicional, Curas e Natureza",
+   "Plantas Medicinais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Práticas Territoriais"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Práticas Territoriais",
+   "Campo, Águas e Florestas"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Práticas Territoriais",
+   "Campo, Águas e Florestas",
+   "Vaqueiro"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Práticas Territoriais",
+   "Campo, Águas e Florestas",
+   "Pescador"
+  ],
+  [
+   "Saberes e Ofícios",
+   "Práticas Territoriais",
+   "Campo, Águas e Florestas",
+   "Catadores de Mangaba"
+  ],
+  [
+   "Celebrações e Rituais"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Escola de Samba"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Lavagem de escadarias"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Desfile"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Bloco"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Cortejo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Afoxé"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Afoxé",
+   "Bloco"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Carnaval",
+   "Afoxé",
+   "Cortejo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas Juninas"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas Juninas",
+   "Quadrilha Junina"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas Juninas",
+   "Pássaro Junino"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas Juninas",
+   "Pássaro Junino",
+   "Cordão de Pássaros"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas Juninas",
+   "Matutagem"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis",
+   "Reisado"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis",
+   "Reisado",
+   "Violeiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis",
+   "Festa de Santos Reis/Festa de Reis"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis",
+   "Terno de Reis"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Ciclo Natalino"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Ciclo Natalino",
+   "Pastoril"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Ciclo Natalino",
+   "Pastoril",
+   "Guerreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Ciclo Natalino",
+   "Auto de Natal"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Festa do Divino Espírito Santo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Música"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Música",
+   "Compositor (a)"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Música",
+   "Caixeiro (a)"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Música",
+   "Cantoria"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Cavalgada"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa de Nossa Senhora do Rosário / Festa do Rosário"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa de Nossa Senhora do Rosário / Festa do Rosário",
+   "Pontões"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa de São Benedito"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa de São Gonçalo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa de São Gonçalo",
+   "Romaria"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Festa da Nossa Senhora da Piedade"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Romaria"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Romaria",
+   "Romeiro (a)"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Festas de Santos/Devocional",
+   "Ladainhas"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Candomblé"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Candomblé",
+   "Terreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Umbanda"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Umbanda",
+   "Terreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Cabula"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Cabula",
+   "Terreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Vodum"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Tambor de Mina"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Kizumba"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Afoxé"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Afoxé",
+   "Cortejo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Afoxé",
+   "Bloco"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Terreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Terreiro",
+   "Cantos de Terreiro"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Cavalhada"
+  ],
+  [
+   "Expressões e Manifestações"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Samba de Roda"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Samba de Roda",
+   "Sambadeira"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Samba de Terreiro"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Samba-Enredo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Partido-Alto"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba",
+   "Samba de Breque"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba de Roda"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba de Roda",
+   "Samba Chula"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Samba de Roda",
+   "Samba Chula",
+   "Sambadeira"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Maracatu"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Maracatu",
+   "Maracatu Nação (Baque Virado)"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Maracatu",
+   "Maracatu Rural (Baque Solto)"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Ciranda"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Frevo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Samba de Coco"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de Roda"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de Embolada"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de Praia"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de Umbigada"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de Toré"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco de parea"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Coco",
+   "Coco Trupé"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Tambor de Crioula"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Congada / Congado / Congo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Congada / Congado / Congo",
+   "Ternos de Congo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Congada / Congado / Congo",
+   "Ternos de Catopês"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Moçambique"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Ticumbi"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Marabaixo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Catira"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Fandango"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Fandango",
+   "Fandango Caiçara"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Siriri"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Cururu"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Caboclinho"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Folguedos"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Folguedos",
+   "Mané do Rosário"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Folguedos",
+   "Baianas"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Folguedos",
+   "Guerreiro"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Folguedos",
+   "Burrinha de Dinê"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Maculêlê"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Capoeira"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Capoeira",
+   "Capoeira Angola"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Capoeira",
+   "Capoeira Angola",
+   "Percussão"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Capoeira",
+   "Capoeira Regional"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Bacamarte"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Bacamarte",
+   "Bacamarteiros"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Mineiro Pau"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Maneiro Pau"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Cacuriá"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Batuque de Umbigada"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Nagô"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Nagô",
+   "Brincante do Nagô"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Balandê"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Jongo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Jongo",
+   "Jongueiro"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Caxambu"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Tropeiro"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Chamamé"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Cacumbi"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança de São Gonçalo"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança da Cana Verde"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança de Mangaba e Lindô"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança do Caroço"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança de Roda"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança de Roda",
+   "Bambelô"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Danças Populares",
+   "Dança do Urubu"
+  ],
+  [
+   "Teatro e Brincadeiras"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Bumba meu Boi"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi-Bumbá"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi-Bumbá",
+   "Jabuti Bumbá"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi de Mamão"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi de Reis"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi Pintadinho"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Boi",
+   "Boi Calemba"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Mamulengo"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Cavalo-Marinho"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Cavalo-Marinho",
+   "Cavalo-Marinho de Bombo"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Chegança"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Marujada"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Circo"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Circo",
+   "Palhaçaria"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Circo",
+   "Palhaçaria",
+   "Palhaço"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Bonecões"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Brincadeiras Tradicionais/Populares"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro de Bonecos"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro de Bonecos",
+   "Bonecos"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro de Bonecos",
+   "Bonecos",
+   "Bonequeiro (a)"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro",
+   "Maquinário Teatral"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Mímica"
+  ],
+  [
+   "Expressões Orais e Literárias"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cordel"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Xilogravura"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Aboio"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Mestre Griô"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Trovas"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Versos"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cantoria Popular e Tradicional"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cantoria Popular e Tradicional",
+   "Repente"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cantoria Popular e Tradicional",
+   "Repente",
+   "Repentista"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cantoria Popular e Tradicional",
+   "Cantigas de Roda"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Cantoria Popular e Tradicional",
+   "Vissungo"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Hip Hop"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular",
+   "Dramas Populares"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular",
+   "Poesia"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular",
+   "Poesia Oral/Falada"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular",
+   "Acessibilidade"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Literatura Popular",
+   "Acessibilidade",
+   "Braille"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Contação de Histórias"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Rodas de Conversa"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Poesia Oral ou Falada"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "História Oral"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Aboio"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Hip Hop"
+  ],
+  [
+   "Música e Instrumentos Populares"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Sanfona"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Sanfona",
+   "Sanfoneiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Viola"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Viola",
+   "Violeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Viola",
+   "Viola Caipira"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Viola",
+   "Viola de Cocho"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Viola",
+   "Viola de Cocho",
+   "Violeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Pífanos"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Pífanos",
+   "Pifeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Rabeca"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Rabeca",
+   "Rabequeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Acordeon"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Concertina"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Concertina",
+   "Tocador"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Bandolim"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Zabumba"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Zabumba",
+   "Zabumbeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Tambores"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Tambores",
+   "Tambores Angola"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Tambores",
+   "Tambores Japoneses"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Flauta Artesanal"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Pandeiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Batuqueiro"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Percussão"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Caixa"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Caixa",
+   "Caixeira"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Cantoria"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Cantoria",
+   "Cantiga de roda"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Cantoria",
+   "Cantiga de roda",
+   "Cantador"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Cantoria",
+   "Cantador"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Forró"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Forró",
+   "Arrasta-pé"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Carimbó"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular",
+   "Música para a Infância"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular",
+   "Músico"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular",
+   "Musicista"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular",
+   "Cantor (a)"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Música Popular",
+   "Compositor (a)"
+  ],
+  [
+   "Identidades e Territórios"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Afro-brasileira"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Afro-brasileira",
+   "Bantu"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Afro-brasileira",
+   "Bantu",
+   "Penteados"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Afro-brasileira",
+   "Fon"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Afro-brasileira",
+   "Yorubá"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Andirobeira"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Apanhadores de Flores Sempre-Vivas"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Benzedeiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Caboclos"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Caiçara"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Catadores de Mangaba"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Povos da Caatinga"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Cipozeiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura das Comunidades de Fundo e Fecho de Pasto"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Quilombola"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Extrativista"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Extrativista Costeiros e Marinhos"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Faxinalenses"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Geraizeiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Ilhéus"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Morroquianos"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Pantaneiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Pescadores Artesanais"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Pomerana"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Cigana"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura das Comunidades de Terreiro"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Povo e Comunidades de Matriz Africana"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Indígena"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Indígena",
+   "Pintura"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura das Quebradeiras de Coco Babaçu"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Raizeiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Retireiros do Araguaia"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Ribeirinha"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Vazanteiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura dos Veredeiros"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Açoriana"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Germânica"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Germânica",
+   "Língua Hunsrik"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Ucraniana"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Ucraniana",
+   "Culinária"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Japonesa"
+  ],
+  [
+   "Identidades e Territórios",
+   "Cultura Japonesa",
+   "Tambores"
+  ]
+ ],
+ "itens": [
+  {
+   "para": [
+    "Saberes e Ofícios"
+   ],
+   "de": [
+    "Saberes e Ofícios"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Panelas, Potes e Travessas"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro",
+    "Panela"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Vasos, Jarros, Filtros e Moringas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Modelador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro e Argila",
+    "Paneleiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica",
+    "Ceramista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica Marajoara"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica Marajoara"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica Marajoara",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica Marajoara",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Cerâmica Marajoara",
+    "Ceramista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Bruacas, Charruas e Tranças"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Bruacas"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Cadeiras, Bancos e Tamboretes"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Coureiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Curtidor(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Seleiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Ferro"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Ferro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Ferro",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Ferro",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Ferro",
+    "Ferreiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Miriti"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Miriti"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Miriti",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Miriti",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Miriti",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Balata"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Balata"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Balata",
+    "Miniaturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Balata",
+    "Esculturas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Balata",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Rendas e Bordados"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Renda"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Rendas e Bordados",
+    "Bilros"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Renda",
+    "Bilros"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Rendas e Bordados",
+    "Bordadeira(o)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Rendas e Bordados",
+    "Rendeira(o)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Lã natural"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Lã natural"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Lã natural",
+    "Tapeçarias"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Tapeçarias"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Lã natural",
+    "Vestuário"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Lã natural",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais",
+    "Cestaria"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais",
+    "Cestaria"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais",
+    "Tapeçarias"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais",
+    "Tapeceiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fibras naturais",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios",
+    "Tapeçarias"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios",
+    "Vestuário"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios",
+    "Fiandeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Fios",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Capim Dourado"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Capim Dourado"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Capim Dourado",
+    "Bolsas e Carteiras"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Capim Dourado",
+    "Chapéus"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Capim Dourado",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Chapéu"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Chapéu"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Cesteiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Palha",
+    "Chapeleiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caixeta"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caixeta"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caixeta",
+    "Peças entalhadas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caixeta",
+    "Peças decorativas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caixeta",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura",
+    "Gravuras e Ilustrações"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura",
+    "Estampas e Quadros"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura",
+    "Xilógrafo(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Pipa"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Pipa"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Boneco"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Boneco"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Bonecões"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Bonecões"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Brinquedos",
+    "Mamulengueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Instrumentos de Pesca"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Instrumentos de Pesca"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Instrumentos de Pesca",
+    "Tarrafas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Instrumentos de Pesca",
+    "Redes de pesca"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Instrumentos de Pesca",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Estandarte"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Estandarte"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Estandarte",
+    "Tecidos"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Estandarte",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional",
+    "Fibras naturais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional",
+    "Fibras naturais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional",
+    "Tecidos"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional",
+    "Tecidos"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Tecelagem Tradicional",
+    "Tecelã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Oleiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Cerâmicas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Barro"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Barro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Argila"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Argila"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Cerâmica"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Cerâmica"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Madeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Madeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Ferro"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Ferro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Escultura",
+    "Escultor(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Madeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Madeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Cerâmica"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Cerâmica"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Ferro"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Ferro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Arte Santeira",
+    "Santeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Madeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Madeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Pano"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Pano"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Máscaras de Papangu"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Máscaras de Papangu"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Caretas e Máscaras",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Sementes e Materiais naturais"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Sementes e Materiais naturais",
+    "Sementeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Sementes e Materiais naturais",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artes Plásticas e Visuais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artes Plásticas/Visuais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artes Plásticas e Visuais",
+    "Pintura"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artes Plásticas/Visuais",
+    "Pintura"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artes Plásticas e Visuais",
+    "Pintura",
+    "Pintor(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artes Plásticas e Visuais",
+    "Fotografia"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artes Plásticas/Visuais",
+    "Fotografia"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Artes Plásticas e Visuais",
+    "Fotografia",
+    "Fotógrafo(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Carpintarias"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria Naval"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria Naval"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria Naval",
+    "Construção de embarcações"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria Naval",
+    "Construção de embarcações"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria Naval",
+    "Carpinteiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria",
+    "Confecção de carros de bois"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria",
+    "Confecção de carros de bois"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Carpintaria",
+    "Carpinteiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Enxaimel"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artífice",
+    "Enxaimel"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Carpintarias",
+    "Enxaimel",
+    "Artífice"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Artífice"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Rabeca"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Rabeca"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Rabeca",
+    "Luthier"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Violas"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Violas"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Violas",
+    "Luthier"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Tambores"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Tambores"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Tambores",
+    "Luthier"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Pífano"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Pífano"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Pífano",
+    "Luthier"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Flautas"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Flautas"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Luthieria",
+    "Flautas",
+    "Luthier"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Espaços"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Espaços"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Espaços",
+    "Casa de Farinha (Farinhada)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Espaços",
+    "Casa de Farinha (Farinhada)"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Culinária Tradicional"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Culinária Tradicional"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Culinária Tradicional",
+    "Comida de Santo"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Culinária Tradicional",
+    "Comida de Santo"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Mandioca"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Mandioca"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Farinha D'água"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Farinha D'água"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Baião"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Alimentos Tradicionais",
+    "Baião"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais",
+    "Guaraná"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais",
+    "Guaraná"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais",
+    "Bebida tradicional consertada"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Alimento e Culinária Tradicional",
+    "Bebidas Tradicionais",
+    "Bebida tradicional consertada"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Benzedeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Benzedeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Rezadeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Rezadeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Ayahuasca"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Ayahuasca"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Jurema"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Curas e Natureza",
+    "Jurema"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Parteira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Parteira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Raizeira"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Raizeira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Erveira(o)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Erveira"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Mateira(o)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Mateira / Mateiro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Cipozeira(o)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Cipozeira / Cipozeiro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Plantas Medicinais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Medicina Popular e Tradicional",
+    "Medicina Tradicional, Curas e Natureza",
+    "Plantas Medicinais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campos, Águas e Florestas"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campo, Águas e Florestas"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campos, Águas e Florestas",
+    "Vaqueiro(a)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campo, Águas e Florestas",
+    "Vaqueiro"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campos, Águas e Florestas",
+    "Pescador(a)"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campo, Águas e Florestas",
+    "Pescador"
+   ]
+  },
+  {
+   "para": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campos, Águas e Florestas",
+    "Catador(a) de Mangaba"
+   ],
+   "de": [
+    "Saberes e Ofícios",
+    "Práticas Territoriais",
+    "Campo, Águas e Florestas",
+    "Catadores de Mangaba"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais"
+   ],
+   "de": [
+    "Celebrações e Rituais"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba",
+    "Ritmista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba",
+    "Aderecista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Escola de Samba",
+    "Costureira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Lavagem de escadarias"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Lavagem de escadarias"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Lavagem de escadarias",
+    "Baianas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Desfile"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Desfile"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Desfile",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Desfile",
+    "Carnavalesco"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco",
+    "Estandarte"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco",
+    "Bonequeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco",
+    "Cordeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Bloco",
+    "Músico"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo",
+    "Cordeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo",
+    "Bandeireiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo",
+    "Bateria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Cortejo",
+    "Fanfarra"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé",
+    "Bloco"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé",
+    "Bloco"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé",
+    "Cortejo"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Carnaval",
+    "Afoxé",
+    "Cortejo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas Juninas"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Quadrilha Junina"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Quadrilha Junina"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Quadrilha Junina",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Quadrilha Junina",
+    "Quadrilheiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Pássaro Junino"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Pássaro Junino"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Pássaro Junino",
+    "Cordão de Pássaros"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Pássaro Junino",
+    "Cordão de Pássaros"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Pássaro Junino",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Matutagem"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Matutagem"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas Juninas",
+    "Matutagem",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia de Reis"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Reisado"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia de Reis",
+    "Reisado"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Reisado",
+    "Violeiro(a)"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia de Reis",
+    "Reisado",
+    "Violeiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Reisado",
+    "Sanfoneiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Reisado",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Reisado",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Terno de Reis"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia de Reis",
+    "Terno de Reis"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Terno de Reis",
+    "Violeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Terno de Reis",
+    "Sanfoneiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Terno de Reis",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa de Reis",
+    "Terno de Reis",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Pastoril"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Pastoril"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Pastoril",
+    "Pastoras"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Pastoril",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Auto de Natal"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Auto de Natal"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Auto de Natal",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Chegança"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Chegança"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Chegança",
+    "Marinheiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia/Festa do Divino"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Compositor(a)"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia/Festa do Divino",
+    "Música",
+    "Compositor (a)"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Caixeiro(a)"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia/Festa do Divino",
+    "Música",
+    "Caixeiro (a)"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Cantoria"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Folia/Festa do Divino",
+    "Música",
+    "Cantoria"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Foliã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Cavalhadas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Cavaleiros"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Folia e Festa do Divino",
+    "Folias",
+    "Mascarados(as)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalgada"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Cavalgada"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalgada",
+    "Procissão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalgada",
+    "Procissão",
+    "Vaqueiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalgada",
+    "Procissão",
+    "Tropeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de Nossa Senhora do Rosário e Festa do Rosário"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa de Nossa Senhora do Rosário / Festa do Rosário"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de Nossa Senhora do Rosário e Festa do Rosário",
+    "Pontões"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa de Nossa Senhora do Rosário / Festa do Rosário",
+    "Pontões"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de Nossa Senhora do Rosário e Festa do Rosário",
+    "Reinado"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de Nossa Senhora do Rosário e Festa do Rosário",
+    "Congado"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Benedito"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa de São Benedito"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Benedito",
+    "Romaria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Benedito",
+    "Ladainhas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Benedito",
+    "Novenário"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Benedito",
+    "Procissão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Gonçalo"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa de São Gonçalo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Gonçalo",
+    "Romaria"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa de São Gonçalo",
+    "Romaria"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Gonçalo",
+    "Ladainhas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Gonçalo",
+    "Novenário"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa de São Gonçalo",
+    "Procissão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa da Nossa Senhora da Piedade"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Festa da Nossa Senhora da Piedade"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa da Nossa Senhora da Piedade",
+    "Romaria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa da Nossa Senhora da Piedade",
+    "Ladainhas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa da Nossa Senhora da Piedade",
+    "Novenário"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Festa da Nossa Senhora da Piedade",
+    "Procissão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Romarias"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Romaria"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Romarias",
+    "Romeiro(a)"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Romaria",
+    "Romeiro (a)"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Ladainhas"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Festas de Santos/Devocional",
+    "Ladainhas"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Festas de Santos e Devocional",
+    "Ladainhas",
+    "Rezas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Candomblé"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Candomblé"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Candomblé",
+    "Terreiro"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Candomblé",
+    "Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Candomblé",
+    "Terreiro",
+    "Cantos de Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Candomblé",
+    "Afoxé"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Candomblé",
+    "Afoxé",
+    "Bloco"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Afoxé",
+    "Bloco"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Umbanda"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Umbanda"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Umbanda",
+    "Terreiro"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Umbanda",
+    "Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Umbanda",
+    "Terreiro",
+    "Cantos de Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cabula"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Cabula"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cabula",
+    "Terreiro"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Cabula",
+    "Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cabula",
+    "Terreiro",
+    "Cantos de Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Tambor de Mina"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Tambor de Mina"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Tambor de Mina",
+    "Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Tambor de Mina",
+    "Terreiro",
+    "Doutrinas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Afoxé"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Afoxé"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Afoxé",
+    "Cortejo"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Afoxé",
+    "Cortejo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Afoxé",
+    "Cortejo",
+    "Bloco"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Terreiro"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Terreiro",
+    "Cantos de Terreiro"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Terreiro",
+    "Cantos de Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Terreiro",
+    "Cantos de Terreiro",
+    "Tocadores"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalhadas"
+   ],
+   "de": [
+    "Celebrações e Rituais",
+    "Cavalhada"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalhadas",
+    "Cavalhada"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Cavalhadas",
+    "Cavalhada",
+    "Cavaleiros"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Congada / Congado / Congo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Irmandade e Império"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Irmandade e Império",
+    "Rei Congo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Irmandade e Império",
+    "Rainha Conga"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Congo"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Congada / Congado / Congo",
+    "Ternos de Congo"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Congo",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Congo",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Congo",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Congo",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Moçambique ou Maçambique"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Moçambique"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Moçambique ou Maçambique",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Moçambique ou Maçambique",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Moçambique ou Maçambique",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Moçambique ou Maçambique",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Catopé"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Congada / Congado / Congo",
+    "Ternos de Catopês"
+   ]
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Catopé",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Catopé",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Catopé",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Catopé",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Marujos ou Marinheiros"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Marujos ou Marinheiros",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Marujos ou Marinheiros",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Marujos ou Marinheiros",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Marujos ou Marinheiros",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Caboclos"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Caboclos",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Caboclos",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Caboclos",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Caboclos",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Vilão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Vilão",
+    "Capitão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Vilão",
+    "Capitã"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Vilão",
+    "Bandeireiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Celebrações e Rituais",
+    "Reinado ou Congado",
+    "Terno ou Guarda de Vilão",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações"
+   ],
+   "de": [
+    "Expressões e Manifestações"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda",
+    "Sambadeira"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda",
+    "Sambadeira"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda",
+    "Samba Chula"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba de Roda",
+    "Samba Chula"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Terreiro"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Terreiro",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Terreiro",
+    "Sambadeira"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba de Roda",
+    "Samba Chula",
+    "Sambadeira"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba-Enredo"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba-Enredo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba-Enredo",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba-Enredo",
+    "Sambadeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Partido-Alto"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Partido-Alto"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Partido-Alto",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Partido-Alto",
+    "Sambadeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Breque"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Breque"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Breque",
+    "Sambista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Breque",
+    "Sambadeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Maracatu"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação (Baque Virado)"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Baque Virado"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Batuque"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Batuqueiro(a)"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Batuqueiro"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Calunga"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Rei Congo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Rainha Conga"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Nação",
+    "Nagô"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Nagô"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural (Baque Solto)"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Baque Solto"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Baque Singelo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Orquestra"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Trombone"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Folgazã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Caboclo de Lança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maracatu",
+    "Maracatu Rural",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Ciranda"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda",
+    "Brincante",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda",
+    "Brincante",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda",
+    "Brincante",
+    "Cirandeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Ciranda",
+    "Brincante",
+    "Cirandeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Dança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Dança",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Dança",
+    "Dançarina(o)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Musicalidades"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Musicalidades",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Musicalidades",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Musicalidades",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Carimbó",
+    "Musicalidades",
+    "Compositor(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Frevo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Cortejo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Cortejo",
+    "Blocos de rua"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Cortejo",
+    "Aderecistas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Frevo-de-rua"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Frevo-de-bloco"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Frevo-canção"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Músico"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Musicalidades",
+    "Bandas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Dança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Frevo",
+    "Dança",
+    "Passista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Samba de Coco"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Samba de Coco"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Samba de Coco",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Samba de Coco",
+    "Sambada"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Samba de Coco",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Roda"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Roda"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Roda",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Roda",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada",
+    "Embalador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Embolada",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Praia"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Praia"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Praia",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Praia",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Praia",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Umbigada"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Umbigada"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Umbigada",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Umbigada",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Umbigada",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Toré"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Toré"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Toré",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Toré",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Toré",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Parea"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de parea"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Parea",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Parea",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco de Parea",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco Trupé"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco Trupé"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco Trupé",
+    "Coquista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco Trupé",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Coco",
+    "Coco Trupé",
+    "Coqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula",
+    "Dança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula",
+    "Dança",
+    "Coreira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula",
+    "Musicalidades"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula",
+    "Musicalidades",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tambor de Crioula",
+    "Musicalidades",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Marabaixo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Musicalidades"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Musicalidades",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Musicalidades",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Musicalidades",
+    "Cantigas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Musicalidades",
+    "Batuqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Dança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Dança",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Festa"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Marabaixo",
+    "Festa",
+    "Festeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Catira"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Catira"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Catira",
+    "Catira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Catira",
+    "Catira",
+    "Catieiros(as)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Catira",
+    "Catira",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Catira",
+    "Catira",
+    "Ponteadores"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Fandango"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara",
+    "Rabequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara",
+    "Valsado"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Caiçara",
+    "Batido"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Gaúcho"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Gaúcho",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Fandango",
+    "Fandango Gaúcho",
+    "Rabequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Siriri"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Mocheiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Ganzeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Cantadores"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Dançantes"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Siriri",
+    "Roda",
+    "Artesão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Cururu"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Cantador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Trovador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Cururueiros"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cururu",
+    "Roda",
+    "Ganzeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Caboclinho"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo",
+    "Cacique"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo",
+    "Cacica"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo",
+    "Gaiteiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Caboclinho",
+    "Cortejo",
+    "Caboclo(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Folguedos"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Mané do Rosário"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Mané do Rosário"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Mané do Rosário",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Mané do Rosário",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Mané do Rosário",
+    "Palhaços"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Baianas"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Baianas"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Baianas",
+    "Baianas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Baianas",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro",
+    "Rei"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro",
+    "Rainha"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê",
+    "Brincante da Burrinha"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê",
+    "Cantador de Chula"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Burrinha de Dinê",
+    "Mascarados"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Balandê"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Balandê"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Balandê",
+    "Puxador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Balandê",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Balandê",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Chegança"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Chegança",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Chegança",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Marujada"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Marujada",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Marujada",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maculêlê"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Maculêlê"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maculêlê",
+    "Roda"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maculêlê",
+    "Roda",
+    "Puxador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maculêlê",
+    "Roda",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maculêlê",
+    "Roda",
+    "Jogador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Capoeira"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola",
+    "Capoeirista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola",
+    "Percussionista"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola",
+    "Percussão"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Angola",
+    "Improvisador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional",
+    "Capoeirista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional",
+    "Percussionista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Capoeira",
+    "Capoeira Regional",
+    "Improvisador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Bacamarte"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Cortejo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Cortejo",
+    "Comandante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Cortejo",
+    "Bacamarteiros"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Bacamarteiros"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Cortejo",
+    "Porta-Bandeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Bacamarte",
+    "Cortejo",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Mineiro Pau"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Mineiro Pau"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Mineiro Pau",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Mineiro Pau",
+    "Brincante",
+    "Improvisador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Mineiro Pau",
+    "Brincante",
+    "Batedores"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Mineiro Pau",
+    "Brincante",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maneiro Pau"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Maneiro Pau"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maneiro Pau",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maneiro Pau",
+    "Brincante",
+    "Loador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maneiro Pau",
+    "Brincante",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Maneiro Pau",
+    "Brincante",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Cacuriá"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Musicalidades"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Musicalidades",
+    "Cantador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Musicalidades",
+    "Compositor(a) de toadas"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Musicalidades",
+    "Tocador(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacuriá",
+    "Brincante",
+    "Coreiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Batuque"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Batuque",
+    "Batuque de Umbigada"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Batuque de Umbigada"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Batuque",
+    "Batuque de Umbigada",
+    "Cantador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Batuque",
+    "Batuque de Umbigada",
+    "Matraqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Batuque",
+    "Batuque de Umbigada",
+    "Batuqueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Jongo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro",
+    "Jongueiro(a)"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Jongo",
+    "Jongueiro"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro",
+    "Ponteiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro",
+    "Tocador de Caxambu"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro",
+    "Tocador de Candongueiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu",
+    "Terreiro",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Tropeiro"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro",
+    "Tropeirismo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro",
+    "Tropeirismo",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro",
+    "Tropeirismo",
+    "Cantador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro",
+    "Tropeirismo",
+    "Catieiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Tropeiro",
+    "Tropeirismo",
+    "Trovador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Chamamé"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Maceta"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Maceta",
+    "Gaiteiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Maceta",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Maceta",
+    "Dançante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Cangui"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Cangui",
+    "Gaiteiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Cangui",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Cangui",
+    "Dançante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Pantaneiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Pantaneiro",
+    "Gaiteiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Pantaneiro",
+    "Violeiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Chamamé",
+    "Pantaneiro",
+    "Dançante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacumbi"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Cacumbi"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacumbi",
+    "Cortejo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Cacumbi",
+    "Cortejo",
+    "Brincantes"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de São Gonçalo"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de São Gonçalo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de São Gonçalo",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança da Cana Verde"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança da Cana Verde"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança da Cana Verde",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Mangaba e Lindô"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Mangaba e Lindô"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Mangaba e Lindô",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Caroço"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Caroço"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Caroço",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Roda"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Roda"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Roda",
+    "Bambelô"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Roda",
+    "Bambelô"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança de Roda",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Urubu"
+   ],
+   "de": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Urubu"
+   ]
+  },
+  {
+   "para": [
+    "Expressões e Manifestações",
+    "Danças Populares",
+    "Dança do Urubu",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras"
+   ],
+   "de": [
+    "Teatro e Brincadeiras"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Sotaque de Matraca ou da Ilha"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Sotaque de Zabumba"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Sotaque de Orquestra"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Sotaque de Baixada"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Sotaque de Costa-de-Mão"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Miolo (o Boi)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Amo do Boi"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Bumba meu Boi",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Boi de Terreiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Boi de Rua"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Boi de Arena"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Jabuti Bumbá"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Jabuti Bumbá"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Batucada"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Marujada"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Marujada"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Miolo (o Boi)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Amo do Boi"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi-Bumbá",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão",
+    "Cantoria"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão",
+    "Artesã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Mamão",
+    "Instrumentista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Reis"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Reis"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Reis",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi de Reis",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho",
+    "Boieiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho",
+    "Mulinha"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Pintadinho",
+    "Charanga"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Boi",
+    "Boi Calemba",
+    "Baque"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Mamulengo"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Mamulengo"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Mamulengo",
+    "Mumulengueiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Mamulengo",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Mamulengo",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Babau"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Babau",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "João Redondo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "João Redondo",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Cassimiro Coco"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Cassimiro Coco",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Bonecos"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos",
+    "Bonecos"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Bonecos",
+    "Bonequeiro(a)"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos",
+    "Bonecos",
+    "Bonequeiro (a)"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Teatro de Bonecos Popular",
+    "Maquinário Teatral"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Teatro",
+    "Maquinário Teatral"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Brincadeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Brincadeira",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Brincadeira",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Brincadeira",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Cavalo-Marinho de Bombo"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Cavalo-Marinho de Bombo"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Cavalo-Marinho de Bombo",
+    "Personagens"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Cavalo-Marinho de Bombo",
+    "Brincante"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Cavalo-Marinho",
+    "Cavalo-Marinho de Bombo",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Circo"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Circo"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Circo",
+    "Palhaçaria"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Circo",
+    "Palhaçaria"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Circo",
+    "Palhaçaria",
+    "Palhaço(a)"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Circo",
+    "Palhaçaria",
+    "Palhaço"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Bonecões"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Bonecões"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Bonecões",
+    "Brincadeira"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Bonecões",
+    "Brincadeira",
+    "Bonequeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Bonecões",
+    "Brincadeira",
+    "Foliã(ão)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Brincadeiras Tradicionais e Populares"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Brincadeiras Tradicionais/Populares"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Brincadeiras Tradicionais e Populares",
+    "Mímica"
+   ],
+   "de": [
+    "Teatro e Brincadeiras",
+    "Mímica"
+   ]
+  },
+  {
+   "para": [
+    "Teatro e Brincadeiras",
+    "Brincadeiras Tradicionais e Populares",
+    "Mímica",
+    "Mímico"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias"
+   ],
+   "de": [
+    "Expressões Orais e Literárias"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Repente"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Repente"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Repente",
+    "Repentista"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Repente",
+    "Repentista"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Cantigas de Roda"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Cantigas de Roda"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Cantigas de Roda",
+    "Cantador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Vissungo"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cantoria Popular e Tradicional",
+    "Vissungo"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Hip Hop"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Hip Hop"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Dramas Populares"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular",
+    "Dramas Populares"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Dramas Populares",
+    "Dramista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Poesia Popular"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular",
+    "Poesia"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Poesia Popular",
+    "Poeta Popular"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Cordel"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Cordel"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Cordel",
+    "Cordelista"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Versos"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Versos"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Trovas"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Trovas"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Trovas",
+    "Trovador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Aboio"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Aboio"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Aboio",
+    "Aboiador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Contação de Histórias"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Tradições Orais",
+    "Contação de Histórias"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Contação de Histórias",
+    "Contador de Histórias"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Hip Hop"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Tradições Orais",
+    "Hip Hop"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Hip Hop",
+    "Improvisador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Acessibilidade"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular",
+    "Acessibilidade"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Acessibilidade",
+    "Braille"
+   ],
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular",
+    "Acessibilidade",
+    "Braille"
+   ]
+  },
+  {
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Acessibilidade",
+    "Libras"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares"
+   ],
+   "de": [
+    "Música e Instrumentos Populares"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais",
+    "Forró"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Forró"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais",
+    "Forró",
+    "Arrasta-pé"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Forró",
+    "Arrasta-pé"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais",
+    "Carimbó"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Carimbó"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais",
+    "Frevo"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Expressões Musicais",
+    "Axé"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Sanfona"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Sanfona"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Sanfona",
+    "Sanfoneiro"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Sanfona",
+    "Sanfoneiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Gaita"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Gaita",
+    "Gaiteiro"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Viola"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Viola"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Viola",
+    "Viola Caipira"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Viola",
+    "Viola Caipira"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Viola",
+    "Viola de Cocho"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Viola",
+    "Viola de Cocho"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Viola",
+    "Violeiro"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Viola",
+    "Violeiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Pífanos"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Pífanos"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Pífanos",
+    "Pifeiro"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Pífanos",
+    "Pifeiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Rabeca"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Rabeca"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Rabeca",
+    "Rabequeiro(a)"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Rabeca",
+    "Rabequeiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Acordeon"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Acordeon"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Concertina"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Concertina"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Concertina",
+    "Tocador"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Concertina",
+    "Tocador"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Bandolim"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Bandolim"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Bandolim",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Zabumba"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Zabumba"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Zabumba",
+    "Zabumbeiro"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Zabumba",
+    "Zabumbeiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Tambores"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Tambores"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Tambores",
+    "Tambores Angola"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Tambores",
+    "Tambores Angola"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Tambores",
+    "Tambores Japoneses"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Tambores",
+    "Tambores Japoneses"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Tambores",
+    "Tocador"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Pandeiro"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Pandeiro"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Flauta Artesanal"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Flauta Artesanal"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Caixa"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Caixa"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Caixa",
+    "Caixeiro(a)"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Cantoria"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Cantoria"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Cantoria",
+    "Cantiga de Roda"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Cantoria",
+    "Cantiga de roda"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Cantoria",
+    "Cantador(a)"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Cantoria",
+    "Cantiga de roda",
+    "Cantador"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância",
+    "Músico"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Músico"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância",
+    "Musicista"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Musicista"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância",
+    "Cantor(a)"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Cantor (a)"
+   ]
+  },
+  {
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Música para a Infância",
+    "Compositor(a)"
+   ],
+   "de": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Compositor (a)"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios"
+   ],
+   "de": [
+    "Identidades e Territórios"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Bantu"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Bantu"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Bantu",
+    "Penteados"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Bantu",
+    "Penteados"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Fon"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Fon"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Yorubá"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Afro-brasileira",
+    "Yorubá"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Andirobeira"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Andirobeira"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Apanhadores de Flores Sempre-Vivas"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Apanhadores de Flores Sempre-Vivas"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Benzedeiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Benzedeiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Caboclos"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Caboclos"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Caiçara"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Caiçara"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Catadores de Mangaba"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Catadores de Mangaba"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Povos da Caatinga"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Povos da Caatinga"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Cipozeiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Cipozeiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura das Comunidades de Fundo e Fecho de Pasto"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura das Comunidades de Fundo e Fecho de Pasto"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Quilombola"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Quilombola"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Extrativista"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Extrativista"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Extrativista Costeiros e Marinhos"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Extrativista Costeiros e Marinhos"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Faxinalenses"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Faxinalenses"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Geraizeiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Geraizeiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Ilhéus"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Ilhéus"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Morroquianos"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Morroquianos"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Pantaneiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Pantaneiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Pescadores Artesanais"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Pescadores Artesanais"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Pomerana"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Pomerana"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Cigana"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Cigana"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura das Comunidades de Terreiro"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura das Comunidades de Terreiro"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Povo e Comunidades de Matriz Africana"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Povo e Comunidades de Matriz Africana"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Indígena"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Indígena"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Indígena",
+    "Pintura"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Indígena",
+    "Pintura"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Indígena",
+    "Pintura",
+    "Pintura Corporal"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura das Quebradeiras de Coco Babaçu"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura das Quebradeiras de Coco Babaçu"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Raizeiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Raizeiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Retireiros do Araguaia"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Retireiros do Araguaia"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Ribeirinha"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Ribeirinha"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Vazanteiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Vazanteiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura dos Veredeiros"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura dos Veredeiros"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Açoriana"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Açoriana"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Germânica"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Germânica"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Germânica",
+    "Língua Hunsrik"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Germânica",
+    "Língua Hunsrik"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Ucraniana"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Ucraniana"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Ucraniana",
+    "Culinária"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Ucraniana",
+    "Culinária"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Japonesa"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Japonesa"
+   ]
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Japonesa",
+    "Instrumentos Musicais"
+   ],
+   "de": null
+  },
+  {
+   "para": [
+    "Identidades e Territórios",
+    "Cultura Japonesa",
+    "Instrumentos Musicais",
+    "Tambores"
+   ],
+   "de": [
+    "Identidades e Territórios",
+    "Cultura Japonesa",
+    "Tambores"
+   ]
+  }
+ ],
+ "juntar": [
+  {
+   "de": [
+    "Música e Instrumentos Populares",
+    "Viola",
+    "Viola de Cocho",
+    "Violeiro"
+   ],
+   "para": [
+    "Música e Instrumentos Populares",
+    "Instrumentação Musical",
+    "Viola",
+    "Violeiro"
+   ]
+  },
+  {
+   "de": [
+    "Música e Instrumentos Populares",
+    "Cantoria",
+    "Cantador"
+   ],
+   "para": [
+    "Música e Instrumentos Populares",
+    "Música Popular",
+    "Cantoria",
+    "Cantador(a)"
+   ]
+  },
+  {
+   "de": [
+    "Expressões e Manifestações",
+    "Caxambu"
+   ],
+   "para": [
+    "Expressões e Manifestações",
+    "Jongo e Caxambu"
+   ]
+  },
+  {
+   "de": [
+    "Expressões Orais e Literárias",
+    "Tradições Orais"
+   ],
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais"
+   ]
+  },
+  {
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Charruas"
+   ],
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Bruacas, Charruas e Tranças"
+   ]
+  },
+  {
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Tranças"
+   ],
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Couro",
+    "Bruacas, Charruas e Tranças"
+   ]
+  },
+  {
+   "de": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular",
+    "Poesia Oral/Falada"
+   ],
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Poesia Popular"
+   ]
+  },
+  {
+   "de": [
+    "Expressões Orais e Literárias",
+    "Tradições Orais",
+    "Poesia Oral ou Falada"
+   ],
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Poesia Popular"
+   ]
+  },
+  {
+   "de": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Barro"
+   ],
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Olaria",
+    "Barro"
+   ]
+  },
+  {
+   "de": [
+    "Celebrações e Rituais",
+    "Ciclo Natalino",
+    "Pastoril",
+    "Guerreiro"
+   ],
+   "para": [
+    "Expressões e Manifestações",
+    "Folguedos",
+    "Guerreiro"
+   ]
+  },
+  {
+   "de": [
+    "Expressões e Manifestações",
+    "Samba de Roda"
+   ],
+   "para": [
+    "Expressões e Manifestações",
+    "Samba",
+    "Samba de Roda"
+   ]
+  },
+  {
+   "de": [
+    "Expressões Orais e Literárias",
+    "Xilogravura"
+   ],
+   "para": [
+    "Saberes e Ofícios",
+    "Artesanato",
+    "Xilogravura"
+   ]
+  },
+  {
+   "de": [
+    "Expressões Orais e Literárias",
+    "Tradições Orais",
+    "Aboio"
+   ],
+   "para": [
+    "Expressões Orais e Literárias",
+    "Literatura Popular e Tradições Orais",
+    "Aboio"
+   ]
+  }
+ ],
+ "desativar": [
+  [
+   "Celebrações e Rituais",
+   "Folia de Reis",
+   "Festa de Santos Reis/Festa de Reis"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Festa do Divino Espírito Santo"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Folia/Festa do Divino",
+   "Música"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Vodum"
+  ],
+  [
+   "Celebrações e Rituais",
+   "Kizumba"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Ticumbi"
+  ],
+  [
+   "Expressões e Manifestações",
+   "Nagô",
+   "Brincante do Nagô"
+  ],
+  [
+   "Teatro e Brincadeiras",
+   "Teatro"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Mestre Griô"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "Rodas de Conversa"
+  ],
+  [
+   "Expressões Orais e Literárias",
+   "Tradições Orais",
+   "História Oral"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Percussão"
+  ],
+  [
+   "Música e Instrumentos Populares",
+   "Caixa",
+   "Caixeira"
+  ]
+ ]
+}

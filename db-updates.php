@@ -1817,4 +1817,168 @@ return [
             $app->enableAccessControl();
         }
     },
+
+    // Troca a árvore de atuação v1 pela v2 (data/atuacao-v1-para-v2.json): cada item da v1 fica com o id no lugar e
+    // com o nome novos, junta-se a outro (equivalência) ou é desativado; os que faltam são criados. Só age sobre a
+    // v1; com a v2 já no banco, não faz nada; em outro estado, para sem mudar nada. Guarda a v1 em mdc_tree_node_v1 e
+    // mdc_tree_equivalence_v1.
+    'mdc: troca a árvore de atuação v1 pela v2' => function () {
+        $conn = App::i()->em->getConnection();
+        $plan = json_decode(file_get_contents(__DIR__ . '/data/atuacao-v1-para-v2.json'), true, flags: JSON_THROW_ON_ERROR);
+        $key = fn (array $path) => implode("\x1F", $path);
+
+        // Caminho => id dos itens ativos da árvore de atuação, só os que têm todos os pais ativos.
+        $activePaths = function () use ($conn, $key): array {
+            $rows = array_column($conn->fetchAllAssociative(
+                "SELECT id, parent_id, name, status FROM mdc_tree_node WHERE tree = 'atuacao'"
+            ), null, 'id');
+            $paths = [];
+
+            foreach ($rows as $id => $row) {
+                $names = [];
+
+                for ($current = $row; $current; $current = $rows[$current['parent_id']] ?? null) {
+                    if ((int) $current['status'] <= 0 || count($names) > 4) {
+                        continue 2;
+                    }
+
+                    array_unshift($names, $current['name']);
+
+                    if ($current['parent_id'] === null) {
+                        $paths[$key($names)] = (int) $id;
+                        continue 2;
+                    }
+                }
+            }
+
+            return $paths;
+        };
+
+        $active = $activePaths();
+        $missing = array_values(array_filter($plan['antes'], fn ($path) => !isset($active[$key($path)])));
+
+        if ($missing) {
+            $newMissing = array_filter($plan['itens'], fn ($item) => !isset($active[$key($item['para'])]));
+
+            if (!$newMissing) {
+                return;
+            }
+
+            App::i()->log->error(sprintf(
+                'MDC: troca da árvore de atuação parada, sem mudanças: %d caminhos da v1 não estão ativos, por exemplo "%s".',
+                count($missing),
+                implode(' › ', $missing[0])
+            ));
+
+            return false;
+        }
+
+        $conn->beginTransaction();
+
+        try {
+            $conn->executeStatement(
+                "CREATE TABLE mdc_tree_node_v1 AS
+                 SELECT id, parent_id, name, level, display_order, status FROM mdc_tree_node WHERE tree = 'atuacao'"
+            );
+            $conn->executeStatement('CREATE TABLE mdc_tree_equivalence_v1 AS SELECT * FROM mdc_tree_equivalence');
+
+            $october = array_flip(array_map($key, $plan['antes']));
+            $reused = [];
+
+            foreach ($plan['itens'] as $item) {
+                $target = $key($item['para']);
+
+                if ($item['de'] !== null) {
+                    $reused[$target] = $active[$key($item['de'])];
+                } elseif (isset($active[$target]) && !isset($october[$target])) {
+                    // Item que a curadoria já criou no caminho novo: segue com ele.
+                    $reused[$target] = $active[$target];
+                }
+            }
+
+            $leaving = array_map(fn ($path) => $active[$key($path)], [...array_column($plan['juntar'], 'de'), ...$plan['desativar']]);
+            $ids = fn (array $list) => implode(',', array_map('intval', $list)) ?: '0';
+
+            // Sai só o item; os filhos dele têm destino próprio.
+            $conn->executeStatement('UPDATE mdc_tree_node SET status = -9 WHERE id IN (' . $ids($leaving) . ')');
+            // Nome provisório, para os irmãos não colidirem no meio da troca.
+            $conn->executeStatement("UPDATE mdc_tree_node SET name = '__troca_' || id WHERE id IN (" . $ids($reused) . ')');
+
+            $idOf = [];
+            $order = [];
+
+            // Os itens vêm na ordem da árvore: o pai antes dos filhos.
+            foreach ($plan['itens'] as $item) {
+                $path = $item['para'];
+                $parentKey = count($path) > 1 ? $key(array_slice($path, 0, -1)) : null;
+                $values = [
+                    'parent_id' => $parentKey === null ? null : $idOf[$parentKey],
+                    'name' => end($path),
+                    'level' => count($path),
+                    'display_order' => $order[$parentKey ?? ''] = ($order[$parentKey ?? ''] ?? 0) + 1,
+                    'status' => 1,
+                ];
+
+                if (isset($reused[$key($path)])) {
+                    $conn->update('mdc_tree_node', $values, ['id' => $reused[$key($path)]]);
+                    $idOf[$key($path)] = $reused[$key($path)];
+                } else {
+                    $idOf[$key($path)] = (int) $conn->fetchOne(
+                        'INSERT INTO mdc_tree_node (parent_id, name, level, display_order, status, tree) VALUES (?, ?, ?, ?, ?, ?) RETURNING id',
+                        [...array_values($values), 'atuacao']
+                    );
+                }
+            }
+
+            // Item da curadoria abaixo de um que saiu sai junto.
+            do {
+                $hidden = $conn->executeStatement(
+                    "UPDATE mdc_tree_node c SET status = -9 FROM mdc_tree_node p
+                      WHERE c.parent_id = p.id AND c.tree = 'atuacao' AND c.status > 0 AND p.status <= 0"
+                );
+            } while ($hidden > 0);
+
+            $conn->executeStatement(
+                "WITH RECURSIVE t AS (
+                    SELECT id, 1 AS depth FROM mdc_tree_node WHERE parent_id IS NULL AND tree = 'atuacao'
+                    UNION ALL
+                    SELECT c.id, t.depth + 1 FROM mdc_tree_node c JOIN t ON c.parent_id = t.id
+                 )
+                 UPDATE mdc_tree_node n SET level = t.depth FROM t WHERE n.id = t.id AND n.level <> t.depth"
+            );
+
+            $equivalent = array_map('intval', $conn->fetchAllKeyValue('SELECT node_id, equivalent_to FROM mdc_tree_equivalence'));
+
+            foreach ($plan['juntar'] as $merge) {
+                $node = $active[$key($merge['de'])];
+                $reference = $idOf[$key($merge['para'])];
+
+                if (!isset($equivalent[$node]) && !isset($equivalent[$reference]) && !in_array($node, $equivalent, true)) {
+                    $conn->insert('mdc_tree_equivalence', ['node_id' => $node, 'equivalent_to' => $reference]);
+                    $equivalent[$node] = $reference;
+                }
+            }
+
+            // Confere antes de gravar: a árvore nova inteira ativa, até o nível 4, e nada fora dela além da curadoria.
+            $after = $activePaths();
+            $absent = array_filter($plan['itens'], fn ($item) => ($after[$key($item['para'])] ?? null) !== $idOf[$key($item['para'])]);
+            $extra = array_diff_key($after, $idOf);
+            $curated = array_diff(array_values($extra), array_values($active));
+            $tooDeep = (int) $conn->fetchOne("SELECT COUNT(*) FROM mdc_tree_node WHERE tree = 'atuacao' AND status > 0 AND level > 4");
+
+            if ($absent || $curated || array_intersect(array_values($extra), array_values(array_intersect_key($active, $october))) || $tooDeep) {
+                throw new \RuntimeException(sprintf('conferência falhou: %d da árvore nova fora do lugar, %d itens novos fora dela, %d além do nível 4', count($absent), count($curated), $tooDeep));
+            }
+
+            $conn->commit();
+        } catch (\Throwable $e) {
+            if ($conn->isTransactionActive()) {
+                $conn->rollBack();
+            }
+
+            App::i()->log->error('MDC: troca da árvore de atuação desfeita, sem mudanças: ' . $e->getMessage());
+
+            return false;
+        }
+    },
 ];
