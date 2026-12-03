@@ -245,6 +245,70 @@ class MasterPublicDataTest extends TestCase
         $this->assertSame('Editado no PATCH', $agent->shortDescription, 'O resto da edição segue');
     }
 
+    private const REFRESH = 'mdc: recalcula a atuação das mestras aprovadas na árvore v2';
+
+    function testTheApprovedActingFollowsTheTreeAfterTheSwap()
+    {
+        $registration = $this->registration();
+        $agentId = $registration->owner->id;
+        $this->setStatus($registration, 'setStatusToApproved');
+
+        $conn = $this->app->conn;
+        $carnaval = (int) $conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Carnaval' AND tree = 'atuacao' ORDER BY level LIMIT 1");
+        $folia = (int) $conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Folia e Festa de Reis' AND tree = 'atuacao' ORDER BY level LIMIT 1");
+        $saberes = (int) $conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Saberes e Ofícios' AND tree = 'atuacao' AND parent_id IS NULL");
+        $conn->update('mdc_tree_node', ['name' => 'Folia Renomeada'], ['id' => $folia]);
+        $conn->update('mdc_tree_node', ['parent_id' => $saberes], ['id' => $carnaval]);
+
+        $this->runUpdate(self::REFRESH, $this->opportunity);
+        $agent = $this->agent($agentId);
+
+        $this->assertSame('Carnaval, Folia Renomeada', $agent->{MasterPublicData::ACTIVITIES}, 'O nome atual');
+        $this->assertStringContainsString("|{$saberes}|", (string) $agent->{MasterPublicData::ACTING}, 'O pai novo entra no filtro');
+        $this->assertStringContainsString("|{$carnaval}|", (string) $agent->{MasterPublicData::ACTING});
+        $this->assertSame(0, (new MasterPublicData)->refreshActing($this->opportunity), 'Recalcular de novo não muda nada');
+    }
+
+    // Atualização devolvida para correção: a mestra segue no ar com a versão aprovada e a cópia acompanha a árvore.
+    function testTheRefreshAlsoReachesAnUpdateReturnedForCorrection()
+    {
+        $registration = $this->registration();
+        $agentId = $registration->owner->id;
+        $this->setStatus($registration, 'setStatusToApproved');
+        $this->app->conn->update('registration', ['status' => Registration::STATUS_SENT], ['id' => $registration->id]);
+        $folia = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Folia e Festa de Reis' AND tree = 'atuacao' ORDER BY level LIMIT 1");
+        $this->app->conn->update('mdc_tree_node', ['name' => 'Folia Renomeada'], ['id' => $folia]);
+
+        $this->runUpdate(self::REFRESH, $this->opportunity);
+
+        $this->assertSame('Carnaval, Folia Renomeada', $this->agent($agentId)->{MasterPublicData::ACTIVITIES});
+    }
+
+    function testADraftOrASentRegistrationNeverApprovedIsLeftOut()
+    {
+        $registration = $this->registration();
+        $agentId = $registration->owner->id;
+
+        $this->assertSame(0, (new MasterPublicData)->refreshActing($this->opportunity));
+        $this->assertSame('', (string) $this->agent($agentId)->{MasterPublicData::ACTIVITIES}, 'Enviada sem aprovação não ganha dado público');
+    }
+
+    function testTheRefreshWaitsForTheSwap()
+    {
+        $registration = $this->registration();
+        $agentId = $registration->owner->id;
+        $this->setStatus($registration, 'setStatusToApproved');
+        $before = $this->agent($agentId)->{MasterPublicData::ACTIVITIES};
+        $folia = (int) $this->app->conn->fetchOne("SELECT id FROM mdc_tree_node WHERE name = 'Folia e Festa de Reis' AND tree = 'atuacao' ORDER BY level LIMIT 1");
+        $this->app->conn->update('mdc_tree_node', ['name' => 'Folia Renomeada'], ['id' => $folia]);
+        $this->app->conn->delete('db_update', ['name' => 'mdc: troca a árvore de atuação v1 pela v2']);
+
+        $updates = include dirname((new \ReflectionClass(\MDC\Plugin::class))->getFileName()) . '/db-updates.php';
+
+        $this->assertFalse($updates[self::REFRESH](), 'Sem a troca registrada, espera a próxima subida');
+        $this->assertSame($before, $this->agent($agentId)->{MasterPublicData::ACTIVITIES});
+    }
+
     // A busca por nome da página de Mestras e Mestres procura também o nome artístico.
     function testTheNameSearchAlsoFindsTheArtisticName()
     {
