@@ -6,11 +6,15 @@ use MapasCulturais\ApiQuery;
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
+use MDC\Entities\Node;
+use MDC\Jobs\RefreshMasterActing;
 use MDC\Services\ActingField;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\MasterPublicData;
 use MDC\Services\Moderation;
 use MDC\Services\ProgramSeal;
+use MDC\Services\TreeCuration;
+use MDC\Services\TreeEquivalence;
 use Psr\Http\Message\ServerRequestInterface;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
@@ -29,6 +33,7 @@ class MasterPublicDataTest extends TestCase
     use RegistrationDirector;
     use RequestFactory;
     use RunsDbUpdate;
+    use RunsJobs;
     use UserDirector;
 
     private Opportunity $opportunity;
@@ -331,5 +336,102 @@ class MasterPublicDataTest extends TestCase
 
         $this->assertSame(200, $this->app->response->getStatusCode());
         $this->assertStringContainsString('<mdc-masters-search', $body);
+    }
+
+    private function node(string $name, string $tree = Node::TREE_ACTING): Node
+    {
+        $id = $this->app->conn->fetchOne('SELECT id FROM mdc_tree_node WHERE name = :name AND tree = :tree AND status > 0 ORDER BY level LIMIT 1', ['name' => $name, 'tree' => $tree]);
+
+        return $this->app->repo(Node::class)->find((int) $id);
+    }
+
+    private function approvedAgent(): int
+    {
+        $registration = $this->registration();
+        $this->setStatus($registration, 'setStatusToApproved');
+
+        return $registration->owner->id;
+    }
+
+    private function queuedRefreshes(): int
+    {
+        return (int) $this->app->conn->fetchOne('SELECT count(*) FROM job WHERE name = ?', [RefreshMasterActing::SLUG]);
+    }
+
+    function testMovingAnItemInTheCurationReachesTheCopyThroughTheJob()
+    {
+        $agentId = $this->approvedAgent();
+        $saberes = $this->node('Saberes e Ofícios')->id;
+
+        (new TreeCuration)->move($this->node('Carnaval'), $this->node('Saberes e Ofícios'));
+
+        $this->assertStringNotContainsString("|{$saberes}|", (string) $this->agent($agentId)->{MasterPublicData::ACTING}, 'Até o job rodar, a cópia fica como estava');
+        $this->runJobs();
+        $this->assertStringContainsString("|{$saberes}|", (string) $this->agent($agentId)->{MasterPublicData::ACTING}, 'O pai novo entra no filtro');
+        $this->assertSame(0, $this->queuedRefreshes(), 'O job sai da fila');
+    }
+
+    function testRenamingAndDisablingInTheCurationReachTheCard()
+    {
+        $agentId = $this->approvedAgent();
+        $carnaval = $this->node('Carnaval')->id;
+
+        (new TreeCuration)->rename($this->node('Folia e Festa de Reis'), 'Folia de Reis');
+        (new TreeCuration)->disable($this->node('Carnaval'));
+        $this->runJobs();
+        $agent = $this->agent($agentId);
+
+        $this->assertSame('Carnaval, Folia de Reis', $agent->{MasterPublicData::ACTIVITIES}, 'O nome novo; o desativado mantém o aprovado');
+        $this->assertStringNotContainsString("|{$carnaval}|", (string) $agent->{MasterPublicData::ACTING}, 'O desativado sai do filtro');
+    }
+
+    function testMarkingAndUndoingAnEquivalenceReachTheCopy()
+    {
+        $agentId = $this->approvedAgent();
+        $carnaval = $this->node('Carnaval');
+        $folia = $this->node('Folia e Festa de Reis');
+        (new TreeCuration)->disable($carnaval);
+
+        (new TreeEquivalence)->mark($carnaval, $folia);
+        $this->runJobs();
+        $this->assertSame('Folia e Festa de Reis', $this->agent($agentId)->{MasterPublicData::ACTIVITIES}, 'O juntado vira o que fica');
+
+        (new TreeEquivalence)->undo($this->app->repo(Node::class)->find($carnaval->id));
+        $this->runJobs();
+        $this->assertSame('Carnaval, Folia e Festa de Reis', $this->agent($agentId)->{MasterPublicData::ACTIVITIES}, 'Desfeita, volta o nome aprovado');
+    }
+
+    function testTheRefreshReachesOnlyWhoMarkedTheItems()
+    {
+        $agentId = $this->approvedAgent();
+        $folia = $this->node('Folia e Festa de Reis')->id;
+        $this->app->conn->update('mdc_tree_node', ['name' => 'Folia Renomeada'], ['id' => $folia]);
+        $refresh = new MasterPublicData;
+
+        $this->assertSame(0, $refresh->refreshActing($this->opportunity, []), 'Sem itens, ninguém');
+        $this->assertSame(0, $refresh->refreshActing($this->opportunity, [$this->node('Saberes e Ofícios')->id]), 'Quem não marcou o item fica de fora');
+        $this->assertSame(1, $refresh->refreshActing($this->opportunity, [$folia]));
+        $this->assertSame('Carnaval, Folia Renomeada', $this->agent($agentId)->{MasterPublicData::ACTIVITIES});
+    }
+
+    function testEveryMasterWhoMarkedTheItemIsRefreshed()
+    {
+        $first = $this->approvedAgent();
+        $second = $this->approvedAgent();
+        $folia = $this->node('Folia e Festa de Reis')->id;
+        $this->app->conn->update('mdc_tree_node', ['name' => 'Folia Renomeada'], ['id' => $folia]);
+
+        $this->assertSame(2, (new MasterPublicData)->refreshActing($this->opportunity, [$folia]));
+        $this->assertSame('Carnaval, Folia Renomeada', $this->agent($first)->{MasterPublicData::ACTIVITIES});
+        $this->assertSame('Carnaval, Folia Renomeada', $this->agent($second)->{MasterPublicData::ACTIVITIES});
+    }
+
+    function testTheFestivityTreesQueueNothing()
+    {
+        $segment = $this->app->conn->fetchOne("SELECT name FROM mdc_tree_node WHERE tree = 'festejos-classificacao' AND parent_id IS NULL AND status > 0 LIMIT 1");
+
+        (new TreeCuration)->rename($this->node($segment, 'festejos-classificacao'), $segment . ' Renomeado');
+
+        $this->assertSame(0, $this->queuedRefreshes());
     }
 }
