@@ -14,7 +14,7 @@ class ActingFieldDepthTest extends TestCase
     private const BRUACAS = ['id' => 10, 'parent' => 9, 'name' => 'Bruacas'];
     private const CERAMICA = ['id' => 20, 'parent' => 1, 'name' => 'Cerâmica'];
 
-    // Texto na Tipologia com texto e "Não identificado" abaixo; Cerâmica com "Não identificado" e texto abaixo.
+    // Formato antigo, ainda lido: "Não identificado" abaixo de texto e texto abaixo de "Não identificado".
     private function complete(): array
     {
         return [
@@ -39,7 +39,7 @@ class ActingFieldDepthTest extends TestCase
     {
         $base = ['nodes' => [self::SABERES, self::CERAMICA], 'others' => []];
         $cases = [
-            'Não identificado na Tipologia' => [...$base, 'more' => [['at' => 'n1', 'unidentified' => true]]],
+            'Não identificado além da Atividade' => [...$base, 'more' => [['at' => 'n1', 'unidentified' => true], ['at' => 'n1.u', 'unidentified' => true], ['at' => 'n1.u.u', 'unidentified' => true], ['at' => 'n1.u.u.u', 'unidentified' => true]]],
             'Não identificado com item na lista' => [
                 'nodes' => [self::SABERES, self::ARTESANATO, self::COURO],
                 'others' => [],
@@ -71,11 +71,34 @@ class ActingFieldDepthTest extends TestCase
             'more' => [['at' => 'n1.t', 'text' => 'Bilro']],
         ];
 
-        $this->assertSame(['Saberes › Cerâmica', 'Saberes › Outro: Renda › Outro: Bilro'], ActingField::incompletePaths($value));
+        $this->assertSame(['Saberes › Cerâmica'], ActingField::incompletePaths($value), 'O texto encerra o caminho');
+        $this->assertSame('Complete até a Atividade: Saberes › Cerâmica', ActingField::incompleteMessage(ActingField::incompletePaths($value)));
+    }
+
+    function testUnidentifiedEndsThePathFromTheTypology()
+    {
+        $value = ['nodes' => [self::SABERES], 'others' => [], 'more' => [['at' => 'n1', 'unidentified' => true]]];
+
+        $this->assertTrue(ActingField::isValid($value));
+        $this->assertSame([], ActingField::incompletePaths($value));
+        $this->assertSame([], ActingField::outdatedPaths($value));
+        $this->assertSame('Saberes › Não identificado', ActingField::toText($value));
+    }
+
+    function testPointsOutWhatTheOldRuleAllowedBelowUnidentifiedAndBelowTexts()
+    {
         $this->assertSame(
-            'Complete até a Atividade: Saberes › Cerâmica; Saberes › Outro: Renda › Outro: Bilro',
-            ActingField::incompleteMessage(ActingField::incompletePaths($value))
+            ['Saberes › Outro: Renda › Outro: Bilro › Não identificado', 'Saberes › Cerâmica › Não identificado › Outro: Pote'],
+            ActingField::outdatedPaths($this->complete())
         );
+
+        $current = [
+            'nodes' => [self::SABERES, self::CERAMICA],
+            'others' => [['parent' => 1, 'text' => 'Renda']],
+            'more' => [['at' => 'n1.t', 'text' => 'Bilro'], ['at' => 'n1.t.t', 'text' => 'Fuso'], ['at' => 'n20', 'unidentified' => true]],
+        ];
+
+        $this->assertSame([], ActingField::outdatedPaths($current));
     }
 
     function testListsTheNestedTextsWithTheItemAndThePathAboveThem()

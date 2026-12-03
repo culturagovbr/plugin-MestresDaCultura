@@ -328,6 +328,23 @@ class ActingFieldTest extends TestCase
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
+    function testTheDraftCannotSendWhatTheOldRuleAllowedBelowUnidentified()
+    {
+        [$registration, $field] = $this->registrationWithField();
+        [$segmento, $artesanato] = $this->bruacas();
+
+        $registration = $this->answer($registration, $field, [
+            'nodes' => [$segmento, $artesanato],
+            'others' => [],
+            'more' => [['at' => "n{$artesanato}", 'unidentified' => true], ['at' => "n{$artesanato}.u", 'text' => 'Pote']],
+        ]);
+
+        $this->assertContains(
+            ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado › Outro: Pote']),
+            $registration->getSendValidationErrors()[$field] ?? []
+        );
+    }
+
     function testTheDraftSavesAPathThatStillStopsBeforeTheActivity()
     {
         [$registration, $field] = $this->registrationWithField();

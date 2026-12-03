@@ -133,4 +133,19 @@ class CorrectionValidationTest extends TestCase
         $kept = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $short])->getSendValidationErrors();
         $this->assertArrayNotHasKey($acting, $kept, 'Não reaberta, a Atuação antiga não é cobrada');
     }
+
+    function testInTheCorrectionTheReopenedActingFollowsTheRuleOfUnidentified()
+    {
+        $opportunity = $this->createOpportunity();
+        $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
+        $acting = $this->field('atuacao');
+        $old = ['nodes' => [1, 4], 'others' => [], 'more' => [['at' => 'n4', 'unidentified' => true], ['at' => 'n4.u', 'text' => 'Pote']]];
+        $message = ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado › Outro: Pote']);
+
+        $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $old])->getSendValidationErrors();
+        $this->assertContains($message, $reopened[$acting] ?? [], 'Reaberta, segue a regra do Não identificado');
+
+        $kept = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $old])->getSendValidationErrors();
+        $this->assertArrayNotHasKey($acting, $kept, 'Não reaberta, a resposta antiga fica como está');
+    }
 }
