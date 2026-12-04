@@ -105,7 +105,7 @@ final class Moderation
             $html = fn (string $text) => htmlspecialchars($text, ENT_QUOTES);
 
             echo '<div class="mdc-approved-change" v-pre role="note">';
-            echo '<strong class="mdc-approved-change__title">' . $html(i::__('Alteração de cadastro aprovado')) . '</strong>';
+            echo '<strong class="mdc-approved-change__title">' . $html(i::__('Alteração de cadastro')) . '</strong>';
             echo '<ul class="mdc-approved-change__dates">';
 
             foreach ($dates as $label => $date) {

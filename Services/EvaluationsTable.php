@@ -84,7 +84,7 @@ class EvaluationsTable
 
         foreach ($registrations as &$registration) {
             if (is_array($registration) && isset($registration['id'])) {
-                $registration[self::CHANGE] = ($changes[(int) $registration['id']] ?? false) ? i::__('Alteração de cadastro aprovado') : i::__('Cadastro novo');
+                $registration[self::CHANGE] = ($changes[(int) $registration['id']] ?? false) ? i::__('Alteração de cadastro') : i::__('Cadastro novo');
             }
         }
         unset($registration);

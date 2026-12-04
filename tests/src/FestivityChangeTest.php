@@ -164,7 +164,7 @@ class FestivityChangeTest extends TestCase
 
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $banner = $this->banner();
-        $this->assertStringContainsString('Alteração de cadastro aprovado', $banner);
+        $this->assertStringContainsString('Alteração de cadastro', $banner);
         $this->assertStringContainsString($this->change()['approvedAt'], $banner);
         $this->assertStringContainsString('Campos alterados: Nome do festejo', $banner);
     }

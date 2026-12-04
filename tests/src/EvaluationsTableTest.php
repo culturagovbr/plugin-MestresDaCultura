@@ -169,7 +169,7 @@ class EvaluationsTableTest extends TestCase
         $this->app->conn->executeStatement('UPDATE registration SET edit_sent_timestamp = now() WHERE id = ?', [$row['registration']['id']]);
 
         [$row] = $this->listRows($phase) + [null];
-        $this->assertSame('Alteração de cadastro aprovado', $row['registration'][EvaluationsTable::CHANGE] ?? null);
+        $this->assertSame('Alteração de cadastro', $row['registration'][EvaluationsTable::CHANGE] ?? null);
     }
 
     function testOtherOpportunitiesListNothingInTheSubsite()
