@@ -42,8 +42,8 @@ class RegistrationsSpreadsheet
     }
 
     /**
-     * Tira do cabeçalho, e assim da planilha, o nome do projeto, a situação da publicação e as seções do formulário de
-     * todas as fases.
+     * Tira do cabeçalho, e assim da planilha, o nome do projeto, o nome e a cidade do festejo e as seções do formulário
+     * de todas as fases.
      *
      * @param array<string,string> $header coluna => título
      */
@@ -53,8 +53,8 @@ class RegistrationsSpreadsheet
             return;
         }
 
-        // Tira o projeto, a situação da publicação e as colunas do festejo da lista da gestão.
-        unset($header['projectName'], $header[RegistrationsTable::PUBLICATION], $header[RegistrationsTable::FESTIVITY], $header[RegistrationsTable::CITY], $header[RegistrationsTable::UPDATED]);
+        // Tira o projeto e o nome e a cidade do festejo.
+        unset($header['projectName'], $header[RegistrationsTable::FESTIVITY], $header[RegistrationsTable::CITY]);
 
         for ($phase = $opportunity; $phase; $phase = $phase->previousPhase) {
             foreach ($phase->registrationFieldConfigurations as $field) {
@@ -216,7 +216,8 @@ class RegistrationsSpreadsheet
     }
 
     /**
-     * A situação da moderação, como na lista da gestão, e, nos festejos, as respostas das perguntas juntadas.
+     * A situação da moderação e a data da última atualização aprovada, como na lista da gestão, e, nos festejos, a
+     * situação da publicação e as respostas das perguntas juntadas.
      *
      * @param array<array<string,mixed>> $rows
      */
@@ -236,6 +237,8 @@ class RegistrationsSpreadsheet
             ['ids' => $ids],
             ['ids' => ArrayParameterType::INTEGER]
         );
+        $updated = ApprovedVersion::updatedAtOf($ids);
+        $publications = $festivity ? FestivityPublication::statesOf($ids) : [];
 
         foreach ($rows as &$row) {
             $id = (int) ($row['id'] ?? 0);
@@ -244,6 +247,12 @@ class RegistrationsSpreadsheet
             if ($state) {
                 $fields = json_decode((string) $state['editable_fields'], true);
                 $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
+            }
+
+            $row[RegistrationsTable::UPDATED] = $updated[$id] ?? '';
+
+            if ($festivity) {
+                $row[RegistrationsTable::PUBLICATION] = RegistrationsTable::publicationLabel($publications[$id] ?? null);
             }
 
             foreach ($this->merged as $kept => $others) {
