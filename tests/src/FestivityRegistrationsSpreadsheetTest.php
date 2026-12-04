@@ -3,6 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Registration;
+use MDC\Services\FestivityPublication;
 use MDC\Services\RegistrationsTable;
 use Tests\Builders\PhasePeriods\Open;
 
@@ -86,5 +87,26 @@ class FestivityRegistrationsSpreadsheetTest extends RegistrationsSpreadsheetTest
         $this->assertSame('Aguardando moderação', $row[RegistrationsTable::MODERATION]);
         $this->assertSame('Sim', $row[$field('pontoEmpresa')], 'A resposta do tipo escolhido na coluna que ficou');
         $this->assertArrayNotHasKey(RegistrationsTable::CITY, $row);
+    }
+
+    function testBringsThePublicationOnlyWhenTheColumnIsChosen()
+    {
+        $published = $this->festivity();
+        $none = $this->registrationDirector->createDraftRegistrations($published->opportunity, 1)[0];
+        $published->send();
+        $none->send();
+        $this->app->conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), ?, ?, ?)",
+            [$published->id, FestivityPublication::STATE, json_encode(['situacao' => 'publicada'])]
+        );
+
+        $job = $this->job($published, 'number,' . RegistrationsTable::PUBLICATION);
+        $columns = $this->columns($job);
+        $rows = array_column($this->batch($job), null, 'id');
+
+        $this->assertArrayHasKey(RegistrationsTable::PUBLICATION, $columns);
+        $this->assertSame('Publicada', $rows[$published->id][RegistrationsTable::PUBLICATION] ?? null);
+        $this->assertSame('', $rows[$none->id][RegistrationsTable::PUBLICATION] ?? null, 'Sem publicação, a célula fica vazia');
+        $this->assertArrayNotHasKey(RegistrationsTable::PUBLICATION, $this->columns($this->job($published, 'number')), 'Desmarcada, a coluna fica de fora');
     }
 }

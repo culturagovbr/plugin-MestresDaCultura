@@ -3,7 +3,6 @@
 namespace Tests\MDC;
 
 use MDC\Services\FestivityPublication;
-use MDC\Services\RegistrationsSpreadsheet;
 use MDC\Services\RegistrationsTable;
 
 /**
@@ -72,18 +71,5 @@ class FestivityRegistrationsTableTest extends RegistrationsTableTest
         $this->assertSame('Publicada', RegistrationsTable::publicationLabel(['situacao' => 'publicada']));
         $this->assertSame('', RegistrationsTable::publicationLabel(['avisado' => false]), 'Sem situação');
         $this->assertSame(htmlspecialchars('Falhou: ' . FestivityPublication::stepText('inesperado'), ENT_QUOTES), RegistrationsTable::publicationLabel(['situacao' => 'falhou', 'passo' => '<script>']), 'Passo desconhecido vira o texto fixo, escapado');
-    }
-
-    function testThePublicationIsNotExported()
-    {
-        $manager = $this->userDirector->createUser('saasSuperAdmin');
-        $this->login($manager);
-        $festivities = $this->createOpportunity($manager);
-        $this->useAsProgram($festivities->id);
-        $header = ['number' => 'Inscrição', RegistrationsTable::PUBLICATION => 'Publicação'];
-
-        (new RegistrationsSpreadsheet)->removeEmptyColumns($festivities, $header);
-
-        $this->assertSame(['number' => 'Inscrição'], $header);
     }
 }

@@ -8,6 +8,7 @@ use MDC\Dtos\TreeNode;
 use MDC\Entities\Node;
 use MDC\Services\ActingField;
 use MDC\Services\AgentMediaView;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
 use MDC\Services\FestivityField;
@@ -16,6 +17,7 @@ use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
 use MDC\Services\RegistrationsSpreadsheet;
+use MDC\Services\RegistrationsTable;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\Open;
 use Tests\Traits\OpportunityBuilder;
@@ -288,6 +290,27 @@ class RegistrationsSpreadsheetTest extends TestCase
         $this->assertArrayNotHasKey($program_section, $program_columns, 'Seção não tem resposta: não vira coluna vazia');
         $this->assertArrayNotHasKey('projectName', $program_columns, 'O programa não usa projeto');
         $this->assertArrayHasKey($program_name, $program_columns);
+    }
+
+    function testBringsTheLastApprovedUpdateOnlyWhenTheColumnIsChosen()
+    {
+        $updated = $this->registration();
+        $never = $this->registrationDirector->createDraftRegistrations($updated->opportunity, 1)[0];
+        $updated->send();
+        $never->send();
+        $this->app->conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), ?, ?, ?)",
+            [$updated->id, ApprovedVersion::MASTER, json_encode(['updatedAt' => '2026-12-03 10:00:00'])]
+        );
+
+        $job = $this->job($updated, 'number,' . RegistrationsTable::UPDATED);
+        $columns = $this->columns($job);
+        $rows = array_column($this->batch($job), null, 'id');
+
+        $this->assertArrayHasKey(RegistrationsTable::UPDATED, $columns);
+        $this->assertSame('03/12/2026', $rows[$updated->id][RegistrationsTable::UPDATED] ?? null);
+        $this->assertSame('', $rows[$never->id][RegistrationsTable::UPDATED] ?? null, 'Sem atualização aprovada, a célula fica vazia');
+        $this->assertArrayNotHasKey(RegistrationsTable::UPDATED, $this->columns($this->job($updated, 'number')), 'Desmarcada, a coluna fica de fora');
     }
 
     // Na planilha, a galeria da inscrição enviada lista só as fotos do dono, mesmo com o id de outra no valor gravado.
