@@ -33,11 +33,10 @@ class Moderation
 
     /**
      * Os campos que o avaliador marcou, ok (`valid`) ou não ok (`invalid`), pelo nome que a inscrição usa (`field_N`
-     * ou `rfc_N`), com o motivo (a justificativa e o descumprimento). Número de campo e de anexo repetido vale pelo que o
-     * avaliador via e, nos dois, pelo título.
+     * ou `rfc_N`), com o motivo (a justificativa e o descumprimento). Fica de fora o que não está no formulário.
      *
      * @param array $evaluationData número => {label, evaluation, obs, obsItems}
-     * @param array<string,mixed> $visible nome => "true", os campos que o avaliador vê
+     * @param array<string,mixed> $visible nome => "true", os campos liberados para a comissão
      * @param array<string,string> $titles nome => título
      * @return array<array{name: string, label: string, result: string, obs: string}>
      */
@@ -49,30 +48,72 @@ class Moderation
             $item = (array) $item;
             $result = $item['evaluation'] ?? '';
 
-            if (!in_array($result, ['valid', 'invalid'], true)) {
+            if (!in_array($result, ['valid', 'invalid'], true) || !($name = self::nameOf($id, $item, $visible, $titles))) {
                 continue;
             }
 
-            $candidates = array_values(array_filter(
-                ["field_{$id}", "rfc_{$id}"],
-                fn ($name) => isset($titles[$name]) && in_array($visible[$name] ?? null, [true, 'true'], true)
-            ));
-
-            if (count($candidates) > 1) {
-                $candidates = array_values(array_filter($candidates, fn ($name) => $titles[$name] === ($item['label'] ?? null))) ?: $candidates;
-            }
-
-            if ($candidates) {
-                $evaluated[] = [
-                    'name' => $candidates[0],
-                    'label' => (string) ($item['label'] ?? $titles[$candidates[0]]),
-                    'result' => $result,
-                    'obs' => implode(' ', array_filter([trim((string) ($item['obs'] ?? '')), trim((string) ($item['obsItems'] ?? ''))])),
-                ];
-            }
+            $evaluated[] = [
+                'name' => $name,
+                'label' => (string) ($item['label'] ?? $titles[$name]),
+                'result' => $result,
+                'obs' => implode(' ', array_filter([trim((string) ($item['obs'] ?? '')), trim((string) ($item['obsItems'] ?? ''))])),
+            ];
         }
 
         return $evaluated;
+    }
+
+    // O campo ou anexo do formulário com o número marcado; no número repetido, vale o título e depois a comissão.
+    private static function nameOf(int|string $id, array $item, array $visible, array $titles): ?string
+    {
+        $candidates = array_values(array_filter(["field_{$id}", "rfc_{$id}"], fn ($name) => isset($titles[$name])));
+
+        if (count($candidates) > 1) {
+            $candidates = array_values(array_filter($candidates, fn ($name) => $titles[$name] === ($item['label'] ?? null))) ?: $candidates;
+        }
+
+        if (count($candidates) > 1) {
+            $candidates = array_values(array_filter($candidates, fn ($name) => in_array($visible[$name] ?? null, [true, 'true'], true))) ?: $candidates;
+        }
+
+        return $candidates[0] ?? null;
+    }
+
+    /**
+     * Os campos não ok que o dono não tem como corrigir, pelo título: fora do formulário e, na atualização do cadastro
+     * aprovado, fora dos que ele grava nela (ApprovedUpdate::formFields).
+     *
+     * @param array $evaluationData número => {label, evaluation, obs, obsItems}
+     * @return list<string>
+     */
+    function uncorrectable(Registration $registration, array $evaluationData): array
+    {
+        $visible = $this->visibleFields($registration);
+        $titles = $this->titles($registration);
+        $correctable = ApprovedVersion::approved($registration) !== null ? ApprovedUpdate::formFields($registration) : null;
+        $labels = [];
+
+        foreach ($evaluationData as $id => $item) {
+            $item = (array) $item;
+
+            if (($item['evaluation'] ?? '') !== 'invalid') {
+                continue;
+            }
+
+            $name = self::nameOf($id, $item, $visible, $titles);
+
+            if ($name === null || ($correctable !== null && !in_array($name, $correctable, true))) {
+                $labels[] = (string) ($item['label'] ?? $name ?? $id);
+            }
+        }
+
+        return $labels;
+    }
+
+    /** @param list<string> $labels */
+    static function uncorrectableMessage(array $labels): string
+    {
+        return sprintf(i::__('Não é possível pedir correção de: %s. Marque como válido ou deixe sem avaliar.'), implode(', ', array_unique($labels)));
     }
 
     /**

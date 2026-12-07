@@ -14,13 +14,15 @@ use MapasCulturais\i;
 
 /**
  * Moderação documental do cadastro: uma vaga por moderador, repasse do trabalho de quem foi desabilitado, um envio
- * por parecer, devolução do "não ok" ao dono, reenvio da correção conferido e aviso para o dono.
+ * por parecer, "não ok" só no que o dono corrige, devolução do "não ok" ao dono, reenvio da correção conferido e aviso
+ * para o dono.
  */
 final class Moderation
 {
     static function register(Plugin $plugin): void
     {
         self::sendEachEvaluationOnce($plugin);
+        self::refuseWhatTheOwnerCannotFix($plugin);
         self::passOnTheDisabledModeratorsWork($plugin);
         self::keepOnePlacePerModerator($plugin);
         self::returnRefusedRegistrations($plugin);
@@ -176,6 +178,45 @@ final class Moderation
                 $this->enqueueScript('components', 'mdc-evaluation-submit-guard', 'js/evaluation-submit-guard.js', ['evaluation-actions']);
             }
         }, 1000);
+    }
+
+    // No programa, o "não ok" é concluído e enviado só com campos que o dono consegue corrigir
+    // (Services\Moderation::uncorrectable): pelas rotas, com a mensagem; no envio, por qualquer caminho.
+    private static function refuseWhatTheOwnerCannotFix(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        // Concluir confere o parecer do pedido (`data`); enviar, o do pedido (`data.data`) e o gravado.
+        $app->hook('POST(registration.<<saveEvaluation|saveEvaluationAndChangeStatus|sendEvaluation>>):before', function () use ($app, $plugin) {
+            /** @var \MapasCulturais\Controllers\Registration $this */
+            $registration = $this->requestedEntity;
+            $sending = $this->action === 'sendEvaluation';
+
+            if ($app->user->is('guest') || !$registration instanceof Registration || !$plugin->programOpportunities()->includes($registration)
+                || (!$sending && ($this->urlData['status'] ?? null) !== 'evaluated')) {
+                return;
+            }
+
+            $moderation = new Services\Moderation;
+            $posted = (array) ($this->postData['data'] ?? []);
+            $labels = $moderation->uncorrectable($registration, $sending ? (array) ($posted['data'] ?? []) : $posted);
+
+            if ($sending) {
+                array_push($labels, ...$moderation->uncorrectable($registration, (array) ($registration->getUserEvaluation($app->user)?->evaluationData ?? [])));
+            }
+
+            if ($labels) {
+                $this->errorJson([Services\Moderation::uncorrectableMessage($labels)], 400);
+            }
+        });
+
+        $app->hook('entity(RegistrationEvaluation).save:before', function () use ($app, $plugin) {
+            /** @var \MapasCulturais\Entities\RegistrationEvaluation $this */
+            if (Services\EvaluationSendGuard::isSending($this) && $plugin->programOpportunities()->includes($this->registration)
+                && ($labels = (new Services\Moderation)->uncorrectable($this->registration, (array) $this->evaluationData))) {
+                throw new PermissionDenied($app->user, $this, 'send', Services\Moderation::uncorrectableMessage($labels));
+            }
+        });
     }
 
     // O trabalho do moderador desabilitado volta para a fila da moderação (Services\ModerationQueue).

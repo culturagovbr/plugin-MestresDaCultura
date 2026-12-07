@@ -58,6 +58,25 @@
         await this.saveEvaluation({ finish: true });
     };
 
+    // Passa para a próxima inscrição só com o parecer enviado (2) ou concluído (1); recusado, fica na tela com o erro.
+    function nextWhen(vm, status) {
+        if (vm.currentEvaluation?.status == status && vm.lastRegistration?.registrationid != vm.entity.id && !vm.globalState.validateEvaluationErrors) {
+            vm.next();
+        }
+    }
+
+    component.methods.finishEvaluationSend = async function () {
+        this.dispatchErrors();
+        await this.sendEvaluation();
+        nextWhen(this, 2);
+    };
+
+    component.methods.finishEvaluationSendLater = async function () {
+        this.dispatchErrors();
+        await this.saveEvaluation({ finish: true });
+        nextWhen(this, 1);
+    };
+
     component.methods.finishEvaluation = guard(component.methods.finishEvaluation);
     component.methods.finishEvaluationSend = guard(component.methods.finishEvaluationSend);
     component.methods.finishEvaluationSendLater = guard(component.methods.finishEvaluationSendLater);

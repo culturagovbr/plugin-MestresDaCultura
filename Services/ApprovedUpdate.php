@@ -160,7 +160,7 @@ final class ApprovedUpdate
     }
 
     /** @return list<string> os campos e anexos do formulário liberados para a comissão, sem os campos do perfil */
-    private static function formFields(Registration $registration): array
+    static function formFields(Registration $registration): array
     {
         $fields = array_keys(array_filter(self::fieldTypes($registration), fn ($type) => !in_array($type, ApprovedVersion::ENTITY_FIELD_TYPES, true)));
         $files = array_map(fn ($file) => $file->fileGroupName, (array) $registration->opportunity->registrationFileConfigurations);
