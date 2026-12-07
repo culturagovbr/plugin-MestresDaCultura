@@ -376,4 +376,18 @@ class MasterUpdateTest extends TestCase
         $this->assertStringContainsString('Alteração de cadastro', $banner);
         $this->assertStringContainsString('Campos alterados: Nome artístico', $banner);
     }
+
+    // Na atualização, o "não ok" só vai nos campos que a mestra grava nela: o do perfil é recusado.
+    function testTheUpdateNotOkOnAProfileFieldIsRefused()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+
+        $this->assertSame(400, $this->evaluateAs('saveEvaluation', ['status' => 'evaluated'], $this->evaluationItem($this->biography, 'Mini-biografia', 'invalid')));
+        $this->assertSame(RegistrationEvaluation::STATUS_DRAFT, $this->evaluationStatus(), 'O parecer segue em rascunho');
+        $this->assertSame(200, $this->evaluateAs('saveEvaluation', ['status' => 'evaluated'], $this->evaluationItem($this->name, 'Nome artístico', 'invalid')), 'O campo liberado vai');
+        $this->assertSame(RegistrationEvaluation::STATUS_EVALUATED, $this->evaluationStatus());
+    }
 }

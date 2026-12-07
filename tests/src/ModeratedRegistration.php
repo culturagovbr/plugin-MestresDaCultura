@@ -85,7 +85,7 @@ trait ModeratedRegistration
 
         $data = [];
         foreach ($results as $field => $result) {
-            $data[substr($field, strlen('field_'))] = ['label' => $field === $this->document ? 'Documento' : 'Nome artístico', 'evaluation' => $result, 'obs' => $result === 'invalid' ? 'Não comprova.' : '', 'obsItems' => ''];
+            $data += $this->evaluationItem($field, $field === $this->document ? 'Documento' : 'Nome artístico', $result);
         }
 
         $this->app->disableAccessControl();
@@ -157,6 +157,28 @@ trait ModeratedRegistration
         $this->login($this->app->repo('User')->find($user->id));
         $this->app->reset();
         $this->app->run($this->requestFactory->POST('registration', 'sendEditableFields', [$this->registrationId], ['id' => $this->registrationId]), false);
+
+        return $this->app->response->getStatusCode();
+    }
+
+    /** Um item do parecer, pelo número do campo ou anexo. */
+    private function evaluationItem(string $field, string $label, string $result): array
+    {
+        return [preg_replace('/^(field|rfc)_/', '', $field) => ['label' => $label, 'evaluation' => $result, 'obs' => $result === 'invalid' ? 'Não comprova.' : '', 'obsItems' => '']];
+    }
+
+    // O status do parecer da moderadora, lido no banco.
+    private function evaluationStatus(): int
+    {
+        return (int) $this->app->conn->fetchOne('SELECT status FROM registration_evaluation WHERE id = ?', [$this->evaluationId]);
+    }
+
+    /** O parecer pela rota do core, como a moderadora; devolve o status da resposta. */
+    private function evaluateAs(string $action, array $params = [], array $data = []): int
+    {
+        $this->login($this->app->repo('User')->find($this->moderator->id));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->POST('registration', $action, [$this->registrationId, ...$params], ['id' => $this->registrationId, 'data' => $data]), false);
 
         return $this->app->response->getStatusCode();
     }

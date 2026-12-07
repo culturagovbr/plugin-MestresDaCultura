@@ -5,6 +5,7 @@ namespace Tests\MDC;
 use MailNotification\JobTypes\SendMailNotification;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
+use MapasCulturais\Exceptions\PermissionDenied;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\Moderation;
 use MDC\Services\ProgramSeal;
@@ -67,6 +68,66 @@ class ModerationFlowTest extends TestCase
         $registration = $this->registration();
         $this->assertNull($registration->editSentTimestamp, 'A correção reabre');
         $this->assertTrue(Moderation::isPending($registration), 'E a mestra pode reenviar de novo');
+    }
+
+    // Só o documento na lista da comissão.
+    private function releaseOnlyTheDocument(): void
+    {
+        $this->app->conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+            'fields' => json_encode([$this->document => 'true']),
+            'id' => $this->registration()->opportunity->id,
+        ]);
+    }
+
+    // O primeiro "não ok" só num campo fora da lista da comissão devolve esse campo.
+    function testANotOkOnAFieldOutsideTheCommitteeListGoesBack()
+    {
+        $this->releaseOnlyTheDocument();
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $registration = $this->registration();
+
+        $this->assertSame([$this->name], (array) $registration->editableFields);
+        $this->assertTrue(Moderation::isPending($registration));
+    }
+
+    // Depois de um reenvio, o "não ok" só no campo fora da lista também reabre a correção.
+    function testANotOkOutsideTheCommitteeListAfterAResendGoesBack()
+    {
+        $this->releaseOnlyTheDocument();
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $this->fill($this->document, '123');
+        $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
+
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+        $registration = $this->registration();
+
+        $this->assertSame([$this->name], (array) $registration->editableFields, 'O campo fora da lista reabre');
+        $this->assertNull($registration->editSentTimestamp, 'A correção reabre');
+        $this->assertTrue(Moderation::isPending($registration), 'E a mestra pode reenviar de novo');
+    }
+
+    // O "não ok" num campo que saiu do formulário é recusado ao concluir e ao enviar, o do pedido e o gravado.
+    function testANotOkTheOwnerCannotFixIsRefused()
+    {
+        $ok = $this->evaluationItem($this->document, 'Documento', 'valid');
+        $blocked = $ok + $this->evaluationItem('field_999999', 'Campo removido', 'invalid');
+        $this->assertSame(400, $this->evaluateAs('saveEvaluation', ['status' => 'evaluated'], $blocked), 'Concluir');
+        $this->assertStringContainsString('Campo removido', (string) $this->app->response->getBody());
+
+        $this->assertSame(200, $this->evaluateAs('saveEvaluation', [], $ok), 'O rascunho ok grava');
+        $this->assertSame(400, $this->evaluateAs('sendEvaluation', [], ['uid' => $this->moderator->id, 'data' => $blocked]), 'Enviar o da tela, com o rascunho ok gravado');
+
+        $this->assertSame(200, $this->evaluateAs('saveEvaluation', [], $blocked), 'O rascunho bloqueado grava');
+        $this->assertSame(400, $this->evaluateAs('sendEvaluation'), 'Enviar o gravado');
+        $this->assertSame(RegistrationEvaluation::STATUS_DRAFT, $this->evaluationStatus(), 'O parecer não sai');
+        $this->assertFalse(Moderation::isPending($this->registration()));
+    }
+
+    // Por fora das rotas, como no envio em lote, o parecer bloqueado também não sai.
+    function testTheEntityDoesNotSendANotOkTheOwnerCannotFix()
+    {
+        $this->expectException(PermissionDenied::class);
+        $this->moderate([$this->document => 'valid', 'field_999999' => 'invalid']);
     }
 
     // O selo sai antes do e-mail, que leva o link do certificado.
