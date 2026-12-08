@@ -51,15 +51,6 @@ app.component('mdc-acting-list', {
             return this.level >= 4;
         },
 
-        unidentified() {
-            return this.acting.isUnidentified(this.at);
-        },
-
-        // Abaixo de texto, só "Outro (informar)".
-        offersUnidentified() {
-            return this.level >= this.acting.unidentifiedFrom && !this.at.endsWith('.t');
-        },
-
         otherOpen() {
             return this.acting.isOtherOpen(this.at);
         },

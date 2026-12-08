@@ -137,6 +137,12 @@ final class TreeMirror
         return $controller?->id === 'registration' && $controller->action === 'single';
     }
 
+    // O campo em preenchimento: no rascunho ou reaberto na correção e na atualização.
+    static function isBeingFilled(Registration $registration, string $fieldName): bool
+    {
+        return $registration->status === Registration::STATUS_DRAFT || in_array($fieldName, ApprovedUpdate::writable($registration), true);
+    }
+
     // Confere só a estrutura do espelho.
     static function isValid(mixed $value): bool
     {

@@ -3,12 +3,12 @@
 use MapasCulturais\i;
 
 return [
-    'como' => i::__('Selecione o(s) segmento(s) primeiro; ao marcar um, abrem as tipologias daquele grupo, depois as subtipologias e as atividades. Se não encontrar a sua atuação em um nível, marque "Não identificado", que encerra o caminho ali, ou marque "Outro (informar)" e escreva; o que você escrever abre o nível seguinte. Faça um processo por vez.'),
+    'como' => i::__('Selecione o(s) segmento(s) primeiro; ao marcar um, abrem as tipologias daquele grupo, depois as subtipologias e as atividades. A Tipologia é obrigatória; a Subtipologia e a Atividade, não. Se não encontrar a sua atuação em um nível, marque "Outro (informar)" e escreva; o que você escrever abre o nível seguinte. Faça um processo por vez.'),
     'carregando' => i::__('Carregando a lista de atuação...'),
     'falha' => i::__('Não foi possível carregar a lista de atuação. Recarregue a página para tentar de novo.'),
     'removidos' => i::__('Saíram da lista e foram desmarcadas: %s. Confira a seleção.'),
     'ajustados' => i::__('Mudaram de lugar na lista e foram ajustados: %s. Confira a seleção.'),
-    'revistos' => i::__('"Não identificado" agora encerra o caminho, e abaixo de um texto só cabe outro texto. Por isso saiu: %s. Confira a seleção.'),
+    'revistos' => i::__('A opção "Não identificado" saiu da lista e foi desmarcada em: %s. Confira a seleção.'),
     'selecionados' => i::__('Selecionados:'),
     'nenhum' => i::__('Nenhuma atuação marcada ainda.'),
     'fechado' => i::__('%s opções. Marque o segmento para escolher.'),

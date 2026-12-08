@@ -25,11 +25,6 @@
         </div>
     </template>
 
-    <label v-if="offersUnidentified" class="check-row" :class="{ selected: unidentified }">
-        <input type="checkbox" :checked="unidentified" :disabled="acting.disabled" @change="acting.setUnidentified(at, $event.target.checked)">
-        {{acting.text('nao identificado')}}
-    </label>
-
     <label class="check-row" :class="{ selected: otherOpen }">
         <input type="checkbox" :checked="otherOpen" :disabled="acting.disabled" @change="setOther($event.target.checked)">
         {{acting.text('outro informar')}}
