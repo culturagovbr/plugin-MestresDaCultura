@@ -17,6 +17,7 @@ $this->import('
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>
     <mc-alert v-if="moved.length" type="warning">{{format('movidos', moved.join(', '))}}</mc-alert>
+    <mc-alert v-if="revised.length" type="warning">{{format('revistos', revised.join(', '))}}</mc-alert>
 
     <template v-if="tree">
         <div class="mdc-festivity-choices__selected">
@@ -55,10 +56,6 @@ $this->import('
                                     <input type="checkbox" :checked="choiceOf(typology.id).ids.includes(child.id)" :disabled="disabled" @change="toggleBelow(typology.id, child.id)">
                                     {{child.name}}
                                 </label>
-                                <label class="check-row" :class="{ selected: choiceOf(typology.id).unidentified }">
-                                    <input type="checkbox" :checked="choiceOf(typology.id).unidentified" :disabled="disabled" @change="setUnidentified(typology.id, $event.target.checked)">
-                                    {{text('nao identificado')}}
-                                </label>
                                 <label class="check-row" :class="{ selected: choiceOf(typology.id).open || choiceOf(typology.id).text }">
                                     <input type="checkbox" :checked="choiceOf(typology.id).open || !!choiceOf(typology.id).text" :disabled="disabled" @change="setBelowOpen(typology.id, $event.target.checked); focusOn($event.target.checked, 'mdc-festivity-below-other-' + uid + '-' + typology.id)">
                                     {{text('outro informar')}}
@@ -70,10 +67,6 @@ $this->import('
                             </div>
                         </div>
                     </template>
-                    <label class="check-row" :class="{ selected: unidentified }">
-                        <input type="checkbox" :checked="unidentified" :disabled="disabled" @change="setTypologyUnidentified($event.target.checked)">
-                        {{text('nao identificado')}}
-                    </label>
                     <label class="check-row" :class="{ selected: otherOpen }">
                         <input type="checkbox" :checked="otherOpen" :disabled="disabled || (isFull && !otherOpen)" @change="setOtherOpen($event.target.checked); focusOn($event.target.checked, 'mdc-festivity-typology-other-' + uid)">
                         {{text('outro informar')}}

@@ -11,10 +11,10 @@ use MapasCulturais\i;
 use MDC\Entities\Node;
 
 /**
- * Campo da classificação do festejo: segmento, até duas tipologias (ou "Não identificado") e, abaixo de cada uma, as
- * subtipologias, o texto ou o "Não identificado". Grava o espelho da árvore (TreeMirror) e o `more`, como na Atuação:
- * `{at: 'n<id>', unidentified: true}` na lista abaixo do segmento ou da tipologia e `{at: 'n<segmento>.t', text}`, a
- * subtipologia escrita abaixo da tipologia escrita.
+ * Campo da classificação do festejo: segmento, até duas tipologias e, abaixo de cada uma, as subtipologias ou o texto.
+ * Grava o espelho da árvore (TreeMirror) e o `more`, como na Atuação: `{at: 'n<segmento>.t', text}`, a subtipologia
+ * escrita abaixo da tipologia escrita. O "Não identificado" (`{at: 'n<id>', unidentified: true}`, abaixo do segmento ou
+ * da tipologia) só existe em respostas antigas, que seguem lidas.
  */
 class FestivityClassificationField
 {
@@ -141,8 +141,9 @@ class FestivityClassificationField
     }
 
     /**
-     * O erro da classificação gravada na inscrição; sem erro, null. No rascunho, recusa item desativado ou que mudou
-     * de segmento; depois do envio, só o desativado que não estava no espelho gravado.
+     * O erro da classificação gravada na inscrição; sem erro, null. Fora da gravação, no campo em preenchimento, recusa
+     * o "Não identificado"; no rascunho, item desativado ou que mudou de segmento; depois do envio, só o desativado que não
+     * estava no espelho gravado.
      */
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
@@ -150,8 +151,14 @@ class FestivityClassificationField
             return self::invalidMessage();
         }
 
+        $filling = !TreeMirror::isSaving() && TreeMirror::isBeingFilled($registration, $fieldName);
+
+        if ($filling && self::hasUnidentified($value)) {
+            return i::__('Revise a classificação: "Não identificado" saiu da lista; marque uma opção ou "Outro (informar)".');
+        }
+
         if (!self::followsTheRules($value)) {
-            return sprintf(i::__('Escolha um segmento e de 1 a %d tipologias dele; "Outro" e "Não identificado" contam como uma.'), self::MAX_TYPOLOGIES);
+            return sprintf(i::__('Escolha um segmento e de 1 a %d tipologias dele; "Outro" conta como uma.'), self::MAX_TYPOLOGIES);
         }
 
         $removed = self::mirror()->removedSinceStored($registration, $fieldName, $value);
@@ -162,7 +169,7 @@ class FestivityClassificationField
         return match (true) {
             (bool) $removed => sprintf(i::__('Saíram da lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $removed)),
             (bool) $moved => sprintf(i::__('Mudaram de segmento na lista de classificação: %s. Recarregue a página e confira a seleção.'), implode(', ', $moved)),
-            (bool) $missing => sprintf(i::__('Escolha a subtipologia de: %s. Se não estiver na lista, marque "Não identificado" ou "Outro (informar)".'), implode(', ', $missing)),
+            (bool) $missing => sprintf(i::__('Escolha a subtipologia de: %s. Se não estiver na lista, marque "Outro (informar)".'), implode(', ', $missing)),
             default => null,
         };
     }
@@ -400,6 +407,12 @@ class FestivityClassificationField
         }
 
         return $texts;
+    }
+
+    // "Não identificado" em alguma lista, da resposta antiga.
+    private static function hasUnidentified(array $value): bool
+    {
+        return in_array(true, array_column(array_filter($value['more'] ?? [], 'is_array'), 'unidentified'), true);
     }
 
     // "Não identificado" na lista das tipologias.

@@ -49,7 +49,8 @@ app.component('mdc-festivity-classification', {
         const otherBelow = more.find(entry => segment && entry.at === 'n' + segment.id + '.t')?.text || '';
         const below = {};
 
-        // Abaixo de cada tipologia: as subtipologias marcadas, o texto (com a caixa "Outro") e o "Não identificado".
+        // Abaixo de cada tipologia: as subtipologias marcadas, o texto (com a caixa "Outro") e o "Não identificado"
+        // da resposta antiga.
         for (const id of typologies) {
             const text = others.find(item => item.parent === id)?.text || '';
 
@@ -74,7 +75,7 @@ app.component('mdc-festivity-classification', {
             stored: Object.fromEntries(nodes.map(node => [node.id, node])),
             segment: segment?.id ?? null,
             typologies,
-            // "Não identificado" na lista das tipologias
+            // "Não identificado" da resposta antiga, na lista das tipologias
             unidentified: more.some(entry => segment && entry.at === 'n' + segment.id && entry.unidentified),
             // a tipologia escrita, com a caixa "Outro (informar)", e a subtipologia escrita abaixo dela
             other,
@@ -92,6 +93,8 @@ app.component('mdc-festivity-classification', {
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
             removed: [],
             moved: [],
+            // o "Não identificado" da resposta antiga, tirado ao abrir o campo editável
+            revised: [],
         };
     },
 
@@ -100,12 +103,13 @@ app.component('mdc-festivity-classification', {
             return this.tree?.find(node => node.id === this.segment) || null;
         },
 
-        // Até duas; o "Outro" marcado e o "Não identificado" contam como uma.
+        // Até duas; o "Outro" marcado conta como uma.
         isFull() {
-            return this.typologies.length + (this.otherOpen ? 1 : 0) + (this.unidentified ? 1 : 0) >= MDC_CLASSIFICATION_MAX_TYPOLOGIES;
+            return this.typologies.length + (this.otherOpen ? 1 : 0) >= MDC_CLASSIFICATION_MAX_TYPOLOGIES;
         },
 
-        // O "Selecionados" em árvore (mdc-selected-tree): o x desmarca (no segmento, desmarca tudo).
+        // O "Selecionados" em árvore (mdc-selected-tree): o x desmarca (no segmento, desmarca tudo); o "Não
+        // identificado" antigo é só para ler.
         selected() {
             if (this.segment === null) {
                 return [];
@@ -117,14 +121,14 @@ app.component('mdc-festivity-classification', {
                 return [
                     ...choice.ids.map(id => ({ key: 'b' + id, label: this.nameOf(id), parent: 't' + typology, remove: () => this.toggleBelow(typology, id) })),
                     ...(choice.text ? [{ key: 'bt' + typology, label: this.format('outra subtipologia etiqueta', choice.text), parent: 't' + typology, remove: () => this.setBelowOpen(typology, false) }] : []),
-                    ...(choice.unidentified ? [{ key: 'bu' + typology, label: this.text('nao identificado'), parent: 't' + typology, remove: () => this.setUnidentified(typology, false) }] : []),
+                    ...(choice.unidentified ? [{ key: 'bu' + typology, label: this.text('nao identificado'), parent: 't' + typology }] : []),
                 ];
             });
 
             return [
                 { key: 's', label: this.nameOf(this.segment), parent: null, remove: () => this.clear() },
                 ...this.typologies.map(id => ({ key: 't' + id, label: this.nameOf(id), parent: 's', remove: () => this.toggle(id) })),
-                ...(this.unidentified ? [{ key: 'u', label: this.text('nao identificado'), parent: 's', remove: () => this.setTypologyUnidentified(false) }] : []),
+                ...(this.unidentified ? [{ key: 'u', label: this.text('nao identificado'), parent: 's' }] : []),
                 ...(this.other ? [{ key: 'o', label: this.format('outra etiqueta', this.other), parent: 's', remove: () => this.setOtherOpen(false) }] : []),
                 ...(this.other && this.otherBelow ? [{ key: 'ob', label: this.format('outra subtipologia etiqueta', this.otherBelow), parent: 'o', remove: () => this.setOtherBelowOpen(false) }] : []),
                 ...below,
@@ -143,7 +147,10 @@ app.component('mdc-festivity-classification', {
 
             this.tree = await response.json();
 
-            if (!this.sent && this.dropRemovedFromTree()) {
+            const revised = !this.disabled && this.dropUnidentified();
+            const dropped = !this.sent && this.dropRemovedFromTree();
+
+            if (revised || dropped) {
                 this.emit();
             }
         } catch {
@@ -154,6 +161,20 @@ app.component('mdc-festivity-classification', {
     },
 
     methods: {
+        // Campo editável sai, com aviso, do "Não identificado" da resposta antiga.
+        dropUnidentified() {
+            const below = this.typologies.filter(typology => this.choiceOf(typology).unidentified);
+
+            this.revised = [
+                ...(this.unidentified ? [this.text('nao identificado')] : []),
+                ...below.map(typology => this.nameOf(typology) + ' › ' + this.text('nao identificado')),
+            ];
+            this.unidentified = false;
+            below.forEach(typology => (this.below[typology].unidentified = false));
+
+            return this.revised.length > 0;
+        },
+
         // Rascunho segue a lista atual: o que saiu dela é desmarcado, com aviso; sem o segmento, sai tudo.
         dropRemovedFromTree() {
             if (this.segment === null) {
@@ -245,7 +266,6 @@ app.component('mdc-festivity-classification', {
             this.below = state.below || {};
         },
 
-        // Tipologia marcada tira o "Não identificado" da lista.
         toggle(id) {
             if (this.disabled) {
                 return;
@@ -254,21 +274,10 @@ app.component('mdc-festivity-classification', {
             if (this.typologies.includes(id)) {
                 this.typologies = this.typologies.filter(item => item !== id);
                 delete this.below[id];
-            } else if (!this.isFull || this.unidentified) {
-                this.unidentified = false;
+            } else if (!this.isFull) {
                 this.typologies = [...this.typologies, id];
             }
 
-            this.emit();
-        },
-
-        // "Não identificado" fica sozinho na lista das tipologias e não abre nada.
-        setTypologyUnidentified(on) {
-            if (this.disabled) {
-                return;
-            }
-
-            this.resetTypologies(on ? { unidentified: true } : {});
             this.emit();
         },
 
@@ -279,7 +288,6 @@ app.component('mdc-festivity-classification', {
             }
 
             if (on) {
-                this.unidentified = false;
                 this.otherOpen = true;
             } else {
                 this.otherOpen = false;
@@ -346,7 +354,6 @@ app.component('mdc-festivity-classification', {
             return this.below[typology];
         },
 
-        // Subtipologia marcada tira o "Não identificado" da tipologia.
         toggleBelow(typology, id) {
             if (this.disabled) {
                 return;
@@ -354,7 +361,6 @@ app.component('mdc-festivity-classification', {
 
             const choice = this.belowOf(typology);
             choice.ids = choice.ids.includes(id) ? choice.ids.filter(item => item !== id) : [...choice.ids, id];
-            choice.unidentified = choice.ids.length ? false : choice.unidentified;
             this.emit();
         },
 
@@ -368,7 +374,7 @@ app.component('mdc-festivity-classification', {
             this.emit();
         },
 
-        // A caixa "Outro (informar)" da subtipologia: marcada, tira o "Não identificado"; desmarcada, apaga o texto.
+        // A caixa "Outro (informar)" da subtipologia: desmarcada, apaga o texto.
         setBelowOpen(typology, on) {
             if (this.disabled) {
                 return;
@@ -377,28 +383,8 @@ app.component('mdc-festivity-classification', {
             const choice = this.belowOf(typology);
             choice.open = on;
 
-            if (on) {
-                choice.unidentified = false;
-            } else {
+            if (!on) {
                 choice.text = '';
-            }
-
-            this.emit();
-        },
-
-        // "Não identificado" fica sozinho: desmarca as subtipologias e apaga o texto e a caixa "Outro" da tipologia.
-        setUnidentified(typology, on) {
-            if (this.disabled) {
-                return;
-            }
-
-            const choice = this.belowOf(typology);
-            choice.unidentified = on;
-
-            if (on) {
-                choice.ids = [];
-                choice.text = '';
-                choice.open = false;
             }
 
             this.emit();
