@@ -306,29 +306,26 @@ class ActingFieldTest extends TestCase
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
-    function testSendingRequiresEveryPathToReachTheActivity()
+    function testSendingRequiresOnlyTheTypology()
     {
         [$registration, $field] = $this->registrationWithField();
-        [$segmento, $artesanato, $couro] = $this->bruacas();
+        [$segmento, $artesanato] = $this->bruacas();
 
-        $registration = $this->answer($registration, $field, ['nodes' => [$segmento, $artesanato, $couro], 'others' => []]);
+        $registration = $this->answer($registration, $field, ['nodes' => [$segmento], 'others' => []]);
 
-        $this->assertContains(
-            ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato › Couro']),
-            $registration->getSendValidationErrors()[$field] ?? []
-        );
+        $this->assertContains(ActingField::incompleteMessage(['Saberes e Ofícios']), $registration->getSendValidationErrors()[$field] ?? []);
 
         $registration = $this->answer($registration, $field, [
-            'nodes' => [$segmento, $artesanato, $couro],
+            'nodes' => [$segmento, $artesanato],
             'others' => [],
-            'more' => [['at' => "n{$couro}", 'unidentified' => 1], ['at' => "n{$artesanato}.t", 'text' => '   ']],
+            'more' => [['at' => "n{$artesanato}.t", 'text' => '   ']],
         ]);
 
-        $this->assertSame([['at' => "n{$couro}", 'unidentified' => true]], $registration->$field['more']);
+        $this->assertArrayNotHasKey('more', $registration->$field);
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
-    function testTheDraftCannotSendWhatTheOldRuleAllowedBelowUnidentified()
+    function testTheDraftCannotSendTheOldUnidentified()
     {
         [$registration, $field] = $this->registrationWithField();
         [$segmento, $artesanato] = $this->bruacas();
@@ -336,30 +333,30 @@ class ActingFieldTest extends TestCase
         $registration = $this->answer($registration, $field, [
             'nodes' => [$segmento, $artesanato],
             'others' => [],
-            'more' => [['at' => "n{$artesanato}", 'unidentified' => true], ['at' => "n{$artesanato}.u", 'text' => 'Pote']],
+            'more' => [['at' => "n{$artesanato}", 'unidentified' => true]],
         ]);
 
         $this->assertContains(
-            ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado › Outro: Pote']),
+            ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado']),
             $registration->getSendValidationErrors()[$field] ?? []
         );
     }
 
-    function testTheDraftSavesAPathThatStillStopsBeforeTheActivity()
+    function testTheDraftSavesASegmentWithoutTypology()
     {
         [$registration, $field] = $this->registrationWithField();
-        [$segmento, $artesanato] = $this->bruacas();
+        [$segmento] = $this->bruacas();
 
         $this->app->reset();
-        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$registration->id], [$field => ['nodes' => [$segmento, $artesanato], 'others' => []]]), false);
+        $this->app->run($this->requestFactory->PATCH('registration', 'single', [$registration->id], [$field => ['nodes' => [$segmento], 'others' => []]]), false);
 
         $this->assertSame(200, $this->app->response->getStatusCode(), 'O rascunho grava no meio do caminho');
-        $this->assertSame([$segmento, $artesanato], array_column($this->reload($registration)->$field['nodes'], 'id'));
+        $this->assertSame([$segmento], array_column($this->reload($registration)->$field['nodes'], 'id'));
         $this->app->reset();
         $this->app->run($this->requestFactory->POST('registration', 'validateEntity', [$registration->id]), false);
 
         $this->assertStringContainsString(
-            json_encode(ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato'])),
+            json_encode(ActingField::incompleteMessage(['Saberes e Ofícios'])),
             (string) $this->app->response->getBody(),
             'A conferência do envio segue cobrando'
         );

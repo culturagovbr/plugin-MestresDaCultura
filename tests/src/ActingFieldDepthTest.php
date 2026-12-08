@@ -5,7 +5,7 @@ namespace Tests\MDC;
 use MDC\Services\ActingField;
 use Tests\Abstract\TestCase;
 
-// O `more` da Atuação e a cobrança até a Atividade, só com o espelho, sem banco.
+// O `more` da Atuação e a cobrança até a Tipologia, só com o espelho, sem banco.
 class ActingFieldDepthTest extends TestCase
 {
     private const SABERES = ['id' => 1, 'parent' => null, 'name' => 'Saberes'];
@@ -63,39 +63,41 @@ class ActingFieldDepthTest extends TestCase
         }
     }
 
-    function testPointsOutEachPathThatStopsBeforeTheActivity()
+    function testRequiresOnlyTheTypology()
     {
         $value = [
-            'nodes' => [self::SABERES, self::ARTESANATO, self::COURO, self::BRUACAS, self::CERAMICA],
-            'others' => [['parent' => 1, 'text' => 'Renda'], ['parent' => null, 'text' => 'Benzedura']],
-            'more' => [['at' => 'n1.t', 'text' => 'Bilro']],
+            'nodes' => [self::SABERES, self::ARTESANATO, ['id' => 30, 'parent' => null, 'name' => 'Celebrações'], ['id' => 31, 'parent' => null, 'name' => 'Música']],
+            'others' => [['parent' => 31, 'text' => 'Orquestras'], ['parent' => null, 'text' => 'Benzedura']],
         ];
 
-        $this->assertSame(['Saberes › Cerâmica'], ActingField::incompletePaths($value), 'O texto encerra o caminho');
-        $this->assertSame('Complete até a Atividade: Saberes › Cerâmica', ActingField::incompleteMessage(ActingField::incompletePaths($value)));
+        $this->assertSame(['Celebrações'], ActingField::incompletePaths($value));
+        $this->assertSame('Escolha a Tipologia de: Celebrações', ActingField::incompleteMessage(ActingField::incompletePaths($value)));
     }
 
-    function testUnidentifiedEndsThePathFromTheTypology()
+    function testReadsTheOldUnidentifiedOnTheTypology()
     {
         $value = ['nodes' => [self::SABERES], 'others' => [], 'more' => [['at' => 'n1', 'unidentified' => true]]];
 
         $this->assertTrue(ActingField::isValid($value));
         $this->assertSame([], ActingField::incompletePaths($value));
-        $this->assertSame([], ActingField::outdatedPaths($value));
         $this->assertSame('Saberes › Não identificado', ActingField::toText($value));
     }
 
-    function testPointsOutWhatTheOldRuleAllowedBelowUnidentifiedAndBelowTexts()
+    function testPointsOutEveryOldUnidentifiedAndWhatIsBelowIt()
     {
         $this->assertSame(
-            ['Saberes › Outro: Renda › Outro: Bilro › Não identificado', 'Saberes › Cerâmica › Não identificado › Outro: Pote'],
+            [
+                'Saberes › Outro: Renda › Outro: Bilro › Não identificado',
+                'Saberes › Cerâmica › Não identificado',
+                'Saberes › Cerâmica › Não identificado › Outro: Pote',
+            ],
             ActingField::outdatedPaths($this->complete())
         );
 
         $current = [
             'nodes' => [self::SABERES, self::CERAMICA],
             'others' => [['parent' => 1, 'text' => 'Renda']],
-            'more' => [['at' => 'n1.t', 'text' => 'Bilro'], ['at' => 'n1.t.t', 'text' => 'Fuso'], ['at' => 'n20', 'unidentified' => true]],
+            'more' => [['at' => 'n1.t', 'text' => 'Bilro'], ['at' => 'n1.t.t', 'text' => 'Fuso']],
         ];
 
         $this->assertSame([], ActingField::outdatedPaths($current));

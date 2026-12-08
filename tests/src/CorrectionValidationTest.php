@@ -129,31 +129,31 @@ class CorrectionValidationTest extends TestCase
         $this->assertArrayNotHasKey($acting, $returned, 'Na correção, o campo não reaberto não trava o reenvio');
     }
 
-    function testInTheCorrectionTheReopenedActingMustReachTheActivity()
+    function testInTheCorrectionTheReopenedActingMustHaveTheTypology()
     {
         $opportunity = $this->createOpportunity();
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
         $acting = $this->field('atuacao');
-        $short = ['nodes' => $this->artesanato(), 'others' => []];
+        $short = ['nodes' => [$this->artesanato()[0]], 'others' => []];
 
         $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $short])->getSendValidationErrors();
-        $this->assertContains(ActingField::incompleteMessage(['Saberes e Ofícios › Artesanato']), $reopened[$acting] ?? [], 'Reaberta, a Atuação vai até a Atividade');
+        $this->assertContains(ActingField::incompleteMessage(['Saberes e Ofícios']), $reopened[$acting] ?? [], 'Reaberta, a Atuação vai até a Tipologia');
 
         $kept = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $short])->getSendValidationErrors();
         $this->assertArrayNotHasKey($acting, $kept, 'Não reaberta, a Atuação antiga não é cobrada');
     }
 
-    function testInTheCorrectionTheReopenedActingFollowsTheRuleOfUnidentified()
+    function testInTheCorrectionTheReopenedActingCannotKeepTheOldUnidentified()
     {
         $opportunity = $this->createOpportunity();
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $opportunity->id;
         $acting = $this->field('atuacao');
         [, $artesanato] = $this->artesanato();
-        $old = ['nodes' => $this->artesanato(), 'others' => [], 'more' => [['at' => "n{$artesanato}", 'unidentified' => true], ['at' => "n{$artesanato}.u", 'text' => 'Pote']]];
-        $message = ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado › Outro: Pote']);
+        $old = ['nodes' => $this->artesanato(), 'others' => [], 'more' => [['at' => "n{$artesanato}", 'unidentified' => true]]];
+        $message = ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado']);
 
         $reopened = $this->registrationIn($opportunity, [$acting], [$acting => $old])->getSendValidationErrors();
-        $this->assertContains($message, $reopened[$acting] ?? [], 'Reaberta, segue a regra do Não identificado');
+        $this->assertContains($message, $reopened[$acting] ?? [], 'Reaberta, cobra a revisão do Não identificado');
 
         $kept = $this->registrationIn($opportunity, [$this->field('reaberto')], [$acting => $old])->getSendValidationErrors();
         $this->assertArrayNotHasKey($acting, $kept, 'Não reaberta, a resposta antiga fica como está');
