@@ -70,6 +70,41 @@ class ModerationFlowTest extends TestCase
         $this->assertTrue(Moderation::isPending($registration), 'E a mestra pode reenviar de novo');
     }
 
+    // O histórico guarda cada passo da moderação, na ordem.
+    function testTheHistoryKeepsEachReturnAndResend()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $registration = $this->registration();
+        $this->login($registration->owner->user);
+        $registration->sendEditableFields();
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $registration = $this->registration();
+        $this->login($registration->owner->user);
+        $registration->sendEditableFields();
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+
+        $steps = array_column(Moderation::history($this->registration()), 'step');
+        $this->assertSame(['sent', 'returned', 'resent', 'returned', 'resent', 'approved'], $steps, 'Cada passo, na ordem');
+        $this->assertSame(1, Moderation::history($this->registration())[1]['fields'], 'Com os campos reabertos');
+    }
+
+    // Nas inscrições já moderadas, o db-update começa o histórico pelo reenvio e pela aprovação.
+    function testTheUpdateStartsTheHistoryOfTheModeratedRegistrations()
+    {
+        $this->moderate([$this->document => 'invalid', $this->name => 'valid']);
+        $registration = $this->registration();
+        $this->login($registration->owner->user);
+        $registration->sendEditableFields();
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE key = :key', ['key' => Moderation::HISTORY]);
+
+        $updates = include dirname((new \ReflectionClass(\MDC\Plugin::class))->getFileName()) . '/db-updates.php';
+        $updates['mdc: grava o histórico da moderação das inscrições já moderadas']();
+
+        $steps = array_column(Moderation::history($this->registration()), 'step');
+        $this->assertSame(['sent', 'resent', 'approved'], $steps);
+    }
+
     // Só o documento na lista da comissão.
     private function releaseOnlyTheDocument(): void
     {
