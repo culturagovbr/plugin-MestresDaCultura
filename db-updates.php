@@ -2009,4 +2009,70 @@ return [
             return false;
         }
     },
+
+    // Pergunta de gênero das mestras e dos festejos com o valor da lista do agente, nas respostas e nas cópias do agente.
+    // Sem as duas oportunidades ou sem a pergunta, fica pendente.
+    'mdc: grava o gênero da lista do agente nas inscrições das mestras e dos festejos' => function () {
+        $masters = (new Services\FixedOpportunity)->get();
+        $festivity = (new Services\FestivityOpportunity)->get();
+
+        if (!$masters || !$festivity) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $options = json_encode([
+            'Mulher cisgênero:Mulher cisgênera',
+            'Homem cisgênero',
+            'Mulher trans:Mulher transgênera',
+            'Homem trans:Homem transgênero',
+            'Não binário:Pessoa não binária',
+            'Travesti',
+            'Prefiro não declarar:Não desejo informar',
+            'Outro',
+        ], JSON_UNESCAPED_UNICODE);
+        $values = [
+            'Feminina' => 'Mulher cisgênero',
+            'Masculina' => 'Homem cisgênero',
+            'Mulher transgênera' => 'Mulher trans',
+            'Homem transgênero' => 'Homem trans',
+            'Não binárie' => 'Não binário',
+        ];
+
+        foreach ([$masters, $festivity] as $opportunity) {
+            $field = $conn->fetchOne(
+                "SELECT id FROM registration_field_configuration
+                  WHERE opportunity_id = :id AND field_type = 'agent-owner-field' AND config::jsonb ->> 'entityField' = 'genero'
+                  ORDER BY id LIMIT 1",
+                ['id' => $opportunity->id]
+            );
+
+            if (!$field) {
+                $app->log->warning("mdc: pergunta de gênero não achada na oportunidade {$opportunity->id}");
+
+                return false;
+            }
+
+            $conn->transactional(function () use ($conn, $opportunity, $field, $options, $values) {
+                $conn->executeStatement('UPDATE registration_field_configuration SET field_options = :options WHERE id = :id', ['options' => $options, 'id' => $field]);
+
+                foreach ($values as $old => $new) {
+                    $params = ['opportunity' => $opportunity->id, 'old' => $old, 'new' => $new];
+
+                    $conn->executeStatement(
+                        'UPDATE registration_meta m SET value = :new FROM registration r
+                          WHERE r.id = m.object_id AND r.opportunity_id = :opportunity AND m.key = :key AND m.value = :old',
+                        [...$params, 'key' => "field_{$field}"]
+                    );
+                    $conn->executeStatement(
+                        "UPDATE registration SET agents_data = jsonb_set(agents_data::jsonb, '{owner,genero}', to_jsonb(CAST(:new AS text)))::text
+                          WHERE opportunity_id = :opportunity
+                            AND CASE WHEN agents_data ~ '^\s*\{' THEN agents_data::jsonb #>> '{owner,genero}' END = :old",
+                        $params
+                    );
+                }
+            });
+        }
+    },
 ];

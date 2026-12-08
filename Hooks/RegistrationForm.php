@@ -26,6 +26,7 @@ final class RegistrationForm
         self::validateRegionOnSend($plugin);
         self::validateFestivityFieldsOnSend($plugin);
         self::freezeOwnFieldsOnSend($plugin);
+        self::copyTheGenderAnswerOnSend($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
         self::showFieldsAsTextInPdf($plugin);
@@ -220,6 +221,33 @@ final class RegistrationForm
 
                 if ($message) {
                     $errors[$field->fieldName][] = $message;
+                }
+            }
+        });
+    }
+
+    // No programa, o gênero da cópia do agente guardada na inscrição é a resposta da pergunta de gênero.
+    private static function copyTheGenderAnswerOnSend(Plugin $plugin): void
+    {
+        $program = $plugin->programOpportunities();
+
+        App::i()->hook('entity(Registration).getAgentsData:after', function (&$data) use ($program) {
+            /** @var Registration $this */
+            if (!isset($data['owner']) || !$program->includes($this)) {
+                return;
+            }
+
+            $this->registerFieldsMetadata();
+
+            foreach ($this->opportunity->registrationFieldConfigurations as $field) {
+                if ($field->fieldType === 'agent-owner-field' && ($field->config['entityField'] ?? null) === 'genero') {
+                    $answer = $this->{$field->fieldName};
+
+                    if (is_string($answer) && $answer !== '') {
+                        $data['owner']['genero'] = $answer;
+                    }
+
+                    return;
                 }
             }
         });

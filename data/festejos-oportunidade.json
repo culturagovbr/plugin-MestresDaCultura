@@ -1297,11 +1297,11 @@
             "fieldType": "agent-owner-field",
             "displayOrder": 70,
             "fieldOptions": [
-              "Feminina:Mulher cisgênera",
-              "Masculina:Homem cisgênero",
-              "Mulher transgênera",
-              "Homem transgênero",
-              "Não binárie:Pessoa não binária",
+              "Mulher cisgênero:Mulher cisgênera",
+              "Homem cisgênero",
+              "Mulher trans:Mulher transgênera",
+              "Homem trans:Homem transgênero",
+              "Não binário:Pessoa não binária",
               "Travesti",
               "Prefiro não declarar:Não desejo informar",
               "Outro"
