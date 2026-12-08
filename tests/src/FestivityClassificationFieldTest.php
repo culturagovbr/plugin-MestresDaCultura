@@ -31,6 +31,8 @@ class FestivityClassificationFieldTest extends TestCase
 
     private const SEGMENT = 'Celebrações e Rituais';
 
+    private const REVISE = 'Revise a classificação: "Não identificado" saiu da lista; marque uma opção ou "Outro (informar)".';
+
     private function idOf(string $name, string $tree = Node::TREE_FESTIVITY_CLASSIFICATION): int
     {
         return (int) $this->app->conn->fetchOne('SELECT id FROM mdc_tree_node WHERE tree = ? AND name = ?', [$tree, $name]);
@@ -111,14 +113,14 @@ class FestivityClassificationFieldTest extends TestCase
         $this->subtypology('Frevo', 'Carnaval');
         [$registration, $field] = $this->draftWithField();
         $carnaval = $this->idOf('Carnaval');
-        $missing = 'Escolha a subtipologia de: Carnaval. Se não estiver na lista, marque "Não identificado" ou "Outro (informar)".';
+        $missing = 'Escolha a subtipologia de: Carnaval. Se não estiver na lista, marque "Outro (informar)".';
 
         $registration = $this->answer($registration, $field, $this->choice(['Carnaval', 'Congadas']));
         $this->assertContains($missing, $registration->getSendValidationErrors()[$field] ?? [], 'Congadas não tem subtipologia');
 
         $unidentified = $this->answer($registration, $field, $this->choice(['Carnaval']) + ['more' => [['at' => "n{$carnaval}", 'unidentified' => 1]]]);
         $this->assertSame([['at' => "n{$carnaval}", 'unidentified' => true]], $unidentified->$field['more']);
-        $this->assertArrayNotHasKey($field, $unidentified->getSendValidationErrors(), '"Não identificado" basta');
+        $this->assertContains(self::REVISE, $unidentified->getSendValidationErrors()[$field] ?? [], 'O "Não identificado" antigo não vale no envio');
         $this->assertSame("Segmento: Celebrações e Rituais\nTipologias: Carnaval\nSubtipologias: Carnaval › Não identificado", FestivityClassificationField::toText($unidentified->$field));
 
         $written = $this->choice(['Carnaval']);
@@ -131,7 +133,7 @@ class FestivityClassificationFieldTest extends TestCase
         $this->assertArrayNotHasKey($field, $this->answer($this->reload($registration), $field, $this->choice(['Carnaval']))->getSendValidationErrors(), 'A subtipologia desativada não cobra');
     }
 
-    function testTheTypologyMayBeUnidentifiedAloneAndEndsThere()
+    function testTheOldUnidentifiedTypologyIsReadButNotSent()
     {
         [$registration, $field] = $this->draftWithField();
         $segment = $this->idOf(self::SEGMENT);
@@ -141,7 +143,7 @@ class FestivityClassificationFieldTest extends TestCase
         $registration = $this->answer($registration, $field, $this->choice() + $unidentified);
 
         $this->assertSame([['at' => "n{$segment}", 'unidentified' => true]], $registration->$field['more']);
-        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors(), '"Não identificado" vale como a tipologia');
+        $this->assertContains(self::REVISE, $registration->getSendValidationErrors()[$field] ?? [], 'O "Não identificado" antigo não vale no envio');
         $this->assertSame("Segmento: Celebrações e Rituais\nTipologias: Não identificado", FestivityClassificationField::toText($registration->$field));
         $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice(other: 'Festa do Divino') + $unidentified), 'Sozinho, sem o "Outro"');
         $this->assertContains($invalid, $this->errorsOf($registration, $field, $this->choice() + ['more' => [['at' => "n{$segment}", 'unidentified' => true], ['at' => "n{$segment}.t", 'text' => 'X']]]), 'Nada abaixo dele');
@@ -206,7 +208,7 @@ class FestivityClassificationFieldTest extends TestCase
     function testSavingRefusesATypologyOfAnotherSegmentMoreThanTwoAndAnItemOfAnotherTree()
     {
         [$registration, $field] = $this->draftWithField();
-        $rules = sprintf('Escolha um segmento e de 1 a %d tipologias dele; "Outro" e "Não identificado" contam como uma.', FestivityClassificationField::MAX_TYPOLOGIES);
+        $rules = sprintf('Escolha um segmento e de 1 a %d tipologias dele; "Outro" conta como uma.', FestivityClassificationField::MAX_TYPOLOGIES);
         $outside = $this->idOf('Carnaval');
         $otherSegment = $this->app->conn->fetchOne('SELECT name FROM mdc_tree_node WHERE tree = ? AND parent_id IS NULL AND name <> ? ORDER BY id LIMIT 1', [Node::TREE_FESTIVITY_CLASSIFICATION, self::SEGMENT]);
 
