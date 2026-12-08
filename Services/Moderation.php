@@ -29,6 +29,16 @@ class Moderation
 
     const MAIL_CORRECTION_RECEIVED = 'mdc_correcao_recebida';
 
+    // Na inscrição, cada passo da moderação: [{step, at, fields?}].
+    const HISTORY = 'mdcModerationHistory';
+
+    // Os passos do histórico da moderação.
+    const STEP_SENT = 'sent';
+    const STEP_RETURNED = 'returned';
+    const STEP_RESENT = 'resent';
+    const STEP_UPDATED = 'updated';
+    const STEP_APPROVED = 'approved';
+
     const MAIL_APPROVED = 'mdc_cadastro_aprovado';
 
     /**
@@ -342,6 +352,51 @@ class Moderation
         return $names;
     }
 
+    /** @return array<string, array<string, mixed>> o metadado do histórico da moderação */
+    static function metadata(): array
+    {
+        return [self::HISTORY => ['label' => i::__('Histórico da moderação'), 'type' => 'json', 'private' => true]];
+    }
+
+    /**
+     * O caminho do cadastro na moderação: o envio e os passos guardados.
+     *
+     * @return list<array{step: string, at: string, fields?: int}> com a data em d/m/Y H:i
+     */
+    static function history(Registration $registration): array
+    {
+        $sent = ['step' => self::STEP_SENT, 'at' => $registration->sentTimestamp?->format(DATE_ATOM)];
+        $steps = [];
+
+        foreach ([$sent, ...self::stored($registration->id)] as $entry) {
+            if (!empty($entry['at'])) {
+                $steps[] = ['step' => (string) ($entry['step'] ?? ''), 'at' => date('d/m/Y H:i', strtotime($entry['at']))]
+                    + (isset($entry['fields']) ? ['fields' => (int) $entry['fields']] : []);
+            }
+        }
+
+        return $steps;
+    }
+
+    /** Acrescenta ao histórico da inscrição um passo da moderação, com a data de agora, numa só instrução. */
+    static function record(Registration $registration, string $step, array $more = []): void
+    {
+        App::i()->conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)
+             ON CONFLICT (object_id, key) DO UPDATE SET value = (registration_meta.value::jsonb || EXCLUDED.value::jsonb)::text",
+            ['id' => $registration->id, 'key' => self::HISTORY, 'value' => json_encode([['step' => $step, 'at' => date(DATE_ATOM)] + $more], JSON_THROW_ON_ERROR)]
+        );
+    }
+
+    /** @return list<array<string, mixed>> os passos guardados, lidos do banco */
+    private static function stored(int $registrationId): array
+    {
+        $value = App::i()->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registrationId, 'key' => self::HISTORY]);
+        $history = $value === false ? null : json_decode((string) $value, true);
+
+        return is_array($history) ? array_values($history) : [];
+    }
+
     /** Devolve o cadastro ao dono: reabre os campos recusados e os ligados a eles, e o avisa, com o motivo de cada um. */
     function returnToOwner(Registration $registration, RegistrationEvaluation $evaluation): void
     {
@@ -355,7 +410,8 @@ class Moderation
         $app->disableAccessControl();
 
         try {
-            $registration->editableFields = self::fieldsToReopen($registration->opportunity, array_column($refused, 'name'));
+            $reopened = self::fieldsToReopen($registration->opportunity, array_column($refused, 'name'));
+            $registration->editableFields = $reopened;
             $registration->editableUntil = self::NO_DEADLINE;
             $registration->save(true);
 
@@ -364,6 +420,7 @@ class Moderation
                 $registration->reopenEditableFields();
             }
 
+            self::record($registration, self::STEP_RETURNED, ['fields' => count($reopened)]);
             $this->notifyOwner($registration, $refused);
         } finally {
             $app->enableAccessControl();

@@ -18,6 +18,7 @@ class ProgramApproval
     }
 
     // Nas mestras, nesta ordem: a versão aprovada, o selo, os dados públicos e o aviso com o link do certificado.
+    // Nos dois programas, por fim, o passo no histórico da moderação.
     function approve(Registration $registration): void
     {
         $program = $this->program->registrationPhaseOf($registration->opportunity);
@@ -30,6 +31,10 @@ class ProgramApproval
             ApprovedUpdate::forget($registration->id);
             (new MasterPublicData)->publish($registration);
             (new Moderation)->notifyApproved($registration, $this->seal->relationOf($registration)?->singleUrl);
+        }
+
+        if ($program) {
+            Moderation::record($registration, Moderation::STEP_APPROVED);
         }
     }
 

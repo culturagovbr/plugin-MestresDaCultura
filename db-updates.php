@@ -2104,4 +2104,50 @@ return [
             ]);
         }
     },
+
+    // Nas inscrições já moderadas das mestras e dos festejos, o histórico da moderação começa com o último reenvio e a
+    // aprovação lidos da inscrição. Sem as duas oportunidades, fica pendente.
+    'mdc: grava o histórico da moderação das inscrições já moderadas' => function () {
+        $programs = [
+            Services\ApprovedVersion::MASTER => (new Services\FixedOpportunity)->get(),
+            Services\ApprovedVersion::FESTIVITY => (new Services\FestivityOpportunity)->get(),
+        ];
+
+        foreach (array_filter($programs) as $version => $opportunity) {
+            App::i()->conn->executeStatement(
+                "INSERT INTO registration_meta (id, object_id, key, value)
+                 SELECT nextval('registration_meta_id_seq'), id, :history, steps::text FROM (
+                     SELECT r.id, (
+                         SELECT jsonb_agg(step ORDER BY step ->> 'at', step ->> 'step' = CAST(:step_approved AS text)) FROM (
+                             SELECT jsonb_build_object(
+                                 'step', CASE WHEN r.status = :approved AND r.edit_sent_timestamp::text > coalesce(v.value::jsonb ->> 'evaluatedAt', '')
+                                              THEN CAST(:updated AS text) ELSE CAST(:resent AS text) END,
+                                 'at', r.edit_sent_timestamp::text
+                             ) AS step WHERE r.edit_sent_timestamp IS NOT NULL
+                             UNION ALL
+                             SELECT jsonb_build_object('step', CAST(:step_approved AS text), 'at', v.value::jsonb ->> 'evaluatedAt')
+                              WHERE r.status = :approved AND v.value::jsonb ->> 'evaluatedAt' IS NOT NULL
+                         ) found
+                     ) AS steps
+                       FROM registration r
+                       LEFT JOIN registration_meta v ON v.object_id = r.id AND v.key = :version
+                      WHERE r.opportunity_id = :opportunity AND r.status > 0
+                        AND NOT EXISTS (SELECT 1 FROM registration_meta h WHERE h.object_id = r.id AND h.key = :history)
+                 ) history WHERE steps IS NOT NULL",
+                [
+                    'history' => Services\Moderation::HISTORY,
+                    'version' => $version,
+                    'opportunity' => $opportunity->id,
+                    'approved' => Registration::STATUS_APPROVED,
+                    'updated' => Services\Moderation::STEP_UPDATED,
+                    'resent' => Services\Moderation::STEP_RESENT,
+                    'step_approved' => Services\Moderation::STEP_APPROVED,
+                ]
+            );
+        }
+
+        if (count(array_filter($programs)) < count($programs)) {
+            return false;
+        }
+    },
 ];

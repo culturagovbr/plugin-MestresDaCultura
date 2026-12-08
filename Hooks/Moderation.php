@@ -31,6 +31,7 @@ final class Moderation
         self::validateTheResend($plugin);
         self::writeOnlyTheReopenedFields($plugin);
         self::showModerationAndPublication($plugin);
+        self::showTheModerationHistory();
         self::simplifyTheModerationForm($plugin);
         self::showTheChangeToTheModerator($plugin);
         self::warnTheOwnerOfTheReleasedFields($plugin);
@@ -312,7 +313,7 @@ final class Moderation
         });
     }
 
-    // No reenvio da correção, a avaliação volta a quem avaliou e o dono recebe a confirmação.
+    // No reenvio da correção ou da atualização: o passo no histórico, a avaliação de volta a quem avaliou e a confirmação.
     private static function reopenEvaluationOnResend(Plugin $plugin): void
     {
         $app = App::i();
@@ -320,6 +321,9 @@ final class Moderation
         $app->hook('entity(Registration).sendEditableFields:after', function () use ($plugin) {
             /** @var Registration $this */
             if ($plugin->programOpportunities()->includes($this)) {
+                Services\Moderation::record($this, $this->status === Registration::STATUS_APPROVED
+                    ? Services\Moderation::STEP_UPDATED
+                    : Services\Moderation::STEP_RESENT);
                 $moderation = new Services\Moderation;
                 $moderation->sendBackToValuers($this);
                 $moderation->confirmResend($this);
@@ -415,6 +419,18 @@ final class Moderation
         });
     }
 
+    // No ponto da moderação da linha do tempo, o caminho do cadastro que o aviso da moderação põe na página.
+    private static function showTheModerationHistory(): void
+    {
+        App::i()->hook('component(opportunity-phases-timeline).registration:end', function () {
+            /** @var \MapasCulturais\Themes\BaseV2\Theme $this */
+            if (Plugin::isTheme()) {
+                $this->import('mdc-moderation-history');
+                echo '<mdc-moderation-history v-if="item.__objectType == \'evaluationmethodconfiguration\'"></mdc-moderation-history>';
+            }
+        });
+    }
+
     // No `tabs-alert`, acima das abas: para o dono e a gestão, o resultado da moderação; para a gestão do festejo, a
     // publicação. Corrigir e atualizar ficam só com o dono.
     private static function showModerationAndPublication(Plugin $plugin): void
@@ -433,17 +449,26 @@ final class Moderation
             $isManager = !$isOwner && !$app->user->is('guest') && $registration->opportunity->canUser('@control');
             $moderation = null;
 
+            // O selo do topo da ficha e o da linha do tempo dizem o mesmo que o aviso, no lugar de "Enviada".
+            $label = function (string $text) {
+                Services\ProgramVocabulary::apply(['Enviada' => $text]);
+                $this->jsObject['config']['mdcModerationHistory']['label'] = $text;
+            };
+
             if ($isOwner || $isManager) {
                 $moderation = (new Services\Moderation)->pendingView($registration);
 
-                // Em cada situação, o selo do topo da ficha diz o mesmo que o aviso, no lugar de "Enviada".
+                if ($registration->status > Registration::STATUS_DRAFT) {
+                    $this->jsObject['config']['mdcModerationHistory']['steps'] = Services\Moderation::history($registration);
+                }
+
                 if ($moderation) {
-                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Pendente de moderação')]);
+                    $label(i::__('Pendente de moderação'));
                 }
 
                 // Em análise: o aviso do que acontece depois.
                 if (!$moderation && Services\Moderation::underReview($registration->status, $registration->editableFields, $registration->editSentTimestamp)) {
-                    Services\ProgramVocabulary::apply(['Enviada' => i::__('Em análise')]);
+                    $label(i::__('Em análise'));
                     $moderation = ['status' => 'review'];
                 }
 
@@ -457,7 +482,7 @@ final class Moderation
                         : ($plugin->fixedOpportunity()->includes($registration) ? $plugin->programSeal()->relationOf($registration) : null);
 
                     if ($seal) {
-                        Services\ProgramVocabulary::apply(['Enviada' => i::__('Aprovado')]);
+                        $label(i::__('Aprovado'));
                         $moderation = ['status' => 'approved', 'certificateUrl' => $seal->singleUrl];
 
                         $moderation['updatedAt'] = Services\ApprovedVersion::updatedAtOf([$registration->id])[$registration->id] ?? null;
