@@ -469,10 +469,11 @@ final class RegistrationForm
             }
         });
 
-        // O "Sair" do formulário (registration-exit.js).
+        // O "Sair" do formulário (registration-exit.js) e a etapa e o campo nos erros de salvamento (registration-save-errors.js).
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'registration-actions' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-registration-exit', 'js/registration-exit.js', ['registration-actions']);
+                $this->enqueueScript('components', 'mdc-registration-save-errors', 'js/registration-save-errors.js', ['registration-actions']);
             }
         }, 1000);
     }
