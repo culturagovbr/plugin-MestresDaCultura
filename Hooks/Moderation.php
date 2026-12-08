@@ -120,7 +120,7 @@ final class Moderation
     }
 
     // Na avaliação de cadastro do programa, o parecer de cada item fica só com Válida, Inválida e a justificativa
-    // (moderation-form.js).
+    // (moderation-form.js), e o envio diz se aprova e publica ou pede ajuste (moderation-actions.js).
     private static function simplifyTheModerationForm(Plugin $plugin): void
     {
         $app = App::i();
@@ -131,13 +131,22 @@ final class Moderation
 
             if (Plugin::isTheme() && $controller->id === 'registration' && $controller->action === 'evaluation'
                 && $registration instanceof Registration && $plugin->programOpportunities()->includes($registration)) {
-                $this->jsObject['config']['mdcModerationForm'] = true;
+                $this->jsObject['config']['mdcModerationForm'] = [
+                    'approve' => i::__('Aprovar e publicar'),
+                    'approveText' => i::__('O cadastro será aprovado e publicado no mapa.'),
+                    'return' => i::__('Enviar pedido de ajuste'),
+                    'returnText' => i::__('O cadastro volta para ajuste nos campos marcados como inválidos.'),
+                ];
             }
         });
 
         $app->hook('Theme::enqueueComponentScript', function ($result, string $component) {
             if ($component === 'documentary-evaluation-form' && Plugin::isTheme()) {
                 $this->enqueueScript('components', 'mdc-moderation-form', 'js/moderation-form.js', ['documentary-evaluation-form']);
+            }
+
+            if ($component === 'evaluation-actions' && Plugin::isTheme()) {
+                $this->enqueueScript('components', 'mdc-moderation-actions', 'js/moderation-actions.js', ['evaluation-actions']);
             }
         }, 1000);
     }
