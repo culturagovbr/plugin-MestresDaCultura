@@ -2075,4 +2075,33 @@ return [
             });
         }
     },
+
+    // A comissão das mestras vê a data da titulação do notório saber. Sem a oportunidade ou a pergunta, fica pendente.
+    'mdc: mostra à comissão a data da titulação do notório saber' => function () {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $field = $conn->fetchOne(
+            "SELECT id FROM registration_field_configuration WHERE opportunity_id = :id AND config::jsonb ->> :mark = 'knowledgeDate' LIMIT 1",
+            ['id' => $opportunity->id, 'mark' => Services\MasterPortfolio::MARK]
+        );
+
+        if (!$field) {
+            $app->log->warning("mdc: data da titulação não achada na oportunidade {$opportunity->id}");
+            return false;
+        }
+
+        $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+
+        if (($visible["field_{$field}"] ?? null) !== 'true') {
+            $visible["field_{$field}"] = 'true';
+            $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                'id' => $opportunity->id,
+                'fields' => json_encode($visible, JSON_UNESCAPED_UNICODE),
+            ]);
+        }
+    },
 ];
