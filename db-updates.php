@@ -2150,4 +2150,24 @@ return [
             return false;
         }
     },
+
+    // A pergunta das Mestras e Mestres do festejo deixa de ser obrigatória, e a nota deixa de pedir pelo menos
+    // uma; nota trocada à mão fica como está. Sem a oportunidade dos festejos, fica pendente.
+    'mdc: deixa opcional a pergunta das Mestras e Mestres do festejo' => function () {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $params = ['id' => $opportunity->id, 'type' => Services\FestivityMastersField::SLUG];
+        $conn = App::i()->conn;
+
+        $conn->executeStatement('UPDATE registration_field_configuration SET required = false WHERE opportunity_id = :id AND field_type = :type', $params);
+        $conn->executeStatement(
+            'UPDATE registration_field_configuration SET description = :new WHERE opportunity_id = :id AND field_type = :type AND description = :old',
+            $params + [
+                'old' => 'Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.',
+                'new' => i::__('Indique as Mestras e os Mestres da Rede Nacional que participam do Festejo. Busque pelo nome. Se a Mestra ou o Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.'),
+            ]
+        );
+    },
 ];

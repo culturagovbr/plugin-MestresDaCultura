@@ -1706,9 +1706,9 @@
           "FIELD(s9)": {
             "step": "STEP(9o)",
             "title": "Mestras e Mestres da Rede Nacional no Festejo",
-            "description": "Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.",
+            "description": "Indique as Mestras e os Mestres da Rede Nacional que participam do Festejo. Busque pelo nome. Se a Mestra ou o Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.",
             "maxSize": null,
-            "required": true,
+            "required": false,
             "fieldType": "mdc-festejo-mestres",
             "displayOrder": 27,
             "fieldOptions": [],
