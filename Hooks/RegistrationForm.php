@@ -27,6 +27,7 @@ final class RegistrationForm
         self::validateFestivityFieldsOnSend($plugin);
         self::freezeOwnFieldsOnSend($plugin);
         self::copyTheGenderAnswerOnSend($plugin);
+        self::hideTheEmptyOwnerAddress($plugin);
         self::showFieldsOnV1Reading($plugin);
         self::renderPhotoViewer($plugin);
         self::showFieldsAsTextInPdf($plugin);
@@ -249,6 +250,22 @@ final class RegistrationForm
 
                     return;
                 }
+            }
+        });
+    }
+
+    // No programa, o endereço da cópia do agente feito só de pontuação sai vazio da página: a linha "Endereço" some.
+    private static function hideTheEmptyOwnerAddress(Plugin $plugin): void
+    {
+        $program = $plugin->programOpportunities();
+
+        App::i()->hook('view.requestedEntity(Registration).result', function (&$entity) use ($program) {
+            $address = $entity['agentsData']['owner']['endereco'] ?? null;
+            $registration = $this->controller->requestedEntity ?? null;
+
+            if (is_string($address) && !preg_match('/[\p{L}\p{N}]/u', $address)
+                && $registration instanceof Registration && $program->includes($registration)) {
+                $entity['agentsData']['owner']['endereco'] = '';
             }
         });
     }
