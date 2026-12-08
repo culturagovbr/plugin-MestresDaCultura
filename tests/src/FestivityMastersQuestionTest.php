@@ -11,8 +11,8 @@ use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\UserDirector;
 
 /**
- * A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e pede pelo menos uma Mestra ou um Mestre;
- * título ou nota trocados à mão ficam como estão.
+ * A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e depois fica opcional, com a nota sem pedir
+ * pelo menos uma; título ou nota trocados à mão ficam como estão.
  */
 class FestivityMastersQuestionTest extends TestCase
 {
@@ -27,6 +27,10 @@ class FestivityMastersQuestionTest extends TestCase
     private const TITLE = 'Mestras e Mestres da Rede Nacional no Festejo';
 
     private const NOTE = 'Indique pelo menos uma Mestra ou um Mestre da Rede Nacional que participe do Festejo. Busque pelo nome. Se a Mestra ou Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.';
+
+    private const OPTIONAL = 'mdc: deixa opcional a pergunta das Mestras e Mestres do festejo';
+
+    private const OPTIONAL_NOTE = 'Indique as Mestras e os Mestres da Rede Nacional que participam do Festejo. Busque pelo nome. Se a Mestra ou o Mestre não tiver cadastro na Rede, você poderá citá-la(lo) no campo “Sobre”.';
 
     private Opportunity $opportunity;
 
@@ -94,5 +98,29 @@ class FestivityMastersQuestionTest extends TestCase
         $this->update();
 
         $this->assertSame(['Mestres no festejo', 'Nota da gestão.'], $this->question());
+    }
+
+    private function required(): bool
+    {
+        return (bool) $this->app->conn->fetchOne('SELECT required FROM registration_field_configuration WHERE id = :id', ['id' => $this->id()]);
+    }
+
+    function testTheQuestionBecomesOptionalWithoutAskingForAtLeastOne()
+    {
+        $this->update();
+
+        $this->assertSame([], $this->runUpdate(self::OPTIONAL, $this->opportunity, FestivityOpportunity::CONFIG_KEY));
+        $this->assertFalse($this->required());
+        $this->assertSame([self::TITLE, self::OPTIONAL_NOTE], $this->question());
+    }
+
+    function testANoteChangedByHandStaysWhenTheQuestionBecomesOptional()
+    {
+        $this->set('description', 'Nota da gestão.');
+
+        $this->runUpdate(self::OPTIONAL, $this->opportunity, FestivityOpportunity::CONFIG_KEY);
+
+        $this->assertFalse($this->required());
+        $this->assertSame('Nota da gestão.', $this->question()[1]);
     }
 }

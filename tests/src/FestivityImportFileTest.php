@@ -239,7 +239,7 @@ class FestivityImportFileTest extends TestCase
         $visible = (array) $opportunity->avaliableEvaluationFields;
 
         $this->assertSame(['Impacto Cultural, Social e Econômico', 6, false, ['Sim', 'Não']], [$question->step->name, $this->position($opportunity, $question), (bool) $question->required, $question->fieldOptions], 'Depois da lei e do anexo');
-        $this->assertSame([7, true, $question->fieldName, 'Sim'], [$this->position($opportunity, $masters), (bool) $masters->required, $masters->conditionalField, $masters->conditionalValue], 'No "Sim", obrigatório');
+        $this->assertSame([7, false, $question->fieldName, 'Sim'], [$this->position($opportunity, $masters), (bool) $masters->required, $masters->conditionalField, $masters->conditionalValue], 'No "Sim", opcional');
         $this->assertSame(['true', 'true'], [$visible[$question->fieldName] ?? null, $visible[$masters->fieldName] ?? null], 'A comissão vê os dois');
         $this->assertSame(['mestres', 'mestres'], [$question->config[Moderation::BLOCK] ?? null, $masters->config[Moderation::BLOCK] ?? null], 'No mesmo bloco da moderação');
     }
