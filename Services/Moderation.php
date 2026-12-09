@@ -42,6 +42,7 @@ class Moderation
     const STEP_UNREFUSED = 'unrefused';
     const STEP_UPDATE_REFUSED = 'updateRefused';
     const STEP_UPDATE_DISCARDED = 'updateDiscarded';
+    const STEP_UPDATE_APPROVED = 'updateApproved';
 
     const MAIL_APPROVED = 'mdc_cadastro_aprovado';
 

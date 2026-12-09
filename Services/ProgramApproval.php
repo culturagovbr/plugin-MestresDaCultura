@@ -40,9 +40,10 @@ class ProgramApproval
         }
 
         if ($program) {
-            Moderation::record($registration, Moderation::STEP_APPROVED);
+            $updating = ApprovedUpdate::inProgress($registration);
+            Moderation::record($registration, $updating ? Moderation::STEP_UPDATE_APPROVED : Moderation::STEP_APPROVED);
 
-            if (ApprovedUpdate::inProgress($registration)) {
+            if ($updating) {
                 ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_APPROVED);
                 ApprovedUpdateCopy::discard($registration);
             }
