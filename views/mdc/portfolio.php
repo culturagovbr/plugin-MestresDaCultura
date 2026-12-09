@@ -49,8 +49,12 @@ $last = $portfolio['photos'] || $portfolio['links'] || $portfolio['networks'];
             </div>
 
             <div class="mdc-portfolio__cover-footer">
-                <?= $signature('logo-footer') ?>
                 <span><?= nl2br($e(sprintf(i::__("Rede Nacional de\nMestras e Mestres\ndesde %s"), $portfolio['since'])), false) ?></span>
+            </div>
+
+            <?php // Barra de assinaturas do governo, numa faixa branca no pé da capa. ?>
+            <div class="mdc-portfolio__signatures">
+                <img src="<?= $e($this->asset('img/barra-assinaturas.png', false)) ?>" alt="<?= $e(i::__('Política Nacional para as Culturas Tradicionais & Populares, Sistema Nacional de Cultura, Ministério da Cultura e Governo do Brasil')) ?>">
             </div>
         </section>
 
