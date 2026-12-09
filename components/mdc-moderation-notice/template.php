@@ -45,6 +45,13 @@ $this->import('
                 </a>
             </footer>
 
+            <div v-if="moderation.refusedChange" class="mdc-moderation-notice__refused" role="note">
+                <p><strong>{{ say('alteração reprovada') }} {{ moderation.refusedChange.at }}.</strong> {{ say('alteração reprovada texto') }}</p>
+                <ul>
+                    <li v-for="reason in moderation.refusedChange.reasons" :key="reason.campo"><strong>{{ reason.titulo }}</strong><template v-if="reason.motivo">: {{ reason.motivo }}</template></li>
+                </ul>
+            </div>
+
             <footer v-if="update" class="mdc-moderation-notice__footer">
                 <p class="mdc-moderation-notice__note">
                     {{ say(`atualização ${update.situation}`) }}
@@ -70,7 +77,7 @@ $this->import('
             <p class="mdc-moderation-notice__review">{{ say('em análise texto') }}</p>
 
             <footer class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ say(moderation.onTheAir ? 'no ar enquanto em análise' : 'enquanto em análise') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('enquanto em análise') }}</p>
             </footer>
         </template>
     </mc-card>
@@ -79,7 +86,7 @@ $this->import('
 <div v-else class="mdc-moderation-notice mdc-moderation-notice--pending">
     <div class="mdc-moderation-notice__alert" role="status">
         <mc-icon name="exclamation"></mc-icon>
-        <p><strong>{{ say(moderation.onTheAir ? 'no ar aviso título' : 'aviso título') }}</strong> {{ say(moderation.onTheAir ? 'no ar aviso texto' : 'aviso texto') }}</p>
+        <p><strong>{{ say('aviso título') }}</strong> {{ say('aviso texto') }}</p>
     </div>
 
     <mc-card class="mdc-moderation-notice__card">
@@ -103,7 +110,7 @@ $this->import('
             </ul>
 
             <footer class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ say(moderation.onTheAir ? 'no ar enquanto pendente' : 'enquanto pendente') }}</p>
+                <p class="mdc-moderation-notice__note">{{ say('enquanto pendente') }}</p>
                 <a v-if="moderation.editUrl" class="button button--primary button--icon" :href="moderation.editUrl">
                     {{ say('corrigir') }} <mc-icon name="arrow-right"></mc-icon>
                 </a>

@@ -83,12 +83,13 @@ final class Management
 
                 if ($program->registrationPhaseOf($opportunity) instanceof Services\FestivityOpportunity) {
                     Services\RegistrationsTable::addFestivity($headers);
-                    $after += [Services\RegistrationsTable::FESTIVITY => 'number', Services\RegistrationsTable::CITY => Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::UPDATED => 'updateTimestamp'];
-                    $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY, Services\RegistrationsTable::UPDATED];
+                    $after += [Services\RegistrationsTable::FESTIVITY => 'number', Services\RegistrationsTable::CITY => Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::UPDATED => 'updateTimestamp', Services\RegistrationsTable::CHANGE => Services\RegistrationsTable::UPDATED];
+                    $added = [Services\RegistrationsTable::FESTIVITY, Services\RegistrationsTable::CITY, Services\RegistrationsTable::UPDATED, Services\RegistrationsTable::CHANGE];
                 } else {
                     Services\RegistrationsTable::addUpdated($headers);
                     $after[Services\RegistrationsTable::UPDATED] = 'updateTimestamp';
-                    $added[] = Services\RegistrationsTable::UPDATED;
+                    $after[Services\RegistrationsTable::CHANGE] = Services\RegistrationsTable::UPDATED;
+                    array_push($added, Services\RegistrationsTable::UPDATED, Services\RegistrationsTable::CHANGE);
                 }
 
                 if ($showsPublication($opportunity)) {
@@ -137,7 +138,8 @@ final class Management
                     }
 
                     if (is_array($row) && array_key_exists('status', $row)) {
-                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity, $marks[(int) ($row['id'] ?? 0)] ?? null);
+                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
+                        $row[Services\RegistrationsTable::CHANGE] = Services\RegistrationsTable::changeLabel($marks[(int) ($row['id'] ?? 0)] ?? null, $row);
                     }
 
                     if (is_array($row) && isset($row['id'])) {

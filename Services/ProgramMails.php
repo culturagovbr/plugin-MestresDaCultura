@@ -32,6 +32,10 @@ class ProgramMails
         Moderation::MAIL_APPROVED => 'mdc_festejo_aprovado',
         Moderation::MAIL_REFUSED => 'mdc_festejo_recusado',
         Moderation::MAIL_UNREFUSED => 'mdc_festejo_recusa_desfeita',
+        Moderation::MAIL_UPDATE_RECEIVED => 'mdc_festejo_alteracao_recebida',
+        Moderation::MAIL_UPDATE_TO_REVIEW => 'mdc_festejo_alteracao_para_analise',
+        Moderation::MAIL_UPDATE_APPROVED => 'mdc_festejo_alteracao_aprovada',
+        Moderation::MAIL_UPDATE_REFUSED => 'mdc_festejo_alteracao_reprovada',
     ];
 
     function __construct(private ProgramOpportunities $program = new ProgramOpportunities())
@@ -58,6 +62,14 @@ class ProgramMails
             'mdc_festejo_recusado' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo foi recusado'),
             Moderation::MAIL_UNREFUSED => i::__('[Rede Nacional de Mestras e Mestres] A recusa do seu cadastro foi desfeita'),
             'mdc_festejo_recusa_desfeita' => i::__('[Calendário de Festejos Populares] A recusa do seu festejo foi desfeita'),
+            Moderation::MAIL_UPDATE_RECEIVED => i::__('[Rede Nacional de Mestras e Mestres] Recebemos a sua alteração'),
+            Moderation::MAIL_UPDATE_TO_REVIEW => i::__('[Rede Nacional de Mestras e Mestres] Alteração de cadastro para análise'),
+            Moderation::MAIL_UPDATE_APPROVED => i::__('[Rede Nacional de Mestras e Mestres] Sua alteração foi aprovada'),
+            Moderation::MAIL_UPDATE_REFUSED => i::__('[Rede Nacional de Mestras e Mestres] Sua alteração foi reprovada'),
+            'mdc_festejo_alteracao_recebida' => i::__('[Calendário de Festejos Populares] Recebemos a alteração do seu festejo'),
+            'mdc_festejo_alteracao_para_analise' => i::__('[Calendário de Festejos Populares] Alteração de festejo para análise'),
+            'mdc_festejo_alteracao_aprovada' => i::__('[Calendário de Festejos Populares] A alteração do seu festejo foi aprovada'),
+            'mdc_festejo_alteracao_reprovada' => i::__('[Calendário de Festejos Populares] A alteração do seu festejo foi reprovada'),
         ];
     }
 
@@ -101,6 +113,18 @@ class ProgramMails
             Moderation::MAIL_UNREFUSED => $festivity
                 ? i::__('A recusa do seu festejo foi desfeita, e o cadastro voltou para análise. <a href="%s">Acompanhe o cadastro</a>.')
                 : i::__('A recusa do seu cadastro foi desfeita, e ele voltou para análise. <a href="%s">Acompanhe o seu cadastro</a>.'),
+            Moderation::MAIL_UPDATE_RECEIVED => $festivity
+                ? i::__('Recebemos a alteração do cadastro do seu festejo, que vai para a moderação. O festejo segue no ar como foi aprovado. <a href="%s">Acompanhe o cadastro</a>.')
+                : i::__('Recebemos a alteração do seu cadastro, que vai para a moderação. Seu perfil segue na Rede como foi aprovado. <a href="%s">Acompanhe o seu cadastro</a>.'),
+            Moderation::MAIL_UPDATE_TO_REVIEW => $festivity
+                ? i::__('O festejo %s enviou uma alteração do cadastro aprovado. <a href="%s">Avalie a alteração</a>.')
+                : i::__('O cadastro %s enviou uma alteração do cadastro aprovado. <a href="%s">Avalie a alteração</a>.'),
+            Moderation::MAIL_UPDATE_APPROVED => $festivity
+                ? i::__('A alteração do cadastro do seu festejo foi aprovada e já está no Calendário. <a href="%s">Veja o cadastro</a>.')
+                : i::__('A alteração do seu cadastro foi aprovada e já está no seu perfil na Rede. <a href="%s">Veja o seu cadastro</a>.'),
+            Moderation::MAIL_UPDATE_REFUSED => $festivity
+                ? i::__('A alteração do cadastro do seu festejo foi reprovada; o festejo segue como foi aprovado. <a href="%s">Veja os motivos</a>.')
+                : i::__('A alteração do seu cadastro foi reprovada; o cadastro segue como foi aprovado. <a href="%s">Veja os motivos</a>.'),
             self::UNREFUSED_DRAFT => $festivity
                 ? i::__('A recusa do seu festejo foi desfeita, e o cadastro voltou para você completar e enviar de novo. <a href="%s">Abra o cadastro</a>.')
                 : i::__('A recusa do seu cadastro foi desfeita, e ele voltou para você completar e enviar de novo. <a href="%s">Abra o seu cadastro</a>.'),

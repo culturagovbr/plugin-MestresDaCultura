@@ -2,7 +2,9 @@
 
 namespace MDC\Services;
 
+use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\RegistrationEvaluation;
 
 /**
  * A aprovação na fase de cadastro do programa: nas mestras, o selo, os dados públicos e o aviso com o certificado; nos
@@ -21,9 +23,7 @@ class ProgramApproval
     // Nos dois programas, por fim, o passo no histórico da moderação.
     function approve(Registration $registration): void
     {
-        if (isset(self::$refusedUpdates[$registration->id])) {
-            unset(self::$refusedUpdates[$registration->id]);
-
+        if (self::refusingUpdate($registration)) {
             return;
         }
 
@@ -49,17 +49,20 @@ class ProgramApproval
         }
     }
 
-    /** @var array<int, true> as inscrições com a alteração reprovada nesta requisição: seguem aprovadas como estavam */
-    private static array $refusedUpdates = [];
-
-    // A alteração reprovada mantém o cadastro aprovado sem aprovar de novo; `$refusing` falso tira a marca.
-    static function refuseUpdate(Registration $registration, bool $refusing = true): void
+    // A alteração enviada cujo parecer enviado mais recente tem "não ok": segue aprovada como estava, sem aprovar de novo.
+    static function refusingUpdate(Registration $registration): bool
     {
-        if ($refusing) {
-            self::$refusedUpdates[$registration->id] = true;
-        } else {
-            unset(self::$refusedUpdates[$registration->id]);
+        if ((ApprovedUpdate::markOf($registration->id)['situacao'] ?? null) !== ApprovedUpdate::MARK_SENT) {
+            return false;
         }
+
+        $data = App::i()->conn->fetchOne(
+            'SELECT evaluation_data FROM registration_evaluation WHERE registration_id = :id AND status = :sent ORDER BY sent_timestamp DESC NULLS LAST, id DESC LIMIT 1',
+            ['id' => $registration->id, 'sent' => RegistrationEvaluation::STATUS_SENT]
+        );
+        $items = $data === false ? [] : (array) json_decode((string) $data, true);
+
+        return in_array('invalid', array_map(fn ($item) => is_array($item) ? ($item['evaluation'] ?? null) : null, $items), true);
     }
 
     // O cadastro deixou de estar aprovado.

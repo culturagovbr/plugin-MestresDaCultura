@@ -23,6 +23,9 @@ class RegistrationsTable
     /** A data da última atualização aprovada do cadastro. */
     const UPDATED = 'mdcApprovedUpdated';
 
+    /** A situação da alteração do cadastro aprovado: aberta, em análise, aprovada ou reprovada, com a data. */
+    const CHANGE = 'mdcApprovedChange';
+
     /** Colunas à vista no padrão do programa, cada uma depois da outra indicada. */
     const PLACED_AFTER = [self::MODERATION => 'agent', 'updateTimestamp' => 'status'];
 
@@ -83,13 +86,14 @@ class RegistrationsTable
             self::FESTIVITY => $property + ['label' => i::__('Festejo')],
             self::CITY => $property + ['label' => i::__('Cidade')],
             self::UPDATED => $property + ['label' => i::__('Última atualização aprovada')],
+            self::CHANGE => $property + ['label' => i::__('Alteração')],
         ];
     }
 
     // Põe as colunas do festejo antes da do agente.
     static function addFestivity(array &$headers): void
     {
-        $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['slug'] ?? $header['value'] ?? null, [self::FESTIVITY, self::CITY, self::UPDATED], true)));
+        $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['slug'] ?? $header['value'] ?? null, [self::FESTIVITY, self::CITY, self::UPDATED, self::CHANGE], true)));
         $agent = array_search('agent', array_column($headers, 'slug'), true);
         $columns = array_map(fn ($slug, $property) => ['text' => $property['label'], 'value' => $slug, 'slug' => $slug], array_keys(self::festivityProperties()), self::festivityProperties());
         array_splice($headers, $agent === false ? 0 : $agent, 0, $columns);
@@ -114,11 +118,15 @@ class RegistrationsTable
         ]);
     }
 
-    // Põe a coluna da última atualização aprovada no fim; a tela a leva para depois da última atualização.
+    // Põe as colunas da última atualização aprovada e da alteração no fim; a tela as leva para depois da última
+    // atualização.
     static function addUpdated(array &$headers): void
     {
-        $headers = array_values(array_filter($headers, fn ($header) => ($header['slug'] ?? $header['value'] ?? null) !== self::UPDATED));
-        $headers[] = ['text' => self::festivityProperties()[self::UPDATED]['label'], 'value' => self::UPDATED, 'slug' => self::UPDATED];
+        $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['slug'] ?? $header['value'] ?? null, [self::UPDATED, self::CHANGE], true)));
+
+        foreach ([self::UPDATED, self::CHANGE] as $slug) {
+            $headers[] = ['text' => self::festivityProperties()[$slug]['label'], 'value' => $slug, 'slug' => $slug];
+        }
     }
 
     // Põe a coluna da publicação depois da situação da moderação.
@@ -146,16 +154,29 @@ class RegistrationsTable
     }
 
     /** O nome da situação de uma linha da API da lista, com o rótulo da oportunidade e a alteração em andamento. */
-    static function label(array $row, bool $festivity = false, ?array $mark = null): string
+    static function label(array $row, bool $festivity = false): string
     {
         $situation = Moderation::situation((int) ($row['status'] ?? -1), $row['editableFields'] ?? null, $row['editSentTimestamp'] ?? null);
-        $label = $situation ? Moderation::situationLabels($festivity)[$situation] : '';
-        $inProgress = in_array($mark['situacao'] ?? null, [ApprovedUpdate::MARK_OPEN, ApprovedUpdate::MARK_SENT], true);
 
-        if ($situation !== 'approved' || !$inProgress || !($row['editableFields'] ?? null)) {
-            return $label;
-        }
+        return $situation ? Moderation::situationLabels($festivity)[$situation] : '';
+    }
 
-        return sprintf('%s · %s', $label, ($row['editSentTimestamp'] ?? null) ? i::__('alteração em análise') : i::__('alteração aberta'));
+    /**
+     * A situação da alteração pela marca: em andamento, aberta ou em análise pelos campos da inscrição; concluída, com a
+     * data. Sem marca, vazia.
+     */
+    static function changeLabel(?array $mark, array $row): string
+    {
+        $date = fn (string $key) => isset($mark[$key]) ? date('d/m/Y', strtotime($mark[$key])) : '';
+
+        return match ($mark['situacao'] ?? null) {
+            ApprovedUpdate::MARK_OPEN, ApprovedUpdate::MARK_SENT => !($row['editableFields'] ?? null)
+                ? ''
+                : (($row['editSentTimestamp'] ?? null) ? i::__('Em análise') : i::__('Aberta')),
+            ApprovedUpdate::MARK_APPROVED => sprintf(i::__('Aprovada em %s'), $date('concluidaEm')),
+            ApprovedUpdate::MARK_REFUSED => sprintf(i::__('Reprovada em %s'), $date('concluidaEm')),
+            ApprovedUpdate::MARK_DISCARDED => sprintf(i::__('Descartada em %s'), $date('concluidaEm')),
+            default => '',
+        };
     }
 }

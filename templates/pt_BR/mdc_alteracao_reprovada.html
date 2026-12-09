@@ -1,0 +1,30 @@
+{{{_header}}}
+<table role="presentation" class="main">
+    <tr>
+        <td class="wrapper">
+            <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+                <tr>
+                    <td>
+                        <p>Olá, <strong>{{userName}}</strong></p>
+                        <p>A equipe da Rede analisou a alteração do seu cadastro <strong>{{registrationNumber}}</strong> e ela foi <strong>reprovada</strong>, porque estes dados não foram comprovados:</p>
+                        <ul>
+                            {{#campos}}
+                            <li><strong>{{titulo}}</strong>{{#motivo}}: {{motivo}}{{/motivo}}</li>
+                            {{/campos}}
+                        </ul>
+                        <p>Seu cadastro segue na Rede como foi aprovado, sem as mudanças. Você pode abrir uma nova alteração quando quiser.</p>
+                        <br>
+                        <a href="{{registrationLink}}">
+                            <div class="status-card status-{{statusNum}}">
+                                <h2 class="status-card--title">Acesse seu cadastro clicando aqui</h2>
+                            </div>
+                        </a>
+                        <br><br>
+                        <p>Até mais!</p>
+                    </td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+{{{_footer}}}

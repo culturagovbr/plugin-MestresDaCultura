@@ -48,6 +48,12 @@ class Moderation
 
     const MAIL_UNREFUSED = 'mdc_cadastro_recusa_desfeita';
 
+    // Os e-mails da alteração do cadastro aprovado.
+    const MAIL_UPDATE_RECEIVED = 'mdc_alteracao_recebida';
+    const MAIL_UPDATE_TO_REVIEW = 'mdc_alteracao_para_analise';
+    const MAIL_UPDATE_APPROVED = 'mdc_alteracao_aprovada';
+    const MAIL_UPDATE_REFUSED = 'mdc_alteracao_reprovada';
+
     /**
      * Os campos que o avaliador marcou, ok (`valid`) ou não ok (`invalid`), pelo nome que a inscrição usa (`field_N`
      * ou `rfc_N`), com o motivo (a justificativa e o descumprimento). Fica de fora o que não está no formulário.
@@ -445,20 +451,37 @@ class Moderation
 
         try {
             ApprovedUpdateCopy::restore($registration);
-            ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_REFUSED, [
-                'motivos' => array_map(fn ($field) => ['campo' => $field['name'], 'titulo' => $field['label'], 'motivo' => $field['obs']], $refused),
-            ]);
+            $reasons = array_map(fn ($field) => ['campo' => $field['name'], 'titulo' => $field['label'], 'motivo' => $field['obs']], $refused);
+            ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_REFUSED, ['motivos' => $reasons]);
             self::record($registration, self::STEP_UPDATE_REFUSED, ['fields' => count($refused)]);
+            $this->notifyUpdateRefused($registration, $reasons);
         } finally {
             $app->enableAccessControl();
         }
     }
 
+    /** Avisa o dono da alteração reprovada, com os motivos, por e-mail e no sino. */
+    private function notifyUpdateRefused(Registration $registration, array $reasons): void
+    {
+        $mails = new ProgramMails();
+        App::i()->enqueueJob(SendMailNotification::SLUG, [
+            'template' => $mails->template($registration, self::MAIL_UPDATE_REFUSED),
+            'registrationId' => $registration->id,
+            'params' => ['registrationLink' => $registration->singleUrl, 'campos' => $reasons],
+        ]);
+
+        $notification = new Notification;
+        $notification->user = $registration->owner->user;
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_UPDATE_REFUSED), $registration->singleUrl);
+        $notification->save(true);
+    }
+
     /**
      * O dono reenviou a correção: as avaliações enviadas desta inscrição voltam a rascunho, com as marcações, e quem
-     * avaliou é avisado, salvo com `$notify` falso; a de moderador desabilitado passa a outro.
+     * avaliou é avisado, salvo com `$notify` falso; a de moderador desabilitado passa a outro. Na alteração (`$update`),
+     * as marcações saem e o aviso é o da alteração.
      */
-    function sendBackToValuers(Registration $registration, bool $notify = true, bool $clear = false): void
+    function sendBackToValuers(Registration $registration, bool $notify = true, bool $update = false): void
     {
         $app = App::i();
         $evaluations = $app->repo('RegistrationEvaluation')->findBy(['registration' => $registration, 'status' => RegistrationEvaluation::STATUS_SENT]);
@@ -481,14 +504,14 @@ class Moderation
 
                 $evaluation->status = RegistrationEvaluation::STATUS_DRAFT;
 
-                if ($clear) {
+                if ($update) {
                     $evaluation->evaluationData = (object) [];
                 }
 
                 $evaluation->save(true);
 
                 if ($notify) {
-                    $this->notifyValuer($registration, $evaluation->user);
+                    $this->notifyValuer($registration, $evaluation->user, $update);
                 }
             }
         } finally {
@@ -497,13 +520,14 @@ class Moderation
     }
 
     // Avisa quem avaliou por e-mail direto e no sino.
-    private function notifyValuer(Registration $registration, User $valuer): void
+    private function notifyValuer(Registration $registration, User $valuer, bool $update = false): void
     {
         $app = App::i();
         $link = $app->createUrl('registration', 'evaluation', [$registration->id]);
+        $kind = $update ? self::MAIL_UPDATE_TO_REVIEW : self::MAIL_RESENT;
 
         $mails = new ProgramMails();
-        $message = $app->renderMailerTemplate($mails->template($registration, self::MAIL_RESENT), [
+        $message = $app->renderMailerTemplate($mails->template($registration, $kind), [
             'siteName' => $app->siteName,
             'baseUrl' => $app->getBaseUrl(),
             'valuerName' => $valuer->profile->name,
@@ -519,37 +543,39 @@ class Moderation
 
         $notification = new Notification;
         $notification->user = $valuer;
-        $notification->message = sprintf($mails->notice($registration, self::MAIL_RESENT), $registration->number, $link);
+        $notification->message = sprintf($mails->notice($registration, $kind), $registration->number, $link);
         $notification->save(true);
     }
 
-    /** Confirma ao dono o reenvio da correção, por e-mail e no sino, uma vez por reenvio. */
-    function confirmResend(Registration $registration): void
+    /** Confirma ao dono o reenvio da correção ou da alteração (`$update`), por e-mail e no sino, uma vez por reenvio. */
+    function confirmResend(Registration $registration, bool $update = false): void
     {
         $app = App::i();
+        $kind = $update ? self::MAIL_UPDATE_RECEIVED : self::MAIL_CORRECTION_RECEIVED;
 
         $mails = new ProgramMails();
         $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => $mails->template($registration, self::MAIL_CORRECTION_RECEIVED),
+            'template' => $mails->template($registration, $kind),
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl],
         ]);
 
         $notification = new Notification;
         $notification->user = $registration->owner->user;
-        $notification->message = sprintf($mails->notice($registration, self::MAIL_CORRECTION_RECEIVED), $registration->singleUrl);
+        $notification->message = sprintf($mails->notice($registration, $kind), $registration->singleUrl);
         $notification->save(true);
     }
 
-    /** Avisa o dono da aprovação, por e-mail com o certificado e no sino. */
+    /** Avisa o dono da aprovação do cadastro ou da alteração em andamento, por e-mail com o certificado e no sino. */
     function notifyApproved(Registration $registration, ?string $certificateUrl = null): void
     {
         $app = App::i();
+        $kind = ApprovedUpdate::inProgress($registration) ? self::MAIL_UPDATE_APPROVED : self::MAIL_APPROVED;
 
         $mails = new ProgramMails();
         $notification = new Notification;
         $notification->user = $registration->owner->user;
-        $notification->message = sprintf($mails->notice($registration, self::MAIL_APPROVED), $registration->singleUrl);
+        $notification->message = sprintf($mails->notice($registration, $kind), $registration->singleUrl);
 
         // Grava o aviso no sino sem controle de acesso; o e-mail sai depois.
         $app->disableAccessControl();
@@ -561,7 +587,7 @@ class Moderation
         }
 
         $app->enqueueJob(SendMailNotification::SLUG, [
-            'template' => $mails->template($registration, self::MAIL_APPROVED),
+            'template' => $mails->template($registration, $kind),
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl, 'certificateLink' => $certificateUrl],
         ]);

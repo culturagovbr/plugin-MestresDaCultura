@@ -247,7 +247,9 @@ class RegistrationsSpreadsheet
 
             if ($state) {
                 $fields = json_decode((string) $state['editable_fields'], true);
-                $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity, $marks[$id] ?? null);
+                $situation = ['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']];
+                $row[RegistrationsTable::MODERATION] = RegistrationsTable::label($situation, $festivity);
+                $row[RegistrationsTable::CHANGE] = RegistrationsTable::changeLabel($marks[$id] ?? null, $situation);
             }
 
             $row[RegistrationsTable::UPDATED] = $updated[$id] ?? '';

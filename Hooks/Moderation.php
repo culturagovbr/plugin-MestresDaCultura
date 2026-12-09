@@ -85,8 +85,23 @@ final class Moderation
                 return;
             }
 
+            $html = fn (string $text) => htmlspecialchars($text, ENT_QUOTES);
             $text = i::__('Nesta atualização, só os campos liberados para a moderação podem ser alterados; os demais ficam bloqueados.');
-            echo '<div class="mdc-approved-change mdc-approved-change--owner" v-pre role="note"><p class="mdc-approved-change__fields">' . htmlspecialchars($text, ENT_QUOTES) . '</p></div>';
+            echo '<div class="mdc-approved-change mdc-approved-change--owner" v-pre role="note"><p class="mdc-approved-change__fields">' . $html($text) . '</p>';
+
+            // Os motivos da tentativa anterior, reprovada.
+            if ($reasons = Services\ApprovedUpdate::markOf($registration->id)['tentativaAnterior']['motivos'] ?? []) {
+                echo '<p class="mdc-approved-change__fields"><strong>' . $html(i::__('Na tentativa anterior, estes dados não foram comprovados:')) . '</strong></p><ul class="mdc-approved-change__reasons">';
+
+                foreach ($reasons as $reason) {
+                    $motive = ($reason['motivo'] ?? '') !== '' ? ': ' . $html($reason['motivo']) : '';
+                    echo '<li><strong>' . $html((string) ($reason['titulo'] ?? '')) . '</strong>' . $motive . '</li>';
+                }
+
+                echo '</ul>';
+            }
+
+            echo '</div>';
         });
     }
 
@@ -122,7 +137,8 @@ final class Moderation
     }
 
     // Na avaliação de cadastro do programa, o parecer de cada item fica só com Válida, Inválida e a justificativa
-    // (moderation-form.js), e o envio diz se aprova e publica ou pede ajuste (moderation-actions.js).
+    // (moderation-form.js), e o envio diz o efeito: aprovar e publicar ou pedir ajuste; na alteração enviada, aprovar ou
+    // reprovar a alteração (moderation-actions.js).
     private static function simplifyTheModerationForm(Plugin $plugin): void
     {
         $app = App::i();
@@ -133,11 +149,21 @@ final class Moderation
 
             if (Plugin::isTheme() && $controller->id === 'registration' && $controller->action === 'evaluation'
                 && $registration instanceof Registration && $plugin->programOpportunities()->includes($registration)) {
-                $this->jsObject['config']['mdcModerationForm'] = [
+                $update = (Services\ApprovedUpdate::markOf($registration->id)['situacao'] ?? null) === Services\ApprovedUpdate::MARK_SENT;
+                $festivity = $plugin->programOpportunities()->isFestivityOpportunity($registration->opportunity);
+                $this->jsObject['config']['mdcModerationForm'] = ($update ? [
+                    'approve' => i::__('Aprovar alteração'),
+                    'approveText' => $festivity ? i::__('As mudanças vão para a página do festejo no Calendário.') : i::__('As mudanças vão para o perfil na Rede.'),
+                    'return' => i::__('Reprovar alteração'),
+                    'returnText' => $festivity
+                        ? i::__('A alteração inteira é reprovada: o festejo segue como foi aprovado e o responsável recebe os motivos.')
+                        : i::__('A alteração inteira é reprovada: o cadastro segue como foi aprovado e a pessoa recebe os motivos.'),
+                ] : [
                     'approve' => i::__('Aprovar e publicar'),
                     'approveText' => i::__('O cadastro será aprovado e publicado no mapa.'),
                     'return' => i::__('Enviar pedido de ajuste'),
                     'returnText' => i::__('O cadastro volta para ajuste nos campos marcados como inválidos.'),
+                ]) + [
                     'refuse' => (new Services\ModerationRefusal)->canRefuse($registration, App::i()->user) ? [
                         'label' => i::__('Recusar cadastro'),
                         'text' => i::__('O cadastro será recusado e não poderá mais ser corrigido. O responsável recebe o motivo por e-mail.'),
@@ -331,7 +357,6 @@ final class Moderation
                 if ($registration->status === Registration::STATUS_APPROVED && (Services\ApprovedUpdate::markOf($registration->id)['situacao'] ?? null) === Services\ApprovedUpdate::MARK_SENT) {
                     $result = Registration::STATUS_APPROVED;
                     $refusedUpdate = $sending;
-                    Services\ProgramApproval::refuseUpdate($registration);
                 } else {
                     $result = Registration::STATUS_SENT;
                 }
@@ -347,7 +372,6 @@ final class Moderation
 
             if ($refusedUpdate === $this) {
                 $refusedUpdate = null;
-                Services\ProgramApproval::refuseUpdate($registration, false);
                 (new Services\Moderation)->refuseUpdate($registration, $this);
 
                 return;
@@ -378,8 +402,8 @@ final class Moderation
 
                 Services\Moderation::record($this, $update ? Services\Moderation::STEP_UPDATED : Services\Moderation::STEP_RESENT);
                 $moderation = new Services\Moderation;
-                $moderation->sendBackToValuers($this, clear: $update);
-                $moderation->confirmResend($this);
+                $moderation->sendBackToValuers($this, update: $update);
+                $moderation->confirmResend($this, $update);
             }
         });
     }
@@ -621,17 +645,18 @@ final class Moderation
                             $moderation['portfolioUrl'] = $app->createUrl('mdc', 'portfolio', [$registration->id]);
                         }
 
+                        $mark = Services\ApprovedUpdate::markOf($registration->id);
+
+                        if (($mark['situacao'] ?? null) === Services\ApprovedUpdate::MARK_REFUSED) {
+                            $moderation['refusedChange'] = ['at' => date('d/m/Y', strtotime($mark['concluidaEm'] ?? 'now')), 'reasons' => $mark['motivos'] ?? []];
+                        }
+
                         if ($isOwner && ($update = Services\ApprovedUpdate::situationOf($registration))) {
                             $window = Services\ApprovedUpdate::window($registration);
                             $moderation['update'] = ['id' => $registration->id, 'situation' => $update, 'editUrl' => Services\ApprovedUpdate::editUrl($registration), 'opensAt' => $window['opensAt'], 'closedAt' => $window['closedAt']];
                         }
                     }
                 }
-            }
-
-            // O cadastro devolvido ou em análise de uma atualização segue no ar com a versão aprovada.
-            if ($moderation && in_array($moderation['status'] ?? 'pending', ['pending', 'review'], true) && $registration->status === Registration::STATUS_SENT) {
-                $moderation['onTheAir'] = Services\ApprovedVersion::read($registration->id, Services\ApprovedVersion::keyOf($registration)) !== null;
             }
 
             // Para a gestão, a situação da publicação do festejo e o "Publicar de novo".
