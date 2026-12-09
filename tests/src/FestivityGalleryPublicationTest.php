@@ -3,6 +3,8 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\EventFile;
+use MapasCulturais\Entities\MetaList;
+use MDC\Services\AgentLinks;
 use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityPhotosField;
 use Tests\Abstract\TestCase;
@@ -11,7 +13,8 @@ use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
- * Na aprovação, as fotos do festejo vão para a galeria do evento, uma cópia por foto; a foto que saiu sai.
+ * Na aprovação, as fotos do festejo vão para a galeria do evento, uma cópia por foto, e os links e os vídeos da resposta
+ * vão para as listas do evento; o que a publicação criou e saiu da resposta sai, e o que a gestão pôs fica.
  */
 class FestivityGalleryPublicationTest extends TestCase
 {
@@ -22,18 +25,43 @@ class FestivityGalleryPublicationTest extends TestCase
     use UserDirector;
 
     private string $photos;
+    private string $links;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->createFestivityRegistration();
         $this->photos = $this->addFestivityField(FestivityPhotosField::SLUG, visible: true);
+        $this->links = $this->addFestivityField('links', visible: true, config: ['title' => 'true']);
     }
 
     /** @return EventFile[] as fotos da galeria do evento, em ordem de id */
     private function gallery(): array
     {
         return $this->app->repo('EventFile')->findBy(['owner' => $this->event(), 'group' => 'gallery', 'parent' => null], ['id' => 'ASC']);
+    }
+
+    /** @return array<string, list<string>> grupo => endereços, nas listas de links e de vídeos do evento */
+    private function lists(): array
+    {
+        $rows = $this->app->conn->fetchAllAssociative(
+            "SELECT grp, value FROM metalist WHERE object_type = ? AND object_id = ? AND grp IN ('links', 'videos') ORDER BY grp, value",
+            [\MapasCulturais\Entities\Event::class, $this->event()->id]
+        );
+        $lists = ['links' => [], 'videos' => []];
+
+        foreach ($rows as $row) {
+            $lists[$row['grp']][] = $row['value'];
+        }
+
+        return $lists;
+    }
+
+    private function answerLinks(array $items): void
+    {
+        $registration = $this->registration();
+        $registration->{$this->links} = array_map(fn ($url) => ['title' => "Sobre {$url}", 'value' => $url], $items);
+        $this->asSystem(fn () => $registration->save(true));
     }
 
     private function setStatus(string $method): void
@@ -110,5 +138,83 @@ class FestivityGalleryPublicationTest extends TestCase
 
         $this->setStatus('setStatusToApproved');
         $this->assertSame([false], array_values(array_unique(array_map(fn ($file) => $file->private, $this->gallery()))));
+    }
+
+    function testTheLinksAndVideosFollowTheAnswerAndKeepWhatTheManagementAdded()
+    {
+        $this->answerLinks(['https://www.youtube.com/watch?v=samba', 'https://jornal.example/materia']);
+        $this->approve();
+
+        $this->assertSame(['links' => ['https://jornal.example/materia'], 'videos' => ['https://www.youtube.com/watch?v=samba']], $this->lists());
+
+        $event = $this->event();
+        $this->asSystem(function () use ($event) {
+            $item = new MetaList;
+            $item->owner = $event;
+            $item->group = 'links';
+            $item->title = 'Prefeitura';
+            $item->value = 'https://prefeitura.example';
+            $item->save(true);
+        });
+
+        $this->answerLinks(['https://www.youtube.com/watch?v=samba', 'https://blog.example/festa']);
+        $this->approveAgain();
+
+        $this->assertSame(
+            ['links' => ['https://blog.example/festa', 'https://prefeitura.example'], 'videos' => ['https://www.youtube.com/watch?v=samba']],
+            $this->lists(),
+            'A matéria que saiu da resposta sai; o link da gestão fica'
+        );
+    }
+
+    function testTheAnswerOfAHiddenFieldStaysOut()
+    {
+        $question = $this->addFestivityField('select', visible: true, options: ['Sim', 'Não']);
+        $hidden = $this->addFestivityField('links', visible: true, condition: [$question, 'Sim'], config: ['title' => 'true']);
+        $registration = $this->registration();
+        $registration->{$question} = 'Não';
+        $registration->{$hidden} = [['title' => 'Escondido', 'value' => 'https://escondido.example']];
+        $this->asSystem(fn () => $registration->save(true));
+        $this->answerLinks(['https://jornal.example/materia']);
+
+        $this->approve();
+
+        $this->assertSame(['links' => ['https://jornal.example/materia'], 'videos' => []], $this->lists());
+    }
+
+    function testALinkChangedByTheManagementStaysOnANewApproval()
+    {
+        $this->answerLinks(['https://jornal.example/materia']);
+        $this->approve();
+        $this->app->conn->executeStatement(
+            "UPDATE metalist SET title = 'Matéria do jornal' WHERE object_type = ? AND object_id = ? AND grp = 'links'",
+            [\MapasCulturais\Entities\Event::class, $this->event()->id]
+        );
+        $this->app->em->clear();
+
+        $this->answerLinks(['https://blog.example/festa']);
+        $this->approveAgain();
+
+        $this->assertSame(['links' => ['https://blog.example/festa', 'https://jornal.example/materia'], 'videos' => []], $this->lists());
+    }
+
+    function testEachCreatedLinkIsStoredRightAway()
+    {
+        $this->approve();
+        $event = $this->event();
+        $stored = [];
+
+        $this->asSystem(function () use ($event, &$stored) {
+            AgentLinks::sync(
+                $event,
+                [['title' => 'Um', 'value' => 'https://um.example'], ['title' => 'Dois', 'value' => 'https://dois.example']],
+                [],
+                function (array $mine) use (&$stored) {
+                    $stored[] = array_column($mine, 'value');
+                }
+            );
+        });
+
+        $this->assertSame([[], ['https://um.example'], ['https://um.example', 'https://dois.example']], $stored);
     }
 }
