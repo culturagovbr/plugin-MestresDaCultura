@@ -40,6 +40,7 @@ class ProgramFields
         FestivityShelterField::SLUG,
         FestivityMastersField::SLUG,
         FestivityPeriodField::SLUG,
+        FestivityPhotosField::SLUG,
     ];
 
     // O campo do perfil que grava a lista inteira de links.

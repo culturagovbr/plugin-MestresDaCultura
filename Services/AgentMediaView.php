@@ -38,24 +38,36 @@ class AgentMediaView
         return $field->config['entityField'] === self::GALLERY ? self::gallery($items, $owner) : self::videos($items);
     }
 
-    // Miniaturas lado a lado; cada uma abre a foto inteira.
+    // As fotos da galeria de quem se inscreveu (`$owner`).
     private static function gallery(array $photos, ?Agent $owner): string
     {
-        $html = '';
         $files = self::galleryFiles($photos);
+        $owned = [];
 
         foreach ($photos as $photo) {
             $file = $files[(int) ($photo['id'] ?? 0)] ?? null;
 
-            if (!$owner || $file?->owner?->id !== $owner->id) {
-                continue;
+            if ($owner && $file?->owner?->id === $owner->id) {
+                $owned[] = $file;
             }
+        }
 
-            $url = $file->url;
+        return self::photosHtml($owned);
+    }
 
+    /**
+     * Miniaturas lado a lado; cada uma abre a foto inteira.
+     *
+     * @param \MapasCulturais\Entities\File[] $files
+     */
+    static function photosHtml(array $files): string
+    {
+        $html = '';
+
+        foreach ($files as $file) {
             $html .= sprintf(
                 '<a class="mdc-media-view__photo" href="%1$s" target="_blank" rel="noopener noreferrer"><img src="%1$s" alt="%2$s"></a>',
-                self::escape($url),
+                self::escape($file->url),
                 self::escape((string) ($file->description ?: $file->name))
             );
         }

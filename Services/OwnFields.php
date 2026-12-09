@@ -15,5 +15,6 @@ final class OwnFields
         FestivityPeriodField::class,
         FestivityMastersField::class,
         FestivityAgendaField::class,
+        FestivityPhotosField::class,
     ];
 }

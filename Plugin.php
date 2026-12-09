@@ -71,6 +71,9 @@ class Plugin extends \MapasCulturais\Plugin
         foreach (Services\FestivityFiles::opportunityMetadata() as $key => $definition) {
             $this->registerOpportunityMetadata($key, $definition);
         }
+        foreach (Services\FestivityPhotosField::fileGroups() as $group) {
+            $app->registerFileGroup('registration', $group);
+        }
         $app->registerFileGroup('event', new FileGroup(Services\FestivityFields::LAW_FILE, ['^application/pdf$', '^image/(jpeg|png)$'], i::__('Envie a lei em PDF ou em imagem (JPG ou PNG).'), true));
     }
 
@@ -125,6 +128,7 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\Masters::register($this);
         Hooks\Moderation::register($this);
         Hooks\Festivities::register($this);
+        Hooks\FestivityGallery::register($this);
         $this->speakOfCadastro();
         $this->nameTheTabs();
         $this->sendTheNetworkMails();

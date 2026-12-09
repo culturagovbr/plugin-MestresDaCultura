@@ -123,7 +123,7 @@ final class RegistrationForm
     private static function renderFieldComponents(Plugin $plugin): void
     {
         App::i()->hook('template(<<*>>.<<*>>.entity-field-label):after', function () {
-            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist mdc-festivity-years mdc-festivity-period mdc-festivity-masters mdc-festivity-agenda');
+            $this->import('mdc-acting-field mdc-festivity-field mdc-festivity-classification mdc-festivity-economy mdc-festivity-checklist mdc-festivity-years mdc-festivity-period mdc-festivity-masters mdc-festivity-agenda mdc-festivity-photos');
 
             $slug = Services\ActingField::SLUG;
             $festivity = Services\FestivityField::SLUG;
@@ -135,6 +135,7 @@ final class RegistrationForm
             $period = Services\FestivityPeriodField::SLUG;
             $masters = Services\FestivityMastersField::SLUG;
             $agenda = Services\FestivityAgendaField::SLUG;
+            $photos = Services\FestivityPhotosField::SLUG;
 
             // O festejo do Calendário também: componente próprio dentro do campo do core.
             echo <<<HTML
@@ -158,6 +159,8 @@ final class RegistrationForm
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-masters>
                 <mdc-festivity-agenda v-if="is('{$agenda}')" :entity="entity" :prop="prop" :disabled="readonly || disabled"
                     :field-label="label || description.label" @change="change({ target: { value: \$event } }, true)"></mdc-festivity-agenda>
+                <mdc-festivity-photos v-if="is('{$photos}')" :entity="entity" :disabled="readonly || disabled"
+                    @change="change({ target: { value: \$event } }, true)"></mdc-festivity-photos>
             HTML;
         });
     }
@@ -334,7 +337,7 @@ final class RegistrationForm
             foreach (Services\OwnFields::TYPES as $type) {
                 foreach ($type::fieldsOf($this) as $field) {
                     if (is_array($result[$field->fieldName] ?? null)) {
-                        $result[$field->fieldName] = $type::toHtml($result[$field->fieldName]);
+                        $result[$field->fieldName] = $type::toHtml($result[$field->fieldName], $this);
                     }
                 }
             }

@@ -392,11 +392,17 @@ final class Moderation
             }
         });
 
-        // O grupo do anexo e o grupo gravado no banco.
+        // O grupo do anexo e o grupo gravado no banco; a foto do festejo segue o campo de fotos.
         $isClosed = function (RegistrationFile $file, $user = null) use ($app, $isOpen): bool {
             $groups = array_filter([$file->group, $app->em->getUnitOfWork()->getOriginalEntityData($file)['group'] ?? null]);
+            $keys = preg_grep('/^rfc_/', $groups);
 
-            return preg_grep('/^rfc_/', $groups) && $isOpen($file->owner, $user) && array_diff($groups, Services\ApprovedUpdate::writable($file->owner));
+            if (in_array(Services\FestivityPhotosField::GROUP, $groups, true) && $file->owner instanceof Registration) {
+                $photos = array_map(fn ($field) => $field->fieldName, Services\FestivityPhotosField::fieldsOf($file->owner));
+                array_push($keys, ...($photos ?: [Services\FestivityPhotosField::GROUP]));
+            }
+
+            return $keys && $isOpen($file->owner, $user) && array_diff($keys, Services\ApprovedUpdate::writable($file->owner));
         };
 
         $app->hook('can(RegistrationFile.<<modify|remove>>)', function ($user, &$result) use ($isClosed) {
