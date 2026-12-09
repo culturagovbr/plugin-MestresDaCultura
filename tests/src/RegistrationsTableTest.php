@@ -74,6 +74,7 @@ class RegistrationsTableTest extends TestCase
         $this->assertSame('resent', Moderation::situation(Registration::STATUS_SENT, ['rfc_41'], '2026-10-20 10:00:00'));
         $this->assertSame('approved', Moderation::situation(Registration::STATUS_APPROVED, null, null));
         $this->assertSame('draft', Moderation::situation(Registration::STATUS_DRAFT, null, null));
+        $this->assertSame('refused', Moderation::situation(Registration::STATUS_NOTAPPROVED, [], null));
     }
 
     function testTheProgramColumns()

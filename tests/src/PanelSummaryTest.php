@@ -112,7 +112,7 @@ class PanelSummaryTest extends TestCase
         $this->app->conn->executeStatement("UPDATE registration SET editable_fields = '[\"rfc_41\"]' WHERE id = :id", ['id' => $ids[0]]);
         $this->app->conn->executeStatement("UPDATE registration SET editable_fields = '[\"rfc_41\"]', edit_sent_timestamp = now() WHERE id = :id", ['id' => $ids[1]]);
         // Um segundo devolvido, para as contagens de devolvido e reenviado diferirem.
-        foreach ([[Registration::STATUS_DRAFT, null, null], [Registration::STATUS_APPROVED, null, null], [Registration::STATUS_SENT, '[]', null], [Registration::STATUS_SENT, '["rfc_41"]', null]] as [$status, $fields, $resent]) {
+        foreach ([[Registration::STATUS_DRAFT, null, null], [Registration::STATUS_APPROVED, null, null], [Registration::STATUS_NOTAPPROVED, null, null], [Registration::STATUS_SENT, '[]', null], [Registration::STATUS_SENT, '["rfc_41"]', null]] as [$status, $fields, $resent]) {
             $this->app->conn->executeStatement("INSERT INTO registration (id, opportunity_id, agent_id, status, create_timestamp, number, editable_fields, edit_sent_timestamp) SELECT nextval('registration_id_seq'), opportunity_id, agent_id, :status, now(), 'x' || nextval('registration_id_seq'), CAST(:fields AS json), CAST(:resent AS timestamp) FROM registration WHERE id = :id", ['status' => $status, 'fields' => $fields, 'resent' => $resent, 'id' => $ids[0]]);
         }
 
@@ -124,7 +124,7 @@ class PanelSummaryTest extends TestCase
             }
         }
 
-        $this->assertSame(['draft' => 1, 'waiting' => 1, 'returned' => 2, 'resent' => 1, 'approved' => 1], $expected, 'Cadastros em todas as situações');
+        $this->assertSame(['draft' => 1, 'waiting' => 1, 'returned' => 2, 'resent' => 1, 'approved' => 1, 'refused' => 1], $expected, 'Cadastros em todas as situações');
         $this->assertSame($expected, PanelSummary::countsBySituation($this->fixed->id));
     }
 }

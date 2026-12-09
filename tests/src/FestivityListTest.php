@@ -96,7 +96,7 @@ class FestivityListTest extends TestCase
         $this->assertSame([$draft], array_column(FestivityList::page($owner, 0, 'draft')['festivities'], 'id'), 'Rascunhos');
         $this->assertSame([$this->registrationId], array_column(FestivityList::page($owner, 0, 'review')['festivities'], 'id'), 'Enviado');
         $this->assertSame([], FestivityList::page($owner, 0, 'approved')['festivities']);
-        $this->assertSame(['draft' => 1, 'returned' => 0, 'review' => 1, 'approved' => 0], FestivityList::counts($owner));
+        $this->assertSame(['draft' => 1, 'returned' => 0, 'review' => 1, 'approved' => 0, 'refused' => 0], FestivityList::counts($owner));
     }
 
     function testTheReturnedFestivityHasItsOwnTabUntilResent()
@@ -154,7 +154,13 @@ class FestivityListTest extends TestCase
     function testOtherStatusesKeepASituationAndTheTrashStaysOut()
     {
         $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_NOTAPPROVED, $this->registrationId]);
-        $this->assertSame('Não selecionada', $this->listOf($this->owner)[0]['situation'], 'Fora da moderação, o nome do status');
+        $this->assertSame('Recusado', $this->listOf($this->owner)[0]['situation'], 'O recusado');
+        $this->assertSame([$this->registrationId], array_column(FestivityList::page($this->owner, 0, 'refused')['festivities'], 'id'), 'Na aba dos recusados');
+        $this->assertSame([], FestivityList::page($this->owner, 0, 'review')['festivities'], 'E fora da moderação');
+
+        $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_WAITLIST, $this->registrationId]);
+        $this->assertSame('Suplente', $this->listOf($this->owner)[0]['situation'], 'Fora da moderação, o nome do status');
+        $this->assertSame([$this->registrationId], array_column(FestivityList::page($this->owner, 0, 'review')['festivities'], 'id'), 'Na aba Em moderação');
 
         $this->app->conn->executeStatement('UPDATE registration SET status = ? WHERE id = ?', [Registration::STATUS_TRASH, $this->registrationId]);
         $this->assertSame([], $this->listOf($this->owner), 'Na lixeira, fora da lista');
@@ -180,7 +186,7 @@ class FestivityListTest extends TestCase
         $this->assertStringContainsString('<mdc-my-festivities', (string) $this->app->response->getBody());
         $config = $this->app->view->jsObject['config']['mdcMyFestivities'];
         $this->assertSame($this->listOf($this->owner), $config['tabs']['review']['festivities'] ?? null, 'O enviado na aba Em moderação');
-        $this->assertSame(['draft' => 0, 'returned' => 0, 'review' => 1, 'approved' => 0], $config['counts']);
+        $this->assertSame(['draft' => 0, 'returned' => 0, 'review' => 1, 'approved' => 0, 'refused' => 0], $config['counts']);
 
         $this->app->reset();
         $this->app->run($this->requestFactory->GET('mdc', 'myFestivitiesPage', [], ['tab' => 'review']), false);

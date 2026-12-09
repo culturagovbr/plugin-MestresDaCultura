@@ -367,7 +367,7 @@ class FestivityFilesTest extends TestCase
     function testALawKeptAfterAFailureIsPublicWithTheFestivityBackOnTheAir()
     {
         [$law] = $this->approvedWithANewFile('texto sem formato de lei');
-        $this->setStatus('setStatusToNotApproved');
+        $this->setStatus('setStatusToInvalid');
 
         $this->approveAgain();
 
@@ -469,7 +469,7 @@ class FestivityFilesTest extends TestCase
             $this->upload($attachment, "%PDF-1.4 portfólio {$n}");
         }
         $this->approve();
-        $this->setStatus('setStatusToNotApproved');
+        $this->setStatus('setStatusToInvalid');
 
         $this->mark(array_fill_keys([$portfolio[1], $portfolio[2]], 'downloads'));
         $this->upload($portfolio[2], '%PDF-1.4 portfólio novo');

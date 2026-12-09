@@ -19,8 +19,8 @@ class ProgramFilesStatusLabelsTest extends TestCase
 
             foreach ($form['phases'] as $index => $phase) {
                 $this->assertSame(
-                    ['Rascunho', 'Em análise', 'Aprovado'],
-                    [$phase['statusLabels']['0'] ?? null, $phase['statusLabels']['1'] ?? null, $phase['statusLabels']['10'] ?? null],
+                    ['Rascunho', 'Em análise', 'Recusado', 'Aprovado'],
+                    [$phase['statusLabels']['0'] ?? null, $phase['statusLabels']['1'] ?? null, $phase['statusLabels']['3'] ?? null, $phase['statusLabels']['10'] ?? null],
                     "{$file}, fase {$index}"
                 );
             }
