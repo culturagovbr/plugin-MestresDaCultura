@@ -26,8 +26,9 @@ class FestivityList
     const TABS = [
         'draft' => 'r.status = 0',
         'returned' => self::RETURNED,
-        'review' => 'r.status > 0 AND r.status <> 10 AND NOT (' . self::RETURNED . ')',
+        'review' => 'r.status > 0 AND r.status NOT IN (3, 10) AND NOT (' . self::RETURNED . ')',
         'approved' => 'r.status = 10',
+        'refused' => 'r.status = 3',
     ];
 
     /** @return array{festivities: list<array<string, mixed>>, more: bool} uma página e se há outra depois */

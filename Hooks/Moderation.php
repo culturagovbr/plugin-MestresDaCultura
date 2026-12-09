@@ -27,6 +27,8 @@ final class Moderation
         self::keepOnePlacePerModerator($plugin);
         self::returnRefusedRegistrations($plugin);
         self::reopenEvaluationOnResend($plugin);
+        self::reopenTheUndoneRefusal($plugin);
+        self::warnAboutThePreviousRefusal($plugin);
         self::validateOnlyTheReopenedFields($plugin);
         self::validateTheResend($plugin);
         self::writeOnlyTheReopenedFields($plugin);
@@ -136,6 +138,16 @@ final class Moderation
                     'approveText' => i::__('O cadastro será aprovado e publicado no mapa.'),
                     'return' => i::__('Enviar pedido de ajuste'),
                     'returnText' => i::__('O cadastro volta para ajuste nos campos marcados como inválidos.'),
+                    'refuse' => (new Services\ModerationRefusal)->canRefuse($registration, App::i()->user) ? [
+                        'label' => i::__('Recusar cadastro'),
+                        'text' => i::__('O cadastro será recusado e não poderá mais ser corrigido. O responsável recebe o motivo por e-mail.'),
+                        'reason' => i::__('Motivo da recusa'),
+                        'cancel' => i::__('Cancelar'),
+                        'confirm' => i::__('Recusar'),
+                        'sending' => i::__('Recusando...'),
+                        'required' => i::__('Informe o motivo da recusa.'),
+                        'error' => i::__('Não foi possível recusar o cadastro.'),
+                    ] : null,
                 ];
             }
         });
@@ -172,6 +184,16 @@ final class Moderation
 
             if ($registration && !$user->is('guest') && $plugin->programOpportunities()->includes($registration) && Services\EvaluationSendGuard::isSentBy($registration->id, $user->id)) {
                 $this->errorJson(Services\EvaluationSendGuard::message(), 403);
+            }
+        });
+
+        // Na inscrição recusada, nenhum parecer é enviado.
+        $app->hook('entity(RegistrationEvaluation).save:before', function () use ($app, $plugin) {
+            /** @var \MapasCulturais\Entities\RegistrationEvaluation $this */
+            $refused = fn () => (int) $app->conn->fetchOne('SELECT status FROM registration WHERE id = :id', ['id' => $this->registration->id]) === Registration::STATUS_NOTAPPROVED;
+
+            if (Services\EvaluationSendGuard::isSending($this) && $plugin->programOpportunities()->includes($this->registration) && $refused()) {
+                throw new PermissionDenied($app->user, $this, 'send', i::__('Este cadastro foi recusado.'));
             }
         });
 
@@ -327,15 +349,76 @@ final class Moderation
     {
         $app = App::i();
 
-        $app->hook('entity(Registration).sendEditableFields:after', function () use ($plugin) {
+        // O reenvio de um cadastro já recusado, lido no banco, não volta à moderação.
+        $app->hook('entity(Registration).sendEditableFields:after', function () use ($app, $plugin) {
             /** @var Registration $this */
-            if ($plugin->programOpportunities()->includes($this)) {
+            $refused = fn () => (int) $app->conn->fetchOne('SELECT status FROM registration WHERE id = :id', ['id' => $this->id]) === Registration::STATUS_NOTAPPROVED;
+
+            if ($plugin->programOpportunities()->includes($this) && !$refused()) {
                 Services\Moderation::record($this, $this->status === Registration::STATUS_APPROVED
                     ? Services\Moderation::STEP_UPDATED
                     : Services\Moderation::STEP_RESENT);
                 $moderation = new Services\Moderation;
                 $moderation->sendBackToValuers($this);
                 $moderation->confirmResend($this);
+            }
+        });
+    }
+
+    // No cadastro novo da Mestra recusada, a recusa anterior com o motivo, acima do formulário
+    // (registration-previous-refusal.js).
+    private static function warnAboutThePreviousRefusal(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $app->hook('Theme::enqueueComponentScript', function ($result, string $component) use ($app, $plugin) {
+            if ($component !== 'registration-edition' || !Plugin::isTheme() || $app->user->is('guest')) {
+                return;
+            }
+
+            $registration = $this->controller->requestedEntity ?? null;
+
+            if (!$registration instanceof Registration || $registration->status !== Registration::STATUS_DRAFT
+                || !$plugin->fixedOpportunity()->includes($registration) || $registration->owner->user->id !== $app->user->id) {
+                return;
+            }
+
+            $previous = (new Services\ModerationRefusal)->previousOf($registration);
+
+            if (!$previous) {
+                return;
+            }
+
+            $this->import('mc-alert');
+            $this->jsObject['config']['mdcPreviousRefusal'] = $previous + [
+                'title' => i::__('Seu cadastro anterior foi recusado.'),
+                'text' => sprintf(i::__('Este é um cadastro novo. O cadastro %s foi recusado pela equipe da Rede em %s.'), $previous['number'], $previous['at']),
+                'reasonLabel' => i::__('Motivo da recusa:'),
+            ];
+            $this->enqueueScript('components', 'mdc-registration-previous-refusal', 'js/registration-previous-refusal.js', ['registration-edition']);
+        }, 1000);
+    }
+
+    // A recusa desfeita entra no histórico; de volta a "Em análise" ou a "Rascunho", o parecer volta ao moderador e o
+    // dono é avisado. Para "Aprovado", vale o aviso da aprovação.
+    private static function reopenTheUndoneRefusal(Plugin $plugin): void
+    {
+        $app = App::i();
+
+        $app->hook('entity(Registration).status(<<draft|sent|invalid|waitlist|approved>>)', function () use ($plugin) {
+            /** @var Registration $this */
+            $history = Services\Moderation::history($this);
+
+            if (!$plugin->programOpportunities()->includes($this) || (end($history)['step'] ?? null) !== Services\Moderation::STEP_REFUSED) {
+                return;
+            }
+
+            Services\Moderation::record($this, Services\Moderation::STEP_UNREFUSED, ['by' => App::i()->user->is('guest') ? null : App::i()->user->id]);
+
+            if (in_array($this->status, [Registration::STATUS_SENT, Registration::STATUS_DRAFT], true)) {
+                $moderation = new Services\Moderation;
+                $moderation->sendBackToValuers($this, notify: false);
+                $moderation->notifyUnrefused($this);
             }
         });
     }
@@ -485,6 +568,10 @@ final class Moderation
                 if (!$moderation && Services\Moderation::underReview($registration->status, $registration->editableFields, $registration->editSentTimestamp)) {
                     $label(i::__('Em análise'));
                     $moderation = ['status' => 'review'];
+                }
+
+                if (!$moderation && $registration->status === Registration::STATUS_NOTAPPROVED) {
+                    $label(i::__('Recusado'));
                 }
 
                 // Aprovado com o certificado: nas mestras, o selo da mestra; no festejo, o do festejo publicado.

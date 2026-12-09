@@ -8,6 +8,7 @@ use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\Exceptions\PermissionDenied;
 use MapasCulturais\i;
 
 /**
@@ -21,6 +22,7 @@ final class Approval
         self::applyTheApproval($plugin);
         self::allowFinalPhaseSync($plugin);
         self::refuseTheBatchStatusRoute($plugin);
+        self::refuseTheRefusalByStatus($plugin);
         self::checkTheEventKeyOfTheField($plugin);
     }
 
@@ -57,6 +59,55 @@ final class Approval
 
             if ($inProgram) {
                 $this->errorJson(i::__('Nas oportunidades do programa, o status muda pela aplicação dos resultados ou por inscrição.'), 403);
+            }
+        });
+    }
+
+    // Nas inscrições do programa, a recusa sai só pela moderação (POST mdc/refuseRegistration), nunca pela troca
+    // de status; a gestão desfaz a recusa só sem outro cadastro da pessoa.
+    private static function refuseTheRefusalByStatus(Plugin $plugin): void
+    {
+        $app = App::i();
+        $refusal = new Services\ModerationRefusal($plugin->programOpportunities(), $plugin->fixedOpportunity());
+        $final = i::__('A recusa não pode ser desfeita: a pessoa já tem outro cadastro.');
+
+        $refuse = function ($controller, $status) use ($plugin, $refusal, $final) {
+            $registration = $controller->requestedEntity;
+
+            if (!$registration instanceof Registration || $status === null || !$plugin->programOpportunities()->includes($registration)) {
+                return;
+            }
+
+            if ($registration->status === Registration::STATUS_NOTAPPROVED && (int) $status !== Registration::STATUS_NOTAPPROVED
+                && $refusal->staysRefused($registration)) {
+                $controller->errorJson($final, 403);
+            }
+
+            if ($registration->status !== Registration::STATUS_NOTAPPROVED && (int) $status === Registration::STATUS_NOTAPPROVED) {
+                $controller->errorJson(i::__('Nas oportunidades do programa, o cadastro é recusado pela moderação.'), 403);
+            }
+        };
+
+        $app->hook('POST(registration.setStatusTo):before', function () use ($refuse) {
+            $refuse($this, $this->postData['status'] ?? null);
+        });
+
+        $app->hook('<<PUT|PATCH>>(registration.single):data', function (&$data) use ($refuse) {
+            $refuse($this, $data['status'] ?? null);
+        });
+
+        // Por qualquer caminho, a recusa gravada no banco fica enquanto a pessoa tiver outro cadastro.
+        $app->hook('entity(Registration).save:before', function () use ($app, $plugin, $refusal, $final) {
+            /** @var Registration $this */
+            if (!$this->id || $this->status === Registration::STATUS_NOTAPPROVED || !$plugin->programOpportunities()->includes($this)) {
+                return;
+            }
+
+            $stored = $app->conn->fetchOne('SELECT status FROM registration WHERE id = :id', ['id' => $this->id]);
+
+            if ((int) $stored === Registration::STATUS_NOTAPPROVED && $refusal->staysRefused($this)) {
+                $this->status = Registration::STATUS_NOTAPPROVED;
+                throw new PermissionDenied($app->user, $this, 'changeStatus', $final);
             }
         });
     }

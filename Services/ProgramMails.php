@@ -16,6 +16,9 @@ class ProgramMails
 
     const SENT = 'mdc_cadastro_enviado';
 
+    /** O aviso do sino da recusa desfeita para rascunho; o e-mail é o mesmo da recusa desfeita. */
+    const UNREFUSED_DRAFT = 'mdc_recusa_desfeita_rascunho';
+
     /** O template do core => o da Rede. A fase de coleta de dados (start_data_collection_phase) segue a do core. */
     const REPLACES = ['start_registration' => self::STARTED, 'send_registration' => self::SENT];
 
@@ -27,6 +30,8 @@ class ProgramMails
         Moderation::MAIL_RESENT => 'mdc_festejo_reenviado',
         Moderation::MAIL_CORRECTION_RECEIVED => 'mdc_festejo_correcao_recebida',
         Moderation::MAIL_APPROVED => 'mdc_festejo_aprovado',
+        Moderation::MAIL_REFUSED => 'mdc_festejo_recusado',
+        Moderation::MAIL_UNREFUSED => 'mdc_festejo_recusa_desfeita',
     ];
 
     function __construct(private ProgramOpportunities $program = new ProgramOpportunities())
@@ -43,12 +48,16 @@ class ProgramMails
             Moderation::MAIL_RESENT => i::__('[Rede Nacional de Mestras e Mestres] Cadastro corrigido para nova análise'),
             Moderation::MAIL_CORRECTION_RECEIVED => i::__('[Rede Nacional de Mestras e Mestres] Recebemos a sua correção'),
             Moderation::MAIL_APPROVED => i::__('[Rede Nacional de Mestras e Mestres] Seu cadastro foi aprovado'),
+            Moderation::MAIL_REFUSED => i::__('[Rede Nacional de Mestras e Mestres] Seu cadastro foi recusado'),
             'mdc_festejo_iniciado' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo foi iniciado'),
             'mdc_festejo_enviado' => i::__('[Calendário de Festejos Populares] Recebemos o cadastro do seu festejo'),
             'mdc_festejo_pendente' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo está pendente'),
             'mdc_festejo_reenviado' => i::__('[Calendário de Festejos Populares] Festejo corrigido para nova análise'),
             'mdc_festejo_correcao_recebida' => i::__('[Calendário de Festejos Populares] Recebemos a correção do seu festejo'),
             'mdc_festejo_aprovado' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo foi aprovado'),
+            'mdc_festejo_recusado' => i::__('[Calendário de Festejos Populares] O cadastro do seu festejo foi recusado'),
+            Moderation::MAIL_UNREFUSED => i::__('[Rede Nacional de Mestras e Mestres] A recusa do seu cadastro foi desfeita'),
+            'mdc_festejo_recusa_desfeita' => i::__('[Calendário de Festejos Populares] A recusa do seu festejo foi desfeita'),
         ];
     }
 
@@ -86,6 +95,15 @@ class ProgramMails
             Moderation::MAIL_APPROVED => $festivity
                 ? i::__('O cadastro do seu festejo no Calendário de Festejos Populares foi aprovado. <a href="%s">Veja o cadastro</a>.')
                 : i::__('Seu cadastro na Rede Nacional de Mestras e Mestres foi aprovado. <a href="%s">Veja o seu cadastro</a>.'),
+            Moderation::MAIL_REFUSED => $festivity
+                ? i::__('O cadastro do seu festejo foi recusado pela moderação. <a href="%s">Veja o cadastro</a>.')
+                : i::__('Seu cadastro na Rede Nacional de Mestras e Mestres foi recusado pela moderação. <a href="%s">Veja o seu cadastro</a>.'),
+            Moderation::MAIL_UNREFUSED => $festivity
+                ? i::__('A recusa do seu festejo foi desfeita, e o cadastro voltou para análise. <a href="%s">Acompanhe o cadastro</a>.')
+                : i::__('A recusa do seu cadastro foi desfeita, e ele voltou para análise. <a href="%s">Acompanhe o seu cadastro</a>.'),
+            self::UNREFUSED_DRAFT => $festivity
+                ? i::__('A recusa do seu festejo foi desfeita, e o cadastro voltou para você completar e enviar de novo. <a href="%s">Abra o cadastro</a>.')
+                : i::__('A recusa do seu cadastro foi desfeita, e ele voltou para você completar e enviar de novo. <a href="%s">Abra o seu cadastro</a>.'),
         };
     }
 }

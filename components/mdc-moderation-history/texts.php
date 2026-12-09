@@ -8,6 +8,8 @@ return [
     'resent' => i::__('Ajuste reenviado em'),
     'updated' => i::__('Atualização enviada em'),
     'approved' => i::__('Aprovado em'),
+    'refused' => i::__('Recusado em'),
+    'unrefused' => i::__('Recusa desfeita em'),
     'um campo' => i::__('%s campo'),
     'campos' => i::__('%s campos'),
     'ver histórico' => i::__('Ver histórico'),

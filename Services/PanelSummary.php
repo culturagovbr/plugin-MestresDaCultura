@@ -73,6 +73,7 @@ class PanelSummary
                 SELECT CASE
                     WHEN status = 0 THEN 'draft'
                     WHEN status = 10 THEN 'approved'
+                    WHEN status = 3 THEN 'refused'
                     WHEN status = 1 AND (editable_fields IS NULL OR editable_fields::text IN ('null', '[]', '{}', '\"\"')) THEN 'waiting'
                     WHEN status = 1 AND edit_sent_timestamp IS NOT NULL THEN 'resent'
                     WHEN status = 1 THEN 'returned'

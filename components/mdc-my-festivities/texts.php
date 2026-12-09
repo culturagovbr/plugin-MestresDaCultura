@@ -18,6 +18,7 @@ return [
     'aba returned' => i::__('Devolvidos'),
     'aba review' => i::__('Em moderação'),
     'aba approved' => i::__('Aprovados'),
+    'aba refused' => i::__('Recusados'),
     'aba vazia' => i::__('Nenhum festejo nesta situação.'),
     'falha ao carregar' => i::__('Não foi possível carregar mais festejos.'),
     'nova aba' => i::__('(abre em nova aba)'),

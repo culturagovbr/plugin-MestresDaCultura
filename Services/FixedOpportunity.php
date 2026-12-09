@@ -131,8 +131,8 @@ class FixedOpportunity
     }
 
     /**
-     * Os cadastros da pessoa na oportunidade do programa, do rascunho em diante, em ordem de criação, lidos no banco
-     * sem filtro de permissão.
+     * Os cadastros da pessoa na oportunidade do programa, do rascunho em diante e fora os recusados, em ordem de
+     * criação, lidos no banco sem filtro de permissão.
      *
      * @return Registration[]
      */
@@ -147,11 +147,12 @@ class FixedOpportunity
         return App::i()->em->createQuery(
             'SELECT r FROM MapasCulturais\Entities\Registration r
               JOIN r.owner a
-             WHERE r.opportunity = :opportunity AND a.user = :user AND r.status >= 0
+             WHERE r.opportunity = :opportunity AND a.user = :user AND r.status >= 0 AND r.status <> :refused
              ORDER BY r.createTimestamp ASC, r.id ASC'
         )
             ->setParameter('opportunity', $fixed)
             ->setParameter('user', $user)
+            ->setParameter('refused', Registration::STATUS_NOTAPPROVED)
             ->getResult();
     }
 

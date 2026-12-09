@@ -73,6 +73,7 @@
       "statusLabels": {
         "0": "Rascunho",
         "1": "Em análise",
+        "3": "Recusado",
         "10": "Aprovado"
       },
       "registrationFrom": "2026-11-11 00:00:00",
@@ -1921,6 +1922,7 @@
       "statusLabels": {
         "0": "Rascunho",
         "1": "Em análise",
+        "3": "Recusado",
         "10": "Aprovado"
       },
       "registrationFrom": null,

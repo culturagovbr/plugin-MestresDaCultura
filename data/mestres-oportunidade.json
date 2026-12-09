@@ -51,7 +51,7 @@
   },
   "vacancyLimits": {
     "registrationLimit": null,
-    "registrationLimitPerOwner": 1,
+    "registrationLimitPerOwner": null,
     "totalResource": null,
     "vacancies": null
   },
@@ -73,6 +73,7 @@
       "statusLabels": {
         "0": "Rascunho",
         "1": "Em análise",
+        "3": "Recusado",
         "10": "Aprovado"
       },
       "registrationFrom": "2026-08-23 13:05:00",
@@ -1865,6 +1866,7 @@
       "statusLabels": {
         "0": "Rascunho",
         "1": "Em análise",
+        "3": "Recusado",
         "10": "Aprovado"
       },
       "registrationFrom": null,

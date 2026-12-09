@@ -22,6 +22,7 @@ use MDC\Services\FixedOpportunity;
 use MDC\Services\CurationTrees;
 use MDC\Services\Curators;
 use MDC\Services\MasterPortfolio;
+use MDC\Services\ModerationRefusal;
 use MDC\Services\OtherQueue;
 use MDC\Services\ProgramOpportunities;
 use MDC\Services\ProgramSeal;
@@ -377,6 +378,41 @@ class Controller extends \MapasCulturais\Controller
         }
 
         $this->json(['editUrl' => ApprovedUpdate::editUrl($registration)]);
+    }
+
+    // O moderador designado ou a gestão recusa o cadastro devolvido, com o motivo.
+    function POST_refuseRegistration()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $registration = $app->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
+        $refusal = new ModerationRefusal;
+
+        if (!$registration) {
+            $this->errorJson(i::__('Cadastro não encontrado.'), 404);
+        }
+
+        if (!$refusal->canRefuse($registration, $app->user)) {
+            $this->errorJson(i::__('Este cadastro não pode ser recusado.'), 403);
+        }
+
+        $reason = trim((string) ($this->postData['reason'] ?? ''));
+
+        if ($reason === '' || mb_strlen($reason) > ModerationRefusal::REASON_LIMIT) {
+            $this->errorJson(sprintf(i::__('Informe o motivo da recusa, com até %d caracteres.'), ModerationRefusal::REASON_LIMIT), 400);
+        }
+
+        if (!$refusal->refuse($registration, $app->user, $reason)) {
+            $this->errorJson(i::__('Este cadastro não pode ser recusado.'), 403);
+        }
+
+        $this->json(['status' => $registration->status]);
     }
 
     // A gestão refaz a publicação do festejo que falhou e recebe a situação depois.

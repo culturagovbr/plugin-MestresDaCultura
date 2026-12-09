@@ -38,8 +38,14 @@ class Moderation
     const STEP_RESENT = 'resent';
     const STEP_UPDATED = 'updated';
     const STEP_APPROVED = 'approved';
+    const STEP_REFUSED = 'refused';
+    const STEP_UNREFUSED = 'unrefused';
 
     const MAIL_APPROVED = 'mdc_cadastro_aprovado';
+
+    const MAIL_REFUSED = 'mdc_cadastro_recusado';
+
+    const MAIL_UNREFUSED = 'mdc_cadastro_recusa_desfeita';
 
     /**
      * Os campos que o avaliador marcou, ok (`valid`) ou não ok (`invalid`), pelo nome que a inscrição usa (`field_N`
@@ -139,7 +145,7 @@ class Moderation
     }
 
     /** Situações da moderação, na ordem do caminho do cadastro. */
-    const SITUATIONS = ['draft', 'waiting', 'returned', 'resent', 'approved'];
+    const SITUATIONS = ['draft', 'waiting', 'returned', 'resent', 'approved', 'refused'];
 
     /** @return array<string, string> o nome de cada situação, na gestão das mestras ou dos festejos */
     static function situationLabels(bool $festivity = false): array
@@ -150,6 +156,7 @@ class Moderation
             'returned' => $festivity ? i::__('Devolvido ao dono') : i::__('Devolvido ao mestre'),
             'resent' => i::__('Reenviado'),
             'approved' => i::__('Aprovado'),
+            'refused' => i::__('Recusado'),
         ];
     }
 
@@ -162,6 +169,7 @@ class Moderation
         return match ($status) {
             Registration::STATUS_DRAFT => 'draft',
             Registration::STATUS_APPROVED => 'approved',
+            Registration::STATUS_NOTAPPROVED => 'refused',
             Registration::STATUS_SENT => !$editableFields ? 'waiting' : ($editSentTimestamp ? 'resent' : 'returned'),
             default => null,
         };
@@ -429,9 +437,9 @@ class Moderation
 
     /**
      * O dono reenviou a correção: as avaliações enviadas desta inscrição voltam a rascunho, com as marcações, e quem
-     * avaliou é avisado; a de moderador desabilitado passa a outro.
+     * avaliou é avisado, salvo com `$notify` falso; a de moderador desabilitado passa a outro.
      */
-    function sendBackToValuers(Registration $registration): void
+    function sendBackToValuers(Registration $registration, bool $notify = true): void
     {
         $app = App::i();
         $evaluations = $app->repo('RegistrationEvaluation')->findBy(['registration' => $registration, 'status' => RegistrationEvaluation::STATUS_SENT]);
@@ -455,7 +463,9 @@ class Moderation
                 $evaluation->status = RegistrationEvaluation::STATUS_DRAFT;
                 $evaluation->save(true);
 
-                $this->notifyValuer($registration, $evaluation->user);
+                if ($notify) {
+                    $this->notifyValuer($registration, $evaluation->user);
+                }
             }
         } finally {
             $app->enableAccessControl();
@@ -531,6 +541,43 @@ class Moderation
             'registrationId' => $registration->id,
             'params' => ['registrationLink' => $registration->singleUrl, 'certificateLink' => $certificateUrl],
         ]);
+    }
+
+    /** Avisa o dono da recusa, com o motivo, por e-mail e no sino. */
+    function notifyRefused(Registration $registration, string $reason): void
+    {
+        $app = App::i();
+
+        $mails = new ProgramMails();
+        $app->enqueueJob(SendMailNotification::SLUG, [
+            'template' => $mails->template($registration, self::MAIL_REFUSED),
+            'registrationId' => $registration->id,
+            'params' => ['registrationLink' => $registration->singleUrl, 'motivo' => $reason],
+        ]);
+
+        $notification = new Notification;
+        $notification->user = $registration->owner->user;
+        $notification->message = sprintf($mails->notice($registration, self::MAIL_REFUSED), $registration->singleUrl);
+        $notification->save(true);
+    }
+
+    // A recusa desfeita: o dono sabe por e-mail e no sino se o cadastro voltou para análise ou para ele editar.
+    function notifyUnrefused(Registration $registration): void
+    {
+        $app = App::i();
+        $mails = new ProgramMails();
+        $draft = $registration->status === Registration::STATUS_DRAFT;
+
+        $app->enqueueJob(SendMailNotification::SLUG, [
+            'template' => $mails->template($registration, self::MAIL_UNREFUSED),
+            'registrationId' => $registration->id,
+            'params' => ['registrationLink' => $registration->singleUrl, 'rascunho' => $draft],
+        ]);
+
+        $notification = new Notification;
+        $notification->user = $registration->owner->user;
+        $notification->message = sprintf($mails->notice($registration, $draft ? ProgramMails::UNREFUSED_DRAFT : self::MAIL_UNREFUSED), $registration->singleUrl);
+        $notification->save(true);
     }
 
     /** @param array<array{name: string, label: string, obs: string}> $refused */

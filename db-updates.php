@@ -2301,4 +2301,36 @@ return [
             ]);
         });
     },
+
+    // Nas fases das Mestras e Mestres, o status 3 se chama "Recusado"; a regra de um cadastro por pessoa e o selo do
+    // programa ficam só com o plugin. Sem a oportunidade, fica pendente.
+    'mdc: nomeia o cadastro recusado e deixa com o plugin o limite e o selo das Mestras e Mestres' => function () {
+        if (!$opportunity = (new Services\FixedOpportunity)->get()) {
+            return false;
+        }
+
+        App::i()->conn->executeStatement(
+            "UPDATE opportunity_meta m SET value = (m.value::jsonb || jsonb_build_object('3', CAST(:label AS text)))::text FROM opportunity o
+             WHERE o.id = m.object_id AND (o.id = :id OR o.parent_id = :id) AND m.key = 'statusLabels' AND m.value::jsonb -> '3' IS NULL",
+            ['id' => $opportunity->id, 'label' => i::__('Recusado')]
+        );
+        App::i()->conn->executeStatement(
+            "DELETE FROM opportunity_meta WHERE key IN ('registrationLimitPerOwner', 'proponentSeals', 'categorySeals')
+             AND object_id IN (SELECT id FROM opportunity WHERE id = :id OR parent_id = :id)",
+            ['id' => $opportunity->id]
+        );
+    },
+
+    // Nas fases dos festejos, o status 3 se chama "Recusado". Sem a oportunidade, fica pendente.
+    'mdc: nomeia o festejo recusado' => function () {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        App::i()->conn->executeStatement(
+            "UPDATE opportunity_meta m SET value = (m.value::jsonb || jsonb_build_object('3', CAST(:label AS text)))::text FROM opportunity o
+             WHERE o.id = m.object_id AND (o.id = :id OR o.parent_id = :id) AND m.key = 'statusLabels' AND m.value::jsonb -> '3' IS NULL",
+            ['id' => $opportunity->id, 'label' => i::__('Recusado')]
+        );
+    },
 ];
