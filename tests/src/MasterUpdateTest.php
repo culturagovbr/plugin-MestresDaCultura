@@ -152,6 +152,37 @@ class MasterUpdateTest extends TestCase
         $this->assertEmpty((array) $this->registration()->editableFields);
     }
 
+    private function discardAs(User $user): int
+    {
+        $this->login($this->app->repo('User')->find($user->id));
+        $this->app->reset();
+        $this->app->run($this->requestFactory->POST('mdc', 'discardApprovedUpdate', payload: ['id' => $this->registrationId]), false);
+
+        return $this->app->response->getStatusCode();
+    }
+
+    // Antes de enviar, o dono descarta a alteração e o cadastro volta como foi aprovado; enviada, não descarta.
+    function testTheOwnerDiscardsTheOpenUpdateBeforeSending()
+    {
+        $owner = $this->registration()->owner->user;
+        $this->assertSame(200, $this->openAs($owner));
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(404, $this->discardAs($this->userDirector->createUser()), 'Só o dono');
+
+        $this->assertSame(200, $this->discardAs($owner));
+
+        $this->app->em->clear();
+        $this->assertSame('Celina', $this->registration()->{$this->name});
+        $this->assertEmpty((array) $this->registration()->editableFields);
+        $this->assertSame(ApprovedUpdate::MARK_DISCARDED, ApprovedUpdate::markOf($this->registrationId)['situacao'] ?? null);
+        $steps = array_column((array) json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, Moderation::HISTORY]), true), 'step');
+        $this->assertSame(Moderation::STEP_UPDATE_DISCARDED, end($steps));
+
+        $this->assertSame(200, $this->openAs($owner));
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->assertSame(409, $this->discardAs($owner), 'Enviada, fica com a moderação');
+    }
+
     function testTheDbUpdateDiscardsTheUpdatesWithoutTheKeptApproval()
     {
         $this->assertSame(200, $this->openAs($this->registration()->owner->user));
