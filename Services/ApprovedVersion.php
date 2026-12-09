@@ -92,15 +92,14 @@ final class ApprovedVersion
         return self::approved($registration)['answers'][$fieldName] ?? null;
     }
 
-    // Aprovado ou, devolvido para correção de uma atualização, ainda no ar com a versão aprovada.
+    // No ar: aprovado.
     static function isPublic(Registration $registration): bool
     {
-        return $registration->status === Registration::STATUS_APPROVED
-            || ($registration->status === Registration::STATUS_SENT && $registration->id && self::read($registration->id, self::keyOf($registration)) !== null);
+        return $registration->status === Registration::STATUS_APPROVED;
     }
 
-    /** Condição SQL do mesmo critério, sobre a inscrição `r`; pede os parâmetros :approved, :sent e :version. */
-    const PUBLIC_SQL = "(r.status = :approved OR (r.status = :sent AND EXISTS (SELECT 1 FROM registration_meta pv WHERE pv.object_id = r.id AND pv.key = :version)))";
+    /** Condição SQL do mesmo critério, sobre a inscrição `r`; pede o parâmetro :approved. */
+    const PUBLIC_SQL = '(r.status = :approved)';
 
     // Outro cadastro do mesmo dono na mesma oportunidade, no ar, lido no banco.
     static function anotherIsPublic(Registration $registration): bool
@@ -112,8 +111,6 @@ final class ApprovedVersion
                 'agent' => $registration->owner->id,
                 'id' => (int) $registration->id,
                 'approved' => Registration::STATUS_APPROVED,
-                'sent' => Registration::STATUS_SENT,
-                'version' => self::keyOf($registration),
             ]
         );
     }

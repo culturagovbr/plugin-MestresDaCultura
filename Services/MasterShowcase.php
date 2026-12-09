@@ -122,7 +122,6 @@ class MasterShowcase
             'enabled' => Agent::STATUS_ENABLED,
             'opportunity' => $opportunity->id,
             'approved' => Registration::STATUS_APPROVED,
-            'sent' => Registration::STATUS_SENT,
             'acting' => $fields['acting'],
             'city' => $fields['city'],
             // A atuação e a cidade da versão aprovada; sem versão, as respostas do cadastro.

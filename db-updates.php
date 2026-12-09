@@ -2349,4 +2349,33 @@ return [
             ['ids' => ArrayParameterType::INTEGER]
         );
     },
+
+    'mdc: descarta as alterações em andamento sem a guarda do cadastro aprovado' => function () {
+        if (!$ids = (new Services\ProgramOpportunities)->ids()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $params = ['ids' => $ids, 'approved' => Registration::STATUS_APPROVED, 'mark' => Services\ApprovedUpdate::MARK, 'kept' => Services\ApprovedUpdateCopy::META];
+        $where = "r.opportunity_id IN (:ids) AND r.status = :approved
+               AND (SELECT m.value::jsonb ->> 'situacao' FROM registration_meta m WHERE m.object_id = r.id AND m.key = :mark) IN ('aberta', 'enviada')
+               AND NOT EXISTS (SELECT 1 FROM registration_meta k WHERE k.object_id = r.id AND k.key = :kept)";
+        $found = $conn->fetchFirstColumn("SELECT r.id FROM registration r WHERE {$where}", $params, ['ids' => ArrayParameterType::INTEGER]);
+
+        if (!$found) {
+            return;
+        }
+
+        $conn->executeStatement(
+            "UPDATE registration SET editable_fields = '[]', editable_until = now() WHERE id IN (:found)",
+            ['found' => $found],
+            ['found' => ArrayParameterType::INTEGER]
+        );
+        $conn->executeStatement(
+            "UPDATE registration_meta SET value = (value::jsonb || jsonb_build_object('situacao', :discarded::text, 'concluidaEm', :now::text))::text
+             WHERE key = :mark AND object_id IN (:found)",
+            ['found' => $found, 'mark' => Services\ApprovedUpdate::MARK, 'discarded' => Services\ApprovedUpdate::MARK_DISCARDED, 'now' => date(DATE_ATOM)],
+            ['found' => ArrayParameterType::INTEGER]
+        );
+    },
 ];

@@ -82,8 +82,6 @@ class MasterPublicData
         $params = [
             'opportunity' => $opportunity->id,
             'approved' => Registration::STATUS_APPROVED,
-            'sent' => Registration::STATUS_SENT,
-            'version' => ApprovedVersion::MASTER,
         ];
 
         if ($nodes !== null) {

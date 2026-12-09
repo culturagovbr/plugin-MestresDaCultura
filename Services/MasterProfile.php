@@ -23,14 +23,10 @@ class MasterProfile
     /**
      * @return ?array{name: string, knownAs: string, activities: string[], city: string, since: string, sealName: string, certificateUrl: string, actingHtml: string}
      */
-    // O cadastro da mestra no ar: o aprovado ou, devolvido de uma atualização, o enviado com a versão aprovada.
+    // O cadastro da mestra no ar: o aprovado.
     static function publicRegistrationOf(Agent $agent, Opportunity $opportunity): ?Registration
     {
-        $repo = App::i()->repo('Registration');
-        $registration = $repo->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED])
-            ?? $repo->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_SENT]);
-
-        return $registration && ApprovedVersion::isPublic($registration) ? $registration : null;
+        return App::i()->repo('Registration')->findOneBy(['opportunity' => $opportunity, 'owner' => $agent, 'status' => Registration::STATUS_APPROVED]);
     }
 
     function of(Agent $agent): ?array

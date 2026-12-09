@@ -104,7 +104,7 @@ class FestivityField
                LEFT JOIN registration_meta version ON version.object_id = r.id AND version.key = :version
              WHERE r.opportunity_id = :opportunity AND " . ApprovedVersion::PUBLIC_SQL . " AND m.key IN (:keys)
                AND COALESCE(version.value::jsonb -> 'answers' ->> m.key, m.value) = :event",
-            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'sent' => Registration::STATUS_SENT, 'keys' => $keys, 'event' => (string) $event->id, 'version' => ApprovedVersion::MASTER],
+            ['opportunity' => $opportunity->id, 'approved' => Registration::STATUS_APPROVED, 'keys' => $keys, 'event' => (string) $event->id, 'version' => ApprovedVersion::MASTER],
             ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING]
         );
 
