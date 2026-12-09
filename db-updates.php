@@ -2170,4 +2170,135 @@ return [
             ]
         );
     },
+
+    // Põe as fotos, o vídeo e os links depois da foto principal, abertos à comissão, e deixa um portfólio só, sem os
+    // outros anexos. Sem a oportunidade, a foto principal ou o portfólio, fica pendente.
+    'mdc: põe no festejo as fotos, o vídeo e os links e deixa um portfólio só' => function () {
+        if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $files = $conn->fetchAllAssociativeIndexed(
+            'SELECT id, display_order, title FROM registration_file_configuration WHERE opportunity_id = :id ORDER BY display_order, id',
+            ['id' => $opportunity->id]
+        );
+        $mark = (array) json_decode((string) $conn->fetchOne(
+            'SELECT value FROM opportunity_meta WHERE object_id = :id AND key = :key',
+            ['id' => $opportunity->id, 'key' => Services\FestivityFiles::MARK]
+        ), true);
+        $marked = fn (string $group) => array_values(array_filter(array_keys($files), fn ($id) => ($mark["rfc_{$id}"] ?? null) === $group));
+        $photo = $marked(Services\FestivityFiles::PHOTO_GROUP)[0] ?? null;
+        [$portfolio, $others] = [$marked('downloads')[0] ?? null, array_slice($marked('downloads'), 1)];
+
+        if (!$photo || !$portfolio) {
+            $app->log->warning('mdc: foto principal ou portfólio do festejo não achados');
+            return false;
+        }
+
+        $conn->transactional(function () use ($conn, $opportunity, $files, $mark, $photo, $portfolio, $others) {
+            $photos = $conn->fetchOne(
+                'SELECT id FROM registration_field_configuration WHERE opportunity_id = :id AND field_type = :type',
+                ['id' => $opportunity->id, 'type' => Services\FestivityPhotosField::SLUG]
+            );
+
+            if (!$photos) {
+                // Entram logo depois da foto principal; o que vem depois desce três posições.
+                $order = (int) $files[$photo]['display_order'];
+                $params = ['opportunity' => $opportunity->id, 'order' => $order + 1];
+                $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 3 WHERE opportunity_id = :opportunity AND display_order >= :order', $params);
+                $conn->executeStatement('UPDATE registration_file_configuration SET display_order = display_order + 3 WHERE opportunity_id = :opportunity AND display_order >= :order', $params);
+
+                $insert = function (string $type, string $title, string $description, array $config, int $order) use ($conn, $photo): int {
+                    $id = (int) $conn->fetchOne("SELECT nextval('registration_field_configuration_id_seq')");
+                    $conn->executeStatement(
+                        "INSERT INTO registration_field_configuration
+                            (id, opportunity_id, step_id, title, description, categories, required, field_type, field_options, max_size,
+                             display_order, config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types)
+                         SELECT :id, opportunity_id, step_id, :title, :description, categories, FALSE, :type, '[]', NULL,
+                             :order, :config, FALSE, NULL, NULL, registration_ranges, proponent_types
+                         FROM registration_file_configuration WHERE id = :photo",
+                        [
+                            'id' => $id,
+                            'photo' => $photo,
+                            'type' => $type,
+                            'title' => $title,
+                            'description' => $description,
+                            'config' => json_encode((object) $config),
+                            'order' => $order,
+                        ]
+                    );
+
+                    return $id;
+                };
+
+                $photos = $insert(
+                    Services\FestivityPhotosField::SLUG,
+                    i::__('Fotos do festejo'),
+                    sprintf(i::__('Até %d fotos das festas e das atividades do festejo, em JPG ou PNG.'), Services\FestivityPhotosField::MAX),
+                    [],
+                    $order + 1
+                );
+                $video = $insert(
+                    'url',
+                    i::__('Coloque aqui um vídeo contando a história do festejo'),
+                    i::__('Link do YouTube ou do Vimeo.'),
+                    ['mdcRole' => Services\FestivityFields::VIDEO_ROLE],
+                    $order + 2
+                );
+                $links = $insert(
+                    'links',
+                    i::__('Coloque aqui demais links para vídeos, matérias e informações do festejo'),
+                    i::__('Os links do YouTube e do Vimeo aparecem como vídeo na página do festejo.'),
+                    ['title' => 'true'],
+                    $order + 3
+                );
+
+                $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+                $visible["field_{$photos}"] = 'true';
+                $visible["field_{$video}"] = 'true';
+                $visible["field_{$links}"] = 'true';
+                $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                    'id' => $opportunity->id,
+                    'fields' => json_encode($visible, JSON_UNESCAPED_UNICODE),
+                ]);
+            }
+
+            if (trim((string) $files[$portfolio]['title']) === 'Portfólio do festejo (arquivo 1)') {
+                $conn->executeStatement(
+                    'UPDATE registration_file_configuration SET title = :title WHERE id = :id',
+                    ['id' => $portfolio, 'title' => i::__('Portfólio do festejo')]
+                );
+            }
+
+            if (!$others) {
+                return;
+            }
+
+            // Os outros anexos saem do formulário, da comissão e da marca, como o anexo apagado na configuração.
+            $conn->executeStatement(
+                'DELETE FROM file WHERE object_type = :type AND object_id IN (:ids)',
+                ['type' => \MapasCulturais\Entities\RegistrationFileConfiguration::class, 'ids' => $others],
+                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+            );
+            $conn->executeStatement(
+                'DELETE FROM registration_file_configuration WHERE id IN (:ids)',
+                ['ids' => $others],
+                ['ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
+            );
+
+            $retired = array_map(fn ($id) => "rfc_{$id}", $others);
+            $visible = json_decode((string) $conn->fetchOne('SELECT avaliable_evaluation_fields FROM opportunity WHERE id = :id', ['id' => $opportunity->id]), true) ?: [];
+            $conn->executeStatement('UPDATE opportunity SET avaliable_evaluation_fields = :fields WHERE id = :id', [
+                'id' => $opportunity->id,
+                'fields' => json_encode(array_diff_key($visible, array_flip($retired)), JSON_UNESCAPED_UNICODE),
+            ]);
+            $conn->executeStatement('UPDATE opportunity_meta SET value = :value WHERE object_id = :id AND key = :key', [
+                'id' => $opportunity->id,
+                'key' => Services\FestivityFiles::MARK,
+                'value' => json_encode((object) array_diff_key($mark, array_flip($retired))),
+            ]);
+        });
+    },
 ];

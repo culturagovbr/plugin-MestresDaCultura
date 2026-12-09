@@ -1018,7 +1018,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 81,
+            "displayOrder": 84,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "instagram"
@@ -1035,7 +1035,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 82,
+            "displayOrder": 85,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "twitter"
@@ -1052,7 +1052,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 83,
+            "displayOrder": 86,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "facebook"
@@ -1069,7 +1069,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 84,
+            "displayOrder": 87,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "vimeo"
@@ -1086,7 +1086,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 85,
+            "displayOrder": 88,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "youtube"
@@ -1103,7 +1103,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 86,
+            "displayOrder": 89,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "linkedin"
@@ -1120,7 +1120,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 87,
+            "displayOrder": 90,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "spotify"
@@ -1137,7 +1137,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 88,
+            "displayOrder": 91,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "pinterest"
@@ -1154,7 +1154,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 89,
+            "displayOrder": 92,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "tiktok"
@@ -1171,7 +1171,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 90,
+            "displayOrder": 93,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "fediverso"
@@ -1188,7 +1188,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "checkbox",
-            "displayOrder": 95,
+            "displayOrder": 98,
             "fieldOptions": [],
             "config": {
               "mdcEventKey": "mdcFestejoAceite"
@@ -1481,7 +1481,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 94,
+            "displayOrder": 97,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1721,6 +1721,55 @@
             "conditional": true,
             "conditionalField": "FIELD(s8)",
             "conditionalValue": "Sim"
+          },
+          "FIELD(t0)": {
+            "step": "STEP(9r)",
+            "title": "Fotos do festejo",
+            "description": "Até 10 fotos das festas e das atividades do festejo, em JPG ou PNG.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "mdc-festejo-fotos",
+            "displayOrder": 81,
+            "fieldOptions": [],
+            "config": {},
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(t2)": {
+            "step": "STEP(9r)",
+            "title": "Coloque aqui um vídeo contando a história do festejo",
+            "description": "Link do YouTube ou do Vimeo.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "url",
+            "displayOrder": 82,
+            "fieldOptions": [],
+            "config": {
+              "mdcRole": "festivity-video"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
+          },
+          "FIELD(t1)": {
+            "step": "STEP(9r)",
+            "title": "Coloque aqui demais links para vídeos, matérias e informações do festejo",
+            "description": "Os links do YouTube e do Vimeo aparecem como vídeo na página do festejo.",
+            "maxSize": null,
+            "required": false,
+            "fieldType": "links",
+            "displayOrder": 83,
+            "fieldOptions": [],
+            "config": {
+              "title": "true"
+            },
+            "categories": [],
+            "registrationRanges": [],
+            "proponentTypes": [],
+            "conditional": false
           }
         },
         "attachments": {
@@ -1759,42 +1808,10 @@
           },
           "FILE(19)": {
             "step": "STEP(9r)",
-            "title": "Portfólio do festejo (arquivo 1)",
+            "title": "Portfólio do festejo",
             "description": "Portfólio do festejo já existente, em PDF, JPG ou PNG.",
             "required": false,
-            "displayOrder": 91,
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "allowedFileTypes": [
-              "application/pdf",
-              "image/jpeg",
-              "image/png"
-            ],
-            "conditional": false
-          },
-          "FILE(1a)": {
-            "step": "STEP(9r)",
-            "title": "Portfólio do festejo (arquivo 2)",
-            "description": "",
-            "required": false,
-            "displayOrder": 92,
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "allowedFileTypes": [
-              "application/pdf",
-              "image/jpeg",
-              "image/png"
-            ],
-            "conditional": false
-          },
-          "FILE(1b)": {
-            "step": "STEP(9r)",
-            "title": "Portfólio do festejo (arquivo 3)",
-            "description": "",
-            "required": false,
-            "displayOrder": 93,
+            "displayOrder": 94,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1832,9 +1849,7 @@
           "eventFiles": {
             "%FILE(17)": "mdcLegislacao",
             "%FILE(18)": "avatar",
-            "%FILE(19)": "downloads",
-            "%FILE(1a)": "downloads",
-            "%FILE(1b)": "downloads"
+            "%FILE(19)": "downloads"
           }
         },
         "infos": {
@@ -1889,7 +1904,10 @@
           ":FIELD(rc)": "false",
           ":FIELD(rf)": "false",
           ":FIELD(rh)": "false",
-          ":FIELD(sb)": "false"
+          ":FIELD(sb)": "false",
+          ":FIELD(t0)": "true",
+          ":FIELD(t1)": "true",
+          ":FIELD(t2)": "true"
         },
         "evaluationFrom": "2026-11-11 00:00:00",
         "evaluationTo": "2111-01-01 00:00:00"
