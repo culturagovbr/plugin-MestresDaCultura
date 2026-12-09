@@ -34,6 +34,7 @@ final class RegistrationForm
         self::limitToOneRegistrationPerUser($plugin);
         self::fixTheProgramBreadcrumbs($plugin);
         self::speakOfTheFestivity($plugin);
+        self::speakOfTheUpdate($plugin);
         self::markFormSections($plugin);
         self::showAgeInForm($plugin);
         self::prefillThePublicContacts($plugin);
@@ -579,6 +580,30 @@ final class RegistrationForm
                 Services\ProgramVocabulary::apply(Services\ProgramVocabulary::FESTIVITY_REGISTRATION_PHRASES);
             }
         });
+    }
+
+    // Com a alteração do cadastro aprovado aberta, o envio diz que é uma alteração.
+    private static function speakOfTheUpdate(Plugin $plugin): void
+    {
+        $app = App::i();
+        $program = $plugin->programOpportunities();
+
+        $app->hook('GET(registration.<<*>>):before', function () use ($app, $program) {
+            if (!Plugin::isTheme() || !Services\ProgramVocabulary::appliesTo($app->user)) {
+                return;
+            }
+
+            $registration = $this->requestedEntity;
+
+            if (!$registration instanceof Registration || !$program->includes($registration)
+                || Services\ApprovedUpdate::situationOf($registration) !== Services\ApprovedUpdate::OPEN) {
+                return;
+            }
+
+            Services\ProgramVocabulary::apply($program->isFestivityOpportunity($registration->opportunity)
+                ? Services\ProgramVocabulary::FESTIVITY_UPDATE_PHRASES
+                : Services\ProgramVocabulary::UPDATE_PHRASES);
+        }, 11);
     }
 
     // No subsite, as seções do formulário ganham o nome como marca, para o ícone de cada uma (mdc-section-marks).

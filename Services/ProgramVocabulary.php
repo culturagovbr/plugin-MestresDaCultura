@@ -61,6 +61,17 @@ class ProgramVocabulary
         'Data da inscrição' => 'Data do cadastro do festejo',
     ];
 
+    // O envio da alteração do cadastro aprovado, da Mestra ou Mestre e do festejo.
+    const UPDATE_PHRASES = [
+        'Quer enviar sua inscrição?' => 'Quer enviar a alteração do cadastro?',
+        'Ao enviar sua inscrição você já estará participando da oportunidade.' => 'Ao enviar, a alteração segue para a moderação da Rede. O perfil continua como foi aprovado até a moderação decidir.',
+    ];
+
+    const FESTIVITY_UPDATE_PHRASES = [
+        'Quer enviar sua inscrição?' => 'Quer enviar a alteração do festejo?',
+        'Ao enviar sua inscrição você já estará participando da oportunidade.' => 'Ao enviar, a alteração segue para a moderação do Calendário. O festejo continua no ar como foi aprovado até a moderação decidir.',
+    ];
+
     // Frases do festejo, para qualquer pessoa no subsite, inclusive a administração.
     const FESTIVITY_PHRASES = [
         'Meus eventos' => 'Meus festejos',
