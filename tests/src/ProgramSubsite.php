@@ -22,5 +22,6 @@ trait ProgramSubsite
         $where = $table === 'opportunity' ? 'id = :id OR parent_id = :id' : 'id = :id';
         $this->app->conn->executeStatement("UPDATE {$table} SET subsite_id = :subsite WHERE {$where}", ['subsite' => $subsite, 'id' => $id]);
         $this->app->em->clear();
+        \MDC\Services\FixedOpportunity::forget();
     }
 }
