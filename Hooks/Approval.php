@@ -186,6 +186,20 @@ final class Approval
             }
         });
 
+        // O certificado do selo do programa sai na arte da Rede, com os dados da mestra ou do mestre (views/seal).
+        $app->hook('controller(seal).render(sealrelation)', function (&$template, &$data) use ($plugin) {
+            $relation = $data['relation'] ?? null;
+
+            if (!Plugin::isTheme() || !$relation?->owner instanceof \MapasCulturais\Entities\Agent || !$plugin->programSeal()->isTheProgramSeal($relation->seal)) {
+                return;
+            }
+
+            if ($certificate = (new Services\MasterPortfolio)->certificateOf($relation->owner)) {
+                $template = 'mdc-certificate';
+                $data['certificate'] = $certificate;
+            }
+        });
+
         // Barra de ações do certificado logo após o cabeçalho, só no selo do programa e no dos festejos.
         $app->hook('template(seal.sealRelation.main-header):after', function () use ($app, $plugin) {
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */

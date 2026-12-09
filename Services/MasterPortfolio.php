@@ -93,10 +93,11 @@ class MasterPortfolio
      */
     function identityOf(UserInterface $user, ?Registration $registration): ?array
     {
-        if (!$this->canBeGeneratedBy($user, $registration)) {
-            return null;
-        }
+        return $this->canBeGeneratedBy($user, $registration) ? $this->identity($registration) : null;
+    }
 
+    private function identity(Registration $registration): ?array
+    {
         $agent = $registration->owner;
         $profile = (new MasterProfile($this->opportunity, $this->seal))->of($agent);
 
@@ -133,7 +134,28 @@ class MasterPortfolio
      */
     function cardOf(UserInterface $user, ?Registration $registration): ?array
     {
-        if (!$identity = $this->identityOf($user, $registration)) {
+        return $this->canBeGeneratedBy($user, $registration) ? $this->card($registration) : null;
+    }
+
+    /**
+     * O certificado da mestra ou do mestre, aberto a qualquer pessoa: os dados da carteirinha do cadastro no ar com o
+     * selo do programa; null sem eles.
+     *
+     * @return ?array<string, mixed> o de cardOf
+     */
+    function certificateOf(Agent $agent): ?array
+    {
+        $opportunity = $this->opportunity->isConfigured() ? $this->opportunity->get() : null;
+        $registration = $opportunity ? MasterProfile::publicRegistrationOf($agent, $opportunity) : null;
+
+        return $registration && ApprovedVersion::isPublic($registration) && $this->seal->isGivenTo($agent->id)
+            ? $this->card($registration)
+            : null;
+    }
+
+    private function card(Registration $registration): ?array
+    {
+        if (!$identity = $this->identity($registration)) {
             return null;
         }
 
