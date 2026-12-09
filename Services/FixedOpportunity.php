@@ -23,6 +23,9 @@ class FixedOpportunity
 
     use ResolvesConfiguredEntity;
 
+    /** @var array<int, int|false|null> o subsite lido de cada oportunidade configurada */
+    private static array $subsites = [];
+
     function get(): ?Opportunity
     {
         return $this->resolveConfigured(static::CONFIG_KEY, 'Opportunity', static::MISSING_MESSAGE, static::NOT_FOUND_MESSAGE);
@@ -34,7 +37,7 @@ class FixedOpportunity
      */
     static function configuredSubsiteId(): int|false|null
     {
-        static $subsites = [];
+        $subsites = &self::$subsites;
         $app = App::i();
         $id = (int) ($app->config[static::CONFIG_KEY] ?? 0);
 
@@ -48,6 +51,12 @@ class FixedOpportunity
         }
 
         return $subsites[$id];
+    }
+
+    // Esquece o subsite lido das oportunidades configuradas.
+    static function forget(): void
+    {
+        self::$subsites = [];
     }
 
     /**
