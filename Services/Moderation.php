@@ -40,6 +40,7 @@ class Moderation
     const STEP_APPROVED = 'approved';
     const STEP_REFUSED = 'refused';
     const STEP_UNREFUSED = 'unrefused';
+    const STEP_UPDATE_REFUSED = 'updateRefused';
 
     const MAIL_APPROVED = 'mdc_cadastro_aprovado';
 
@@ -435,11 +436,29 @@ class Moderation
         }
     }
 
+    /** Reprova a alteração: devolve o cadastro aprovado como estava e grava os motivos de cada campo. */
+    function refuseUpdate(Registration $registration, RegistrationEvaluation $evaluation): void
+    {
+        $refused = self::refusedFields((array) $evaluation->evaluationData, $this->visibleFields($registration), $this->titles($registration));
+        $app = App::i();
+        $app->disableAccessControl();
+
+        try {
+            ApprovedUpdateCopy::restore($registration);
+            ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_REFUSED, [
+                'motivos' => array_map(fn ($field) => ['campo' => $field['name'], 'titulo' => $field['label'], 'motivo' => $field['obs']], $refused),
+            ]);
+            self::record($registration, self::STEP_UPDATE_REFUSED, ['fields' => count($refused)]);
+        } finally {
+            $app->enableAccessControl();
+        }
+    }
+
     /**
      * O dono reenviou a correção: as avaliações enviadas desta inscrição voltam a rascunho, com as marcações, e quem
      * avaliou é avisado, salvo com `$notify` falso; a de moderador desabilitado passa a outro.
      */
-    function sendBackToValuers(Registration $registration, bool $notify = true): void
+    function sendBackToValuers(Registration $registration, bool $notify = true, bool $clear = false): void
     {
         $app = App::i();
         $evaluations = $app->repo('RegistrationEvaluation')->findBy(['registration' => $registration, 'status' => RegistrationEvaluation::STATUS_SENT]);
@@ -461,6 +480,11 @@ class Moderation
                 }
 
                 $evaluation->status = RegistrationEvaluation::STATUS_DRAFT;
+
+                if ($clear) {
+                    $evaluation->evaluationData = (object) [];
+                }
+
                 $evaluation->save(true);
 
                 if ($notify) {

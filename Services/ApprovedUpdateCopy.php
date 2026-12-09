@@ -72,7 +72,7 @@ final class ApprovedUpdateCopy
                 $created[] = self::workingCopy($registration, (int) $original['id'], $original['grp']);
             }
         } catch (\Throwable $error) {
-            foreach ($created as $path) {
+            foreach (array_filter($created) as $path) {
                 is_file($path) && unlink($path);
             }
 
@@ -80,6 +80,122 @@ final class ApprovedUpdateCopy
         } finally {
             $app->enableAccessControl();
         }
+    }
+
+    /**
+     * Devolve as respostas e os arquivos guardados na abertura e fecha a edição; depois apaga os arquivos da alteração.
+     * Sem guarda, nada muda e devolve falso.
+     */
+    static function restore(Registration $registration): bool
+    {
+        $app = App::i();
+        $conn = $app->conn;
+
+        $current = $conn->transactional(function () use ($conn, $registration) {
+            $conn->executeQuery('SELECT id FROM registration WHERE id = :id FOR UPDATE', ['id' => $registration->id]);
+            $kept = self::keptOf($registration->id);
+
+            if (!$kept) {
+                return null;
+            }
+
+            $current = self::currentFiles($registration);
+
+            $conn->executeStatement(
+                'UPDATE file SET grp = substr(grp, :from) WHERE object_type = :type AND object_id = :id AND grp LIKE :kept',
+                ['from' => strlen(self::KEPT) + 1, 'type' => Registration::class, 'id' => $registration->id, 'kept' => self::KEPT . '%']
+            );
+
+            foreach ((array) ($kept['respostas'] ?? []) as $key => $value) {
+                $params = ['id' => $registration->id, 'key' => $key];
+
+                if ($value === null) {
+                    $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', $params);
+                    continue;
+                }
+
+                $conn->executeStatement(
+                    "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)
+                     ON CONFLICT (object_id, key) DO UPDATE SET value = EXCLUDED.value",
+                    $params + ['value' => $value]
+                );
+            }
+
+            $conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => self::META]);
+            $conn->executeStatement('UPDATE registration SET editable_fields = :none, editable_until = :now WHERE id = :id', ['none' => '[]', 'now' => date('Y-m-d H:i:s'), 'id' => $registration->id]);
+
+            return $current;
+        });
+
+        if ($current === null) {
+            return false;
+        }
+
+        self::reload($registration);
+
+        foreach ($current as $id) {
+            $app->repo('RegistrationFile')->find($id)?->delete(true);
+        }
+
+        return true;
+    }
+
+    /** Apaga os originais guardados, no banco e no disco, e a guarda. */
+    static function discard(Registration $registration): void
+    {
+        $app = App::i();
+        $ids = $app->conn->fetchFirstColumn(
+            'SELECT id FROM file WHERE object_type = :type AND object_id = :id AND grp LIKE :kept AND parent_id IS NULL',
+            ['type' => Registration::class, 'id' => $registration->id, 'kept' => self::KEPT . '%']
+        );
+
+        $app->disableAccessControl();
+
+        try {
+            foreach ($ids as $id) {
+                $app->repo('RegistrationFile')->find($id)?->delete(true);
+            }
+        } finally {
+            $app->enableAccessControl();
+        }
+
+        $app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registration->id, 'key' => self::META]);
+    }
+
+    private static function keptOf(int $registrationId): ?array
+    {
+        $value = App::i()->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registrationId, 'key' => self::META]);
+        $kept = $value === false ? null : json_decode((string) $value, true);
+
+        return is_array($kept) ? $kept : null;
+    }
+
+    /** @return list<int> os arquivos de trabalho e os enviados na alteração, nos grupos do formulário e da galeria */
+    private static function currentFiles(Registration $registration): array
+    {
+        $groups = self::groups($registration);
+
+        return $groups ? array_map('intval', App::i()->conn->fetchFirstColumn(
+            'SELECT id FROM file WHERE object_type = :type AND object_id = :id AND grp IN (:groups) AND parent_id IS NULL',
+            ['type' => Registration::class, 'id' => $registration->id, 'groups' => $groups],
+            ['groups' => ArrayParameterType::STRING]
+        )) : [];
+    }
+
+    // Recarrega a inscrição e os arquivos dela já lidos na requisição.
+    private static function reload(Registration $registration): void
+    {
+        $app = App::i();
+
+        foreach ($app->em->getUnitOfWork()->getIdentityMap()[\MapasCulturais\Entities\File::class] ?? [] as $file) {
+            if ($file instanceof RegistrationFile && $file->owner?->id === $registration->id) {
+                $app->em->refresh($file);
+            }
+        }
+
+        $app->em->refresh($registration);
+        $registration->clearPermissionCache();
+        ApprovedUpdate::forget($registration->id);
     }
 
     /** @return array<string, ?string> campo => valor gravado; null quando a resposta não existia */
@@ -110,11 +226,19 @@ final class ApprovedUpdateCopy
         return array_values(array_unique([...$groups, FestivityPhotosField::GROUP]));
     }
 
-    // Cria no grupo de sempre a cópia privada e idêntica do original guardado; devolve o caminho no disco.
-    private static function workingCopy(Registration $registration, int $sourceId, string $group): string
+    // Cria no grupo de sempre a cópia privada e idêntica do original guardado; devolve o caminho no disco. Sem o arquivo
+    // no disco, registra o erro e não cria a cópia.
+    private static function workingCopy(Registration $registration, int $sourceId, string $group): ?string
     {
         $original = App::i()->repo('RegistrationFile')->find($sourceId) ?? throw new \RuntimeException(sprintf('o arquivo %d não existe', $sourceId));
         App::i()->em->refresh($original);
+
+        if (!is_file($original->path)) {
+            App::i()->log->error(sprintf('MDC: o arquivo %d da inscrição %d não está no disco; a alteração abre sem a cópia dele', $sourceId, $registration->id));
+
+            return null;
+        }
+
         $temporary = tempnam(sys_get_temp_dir(), 'mdc-alteracao-');
 
         try {

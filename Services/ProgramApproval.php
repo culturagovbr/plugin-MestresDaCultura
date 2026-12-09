@@ -21,6 +21,12 @@ class ProgramApproval
     // Nos dois programas, por fim, o passo no histórico da moderação.
     function approve(Registration $registration): void
     {
+        if (isset(self::$refusedUpdates[$registration->id])) {
+            unset(self::$refusedUpdates[$registration->id]);
+
+            return;
+        }
+
         $program = $this->program->registrationPhaseOf($registration->opportunity);
 
         if ($program instanceof FestivityOpportunity) {
@@ -38,28 +44,27 @@ class ProgramApproval
 
             if (ApprovedUpdate::inProgress($registration)) {
                 ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_APPROVED);
+                ApprovedUpdateCopy::discard($registration);
             }
         }
     }
 
-    /** @var array<int, true> as inscrições cujo "não ok" foi de uma atualização: seguem no ar com a versão aprovada */
-    private static array $keptOnTheAir = [];
+    /** @var array<int, true> as inscrições com a alteração reprovada nesta requisição: seguem aprovadas como estavam */
+    private static array $refusedUpdates = [];
 
-    // O "não ok" de uma atualização: a inscrição volta ao dono sem sair do ar.
-    static function keepOnTheAir(Registration $registration): void
+    // A alteração reprovada mantém o cadastro aprovado sem aprovar de novo; `$refusing` falso tira a marca.
+    static function refuseUpdate(Registration $registration, bool $refusing = true): void
     {
-        self::$keptOnTheAir[$registration->id] = true;
+        if ($refusing) {
+            self::$refusedUpdates[$registration->id] = true;
+        } else {
+            unset(self::$refusedUpdates[$registration->id]);
+        }
     }
 
-    // O cadastro deixou de estar aprovado; o devolvido de uma atualização segue no ar com a versão aprovada.
+    // O cadastro deixou de estar aprovado.
     function revoke(Registration $registration): void
     {
-        if (isset(self::$keptOnTheAir[$registration->id])) {
-            unset(self::$keptOnTheAir[$registration->id]);
-
-            return;
-        }
-
         $this->takeOffTheAir($registration);
     }
 

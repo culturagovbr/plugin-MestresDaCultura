@@ -10,6 +10,7 @@ return [
     'approved' => i::__('Aprovado em'),
     'refused' => i::__('Recusado em'),
     'unrefused' => i::__('Recusa desfeita em'),
+    'updateRefused' => i::__('Alteração reprovada em'),
     'um campo' => i::__('%s campo'),
     'campos' => i::__('%s campos'),
     'ver histórico' => i::__('Ver histórico'),

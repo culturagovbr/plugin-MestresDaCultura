@@ -151,7 +151,11 @@ final class ApprovedUpdate
             );
 
             if ($opened === 1) {
-                self::mark($registration, self::MARK_OPEN, restart: true);
+                $previous = self::markOf($registration->id);
+                $refused = ($previous['situacao'] ?? null) === self::MARK_REFUSED
+                    ? ['tentativaAnterior' => array_intersect_key($previous, array_flip(['concluidaEm', 'motivos']))]
+                    : [];
+                self::mark($registration, self::MARK_OPEN, $refused, restart: true);
                 ApprovedUpdateCopy::keep($registration);
             }
 

@@ -320,23 +320,38 @@ final class Moderation
             $sending = $this;
         }, 1);
 
-        // Na autoaplicação, a avaliação documental recusada mantém o cadastro pendente.
-        $app->hook('evaluationMethod(documentary).consolidatedAutoApplicationResult', function (&$result) use (&$sending, $plugin) {
-            if ($result === Registration::STATUS_INVALID && $sending && $plugin->programOpportunities()->includes($sending->registration)) {
-                $result = Registration::STATUS_SENT;
+        // A alteração enviada com "não ok" é reprovada inteira.
+        $refusedUpdate = null;
 
-                // Na atualização de um cadastro aprovado, o "não ok" não tira do ar (ProgramApproval::revoke).
-                if (Services\ApprovedVersion::read($sending->registration->id, Services\ApprovedVersion::keyOf($sending->registration))) {
-                    Services\ProgramApproval::keepOnTheAir($sending->registration);
+        // Na autoaplicação, a avaliação documental recusada mantém o cadastro pendente; na alteração, aprovado como estava.
+        $app->hook('evaluationMethod(documentary).consolidatedAutoApplicationResult', function (&$result) use (&$sending, &$refusedUpdate, $plugin) {
+            if ($result === Registration::STATUS_INVALID && $sending && $plugin->programOpportunities()->includes($sending->registration)) {
+                $registration = $sending->registration;
+
+                if ($registration->status === Registration::STATUS_APPROVED && (Services\ApprovedUpdate::markOf($registration->id)['situacao'] ?? null) === Services\ApprovedUpdate::MARK_SENT) {
+                    $result = Registration::STATUS_APPROVED;
+                    $refusedUpdate = $sending;
+                    Services\ProgramApproval::refuseUpdate($registration);
+                } else {
+                    $result = Registration::STATUS_SENT;
                 }
+
                 // Sem mudança de status, a inscrição não é copiada para a fase seguinte.
-                $sending->registration->skipSync = true;
+                $registration->skipSync = true;
             }
         });
 
-        $app->hook('entity(RegistrationEvaluation).send:after', function () use ($plugin) {
+        $app->hook('entity(RegistrationEvaluation).send:after', function () use ($plugin, &$refusedUpdate) {
             /** @var \MapasCulturais\Entities\RegistrationEvaluation $this */
             $registration = $this->registration;
+
+            if ($refusedUpdate === $this) {
+                $refusedUpdate = null;
+                Services\ProgramApproval::refuseUpdate($registration, false);
+                (new Services\Moderation)->refuseUpdate($registration, $this);
+
+                return;
+            }
 
             if ($plugin->programOpportunities()->includes($registration) && $registration->status === Registration::STATUS_SENT) {
                 (new Services\Moderation)->returnToOwner($registration, $this);
@@ -363,7 +378,7 @@ final class Moderation
 
                 Services\Moderation::record($this, $update ? Services\Moderation::STEP_UPDATED : Services\Moderation::STEP_RESENT);
                 $moderation = new Services\Moderation;
-                $moderation->sendBackToValuers($this);
+                $moderation->sendBackToValuers($this, clear: $update);
                 $moderation->confirmResend($this);
             }
         });
