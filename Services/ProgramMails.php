@@ -100,7 +100,7 @@ class ProgramMails
                 : i::__('Seu cadastro está pendente: um ou mais dados não foram comprovados. <a href="%s">Veja o motivo e reenvie</a>.'),
             Moderation::MAIL_RESENT => $festivity
                 ? i::__('O cadastro do festejo %s foi corrigido e reenviado. <a href="%s">Avalie de novo</a>.')
-                : i::__('O cadastro %s foi corrigido e reenviado pelo mestre. <a href="%s">Avalie de novo</a>.'),
+                : i::__('O cadastro %s foi corrigido e reenviado pela Mestra ou pelo Mestre. <a href="%s">Avalie de novo</a>.'),
             Moderation::MAIL_CORRECTION_RECEIVED => $festivity
                 ? i::__('Recebemos a correção do cadastro do seu festejo, que volta para a moderação. <a href="%s">Acompanhe o cadastro</a>.')
                 : i::__('Recebemos a correção do seu cadastro, que volta para a moderação. <a href="%s">Acompanhe o seu cadastro</a>.'),
