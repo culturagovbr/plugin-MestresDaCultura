@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
 use MDC\Services\ActingField;
 use MDC\Services\AddressRegion;
+use MDC\Services\ApprovedVersion;
 use MDC\Services\MasterAddress;
 use MDC\Services\FixedOpportunity;
 use MDC\Services\MasterPortfolio;
@@ -40,7 +41,7 @@ class MasterPortfolioTest extends TestCase
     private const PRIVATE_VALUES = ['1960-05-04', 'Segredo da raça', 'privado@example.com', '(88) 98888-7777', 'Benefício sigiloso', 'Pergunta nova respondida', 'ID-DO-PAINEL', 'Pergunta sem seção', 'Segunda descrição'];
 
     // Os dados privados do agente.
-    private const PRIVATE_AGENT = ['nomeCompleto' => 'Joaquina Nome Civil', 'dataDeNascimento' => '1961-06-05', 'genero' => 'Gênero sigiloso', 'orientacaoSexual' => 'Orientação sigilosa', 'raca' => 'Raça sigilosa', 'emailPrivado' => 'agente-privado@example.com', 'telefone1' => '(88) 97777-6666'];
+    private const PRIVATE_AGENT = ['nomeCompleto' => 'Joaquina Nome Civil', 'dataDeNascimento' => '1961-06-05', 'genero' => 'Gênero sigiloso', 'orientacaoSexual' => 'Orientação sigilosa', 'raca' => 'Raça sigilosa', 'emailPrivado' => 'agente-privado@example.com', 'telefone1' => '(88) 97777-6666', 'cpf' => '529.982.247-25'];
 
     private Opportunity $opportunity;
 
@@ -275,23 +276,53 @@ class MasterPortfolioTest extends TestCase
         $this->assertNull((new MasterPortfolio)->of($this->app->user, $registration));
     }
 
-    function testTheCardOnlyIdentifiesThePerson()
+    function testTheCardShowsTheIdentificationAndTheCivilData()
     {
         $registration = $this->approved();
         [$status, $body] = $this->open($registration->id, 'idCard');
         $card = substr($body, (int) strpos($body, 'mdc-id-card__sheet'));
         $card = substr($card, 0, (int) strpos($card, '<main-footer'));
+        $today = new \DateTimeImmutable('today');
 
         $this->assertSame(200, $status);
-        $this->assertStringContainsString('<div v-pre class="mdc-id-card__sheet">', $body, 'O texto da pessoa não passa pelo Vue');
+        $this->assertStringContainsString('<section v-pre class="mdc-id-card__side mdc-id-card__side--front"', $body, 'O texto da pessoa não passa pelo Vue');
+        $this->assertStringContainsString('<vue-qrcode value="' . htmlspecialchars($registration->owner->singleUrl, ENT_QUOTES) . '"', $card, 'O QR code leva ao perfil');
 
-        foreach (['Mestra Joaquina do Barro', 'Cunha, SP', 'Artesanato', (string) $registration->number] as $shown) {
-            $this->assertStringContainsString($shown, $card);
+        $shown = ['Mestra Joaquina do Barro', 'Cunha, SP', 'Artesanato', (string) $registration->owner->id, 'Joaquina Nome Civil', '529.982.247-25', '05/06/1961',
+            $today->format('d/m/Y'), $today->modify(MasterPortfolio::CARD_VALIDITY)->format('d/m/Y')];
+
+        foreach ($shown as $value) {
+            $this->assertStringContainsString($value, $card);
         }
 
-        foreach ([...self::PRIVATE_VALUES, ...self::PRIVATE_AGENT, 'publico@example.com', 'Modela o barro', 'Mestres do Ceará'] as $hidden) {
+        $civil = ['nomeCompleto', 'dataDeNascimento', 'cpf'];
+
+        foreach ([...self::PRIVATE_VALUES, ...array_diff_key(self::PRIVATE_AGENT, array_flip($civil)), 'publico@example.com', 'Modela o barro', 'Mestres do Ceará'] as $hidden) {
             $this->assertStringNotContainsString($hidden, $card);
         }
+    }
+
+    function testTheCardIsIssuedOnTheLastApproval()
+    {
+        $registration = $this->approved();
+        $this->app->conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)",
+            ['id' => $registration->id, 'key' => ApprovedVersion::MASTER, 'value' => json_encode(['evaluatedAt' => '2026-01-15 10:30:00', 'answers' => [], 'files' => []])]
+        );
+        ApprovedVersion::forget($registration->id);
+
+        $card = (new MasterPortfolio)->cardOf($this->app->user, $registration);
+
+        $this->assertSame(['15/01/2026', '15/01/2028'], [$card['issuedAt'], $card['validUntil']]);
+    }
+
+    function testTheCardShowsTheActivitiesThatFitAndCountsTheRest()
+    {
+        $this->assertSame('Benzedeira · Rezadeira · Parteira e mais 2', MasterPortfolio::cardActivities(['Benzedeira', 'Rezadeira', 'Parteira', 'Contadora de histórias', 'Raizeira']));
+        $this->assertSame('Bruacas · Carpintarias', MasterPortfolio::cardActivities(['Bruacas', 'Carpintarias']));
+        $this->assertSame('Construção de embarcações · Enxaimel · Tocador', MasterPortfolio::cardActivities(['Construção de embarcações', 'Enxaimel', 'Tocador']));
+        $this->assertSame('Uma atividade de nome bem comprido que passa da faixa e mais 1', MasterPortfolio::cardActivities(['Uma atividade de nome bem comprido que passa da faixa', 'Outra']), 'A primeira entra sempre');
+        $this->assertSame('', MasterPortfolio::cardActivities([]));
     }
 
     function testTheContactFollowsTheAcceptance()
