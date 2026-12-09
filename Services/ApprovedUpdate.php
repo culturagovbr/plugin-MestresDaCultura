@@ -152,6 +152,7 @@ final class ApprovedUpdate
 
             if ($opened === 1) {
                 self::mark($registration, self::MARK_OPEN, restart: true);
+                ApprovedUpdateCopy::keep($registration);
             }
 
             return $opened;

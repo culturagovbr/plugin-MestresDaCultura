@@ -492,6 +492,14 @@ final class Moderation
             return $keys && $isOpen($file->owner, $user) && array_diff($keys, Services\ApprovedUpdate::writable($file->owner));
         };
 
+        // O arquivo aprovado guardado na alteração, e as miniaturas dele, não mudam nem saem por nenhuma rota.
+        $app->hook('can(RegistrationFile.<<modify|remove|changePrivacy>>)', function ($user, &$result) {
+            /** @var RegistrationFile $this */
+            if (Services\ApprovedUpdateCopy::isKept($this->group) || Services\ApprovedUpdateCopy::isKept($this->parent?->group)) {
+                $result = false;
+            }
+        }, 100);
+
         $app->hook('can(RegistrationFile.<<modify|remove>>)', function ($user, &$result) use ($isClosed) {
             /** @var RegistrationFile $this */
             if ($result && $isClosed($this, $user)) {

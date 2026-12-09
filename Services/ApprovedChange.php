@@ -94,8 +94,14 @@ final class ApprovedChange
             }
 
             $approved = $version['answers'][$field->fieldName] ?? null;
+            $current = $registration->{$field->fieldName};
 
-            if (self::normalized($registration->{$field->fieldName}) !== self::normalized($approved)) {
+            // Compara as fotos pelo conteúdo.
+            if ($field->fieldType === FestivityPhotosField::SLUG) {
+                [$current, $approved] = [self::contents((array) $current), self::contents((array) $approved)];
+            }
+
+            if (self::normalized($current) !== self::normalized($approved)) {
                 $items[] = [$field->step?->displayOrder, $field->displayOrder, (string) $field->title, $field->fieldName];
             }
         }
@@ -106,12 +112,21 @@ final class ApprovedChange
             $group = $configuration->fileGroupName;
             $current = $registration->isFieldVisisble($configuration) ? ($files[$group] ?? null)?->id : null;
 
-            if ((int) $current !== (int) ($version['files'][$group]['id'] ?? 0)) {
+            // Compara o anexo pelo conteúdo.
+            if (self::contents([$current]) !== self::contents([$version['files'][$group]['id'] ?? null])) {
                 $items[] = [$configuration->step?->displayOrder, $configuration->displayOrder, (string) $configuration->title, $group];
             }
         }
 
         return $items;
+    }
+
+    /** @return list<string> o md5 de cada arquivo, na ordem dada; sem arquivo, vazio */
+    private static function contents(array $ids): array
+    {
+        $md5 = ApprovedUpdateCopy::md5Of($ids);
+
+        return array_values(array_filter(array_map(fn ($id) => $md5[(int) $id] ?? null, $ids)));
     }
 
     // A resposta em texto comparável: vazio é vazio, e objeto e lista valem pelo conteúdo.

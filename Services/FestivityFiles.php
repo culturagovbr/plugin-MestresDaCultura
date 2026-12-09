@@ -195,7 +195,7 @@ final class FestivityFiles
     {
         $original = App::i()->repo('RegistrationFile')->find($source);
 
-        if ($original?->owner?->id !== $registration->id || $original->group !== $attachment) {
+        if ($original?->owner?->id !== $registration->id || !in_array($original->group, [$attachment, ApprovedUpdateCopy::keptGroup($attachment)], true)) {
             throw new \RuntimeException(sprintf('o arquivo %d não é do anexo %s da inscrição', $source, $attachment));
         }
 
