@@ -288,7 +288,7 @@ class Controller extends \MapasCulturais\Controller
 
         $this->requireAuthentication();
 
-        $card = (new MasterPortfolio)->identityOf($app->user, $this->requestedRegistration());
+        $card = (new MasterPortfolio)->cardOf($app->user, $this->requestedRegistration());
 
         if (!$card) {
             $app->pass();

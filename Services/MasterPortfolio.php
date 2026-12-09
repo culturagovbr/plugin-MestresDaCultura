@@ -22,6 +22,12 @@ class MasterPortfolio
     // Até quantas letras a biografia cabe no bloco de destaque.
     const SHORT_STORY = 420;
 
+    // Validade da carteirinha, contada da emissão.
+    const CARD_VALIDITY = '+2 years';
+
+    // Quantas letras da atuação cabem na faixa da carteirinha.
+    const CARD_ACTIVITIES_LENGTH = 56;
+
     const NETWORKS = [
         'instagram' => 'Instagram', 'facebook' => 'Facebook', 'youtube' => 'YouTube', 'tiktok' => 'TikTok', 'twitter' => 'X',
         'linkedin' => 'LinkedIn', 'vimeo' => 'Vimeo', 'spotify' => 'Spotify', 'pinterest' => 'Pinterest', 'fediverso' => 'Fediverso',
@@ -117,6 +123,84 @@ class MasterPortfolio
         } finally {
             $app->enableAccessControl();
         }
+    }
+
+    /**
+     * A carteirinha: a identificação, os dados civis e as datas; null para quem não a gera. A emissão é a data da
+     * última aprovação e vale por CARD_VALIDITY.
+     *
+     * @return ?array<string, mixed> o de identityOf, mais networkId, fullName, cpf, birth, issuedAt e validUntil
+     */
+    function cardOf(UserInterface $user, ?Registration $registration): ?array
+    {
+        if (!$identity = $this->identityOf($user, $registration)) {
+            return null;
+        }
+
+        $app = App::i();
+        $agent = $registration->owner;
+        $app->disableAccessControl();
+
+        try {
+            $registration->opportunity->registerRegistrationMetadata();
+            $registration->registerFieldsMetadata();
+            $evaluatedAt = ApprovedVersion::approved($registration)['evaluatedAt'] ?? null;
+            $issued = $evaluatedAt ? new \DateTimeImmutable((string) $evaluatedAt) : \DateTimeImmutable::createFromFormat('!d/m/Y', $identity['since']);
+            $birth = \DateTimeImmutable::createFromFormat('!Y-m-d', substr(self::ownerAnswer($registration, 'dataDeNascimento'), 0, 10));
+
+            return $identity + [
+                'activitiesLine' => self::cardActivities(MasterProfile::activities(MasterProfile::actingOf($registration) ?? [])),
+                'networkId' => (string) $agent->id,
+                'fullName' => self::ownerAnswer($registration, 'nomeCompleto'),
+                'cpf' => trim((string) ($agent->cpf ?: $agent->documento)),
+                'birth' => $birth ? $birth->format('d/m/Y') : '',
+                'issuedAt' => $issued ? $issued->format('d/m/Y') : '',
+                'validUntil' => $issued ? $issued->modify(self::CARD_VALIDITY)->format('d/m/Y') : '',
+            ];
+        } finally {
+            $app->enableAccessControl();
+        }
+    }
+
+    /**
+     * As atividades que cabem inteiras na faixa da carteirinha, e "e mais N" pelas que sobram.
+     *
+     * @param list<string> $activities
+     */
+    static function cardActivities(array $activities): string
+    {
+        $more = fn (int $count): string => $count ? sprintf(i::__(' e mais %d'), $count) : '';
+        $shown = [];
+
+        foreach ($activities as $index => $activity) {
+            $line = implode(' · ', [...$shown, $activity]) . $more(count($activities) - $index - 1);
+
+            if ($shown && mb_strlen($line) > self::CARD_ACTIVITIES_LENGTH) {
+                break;
+            }
+
+            $shown[] = $activity;
+        }
+
+        return implode(' · ', $shown) . $more(count($activities) - count($shown));
+    }
+
+    // A resposta da pergunta que grava o campo do perfil, na versão aprovada; sem ela, o campo do perfil.
+    private static function ownerAnswer(Registration $registration, string $key): string
+    {
+        foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
+            if ($field->fieldType === 'agent-owner-field' && ($field->config['entityField'] ?? null) === $key) {
+                $answer = ApprovedVersion::answer($registration, $field->fieldName);
+
+                if (is_string($answer) && trim($answer) !== '') {
+                    return trim($answer);
+                }
+            }
+        }
+
+        $value = $registration->owner->{$key};
+
+        return trim($value instanceof \DateTimeInterface ? $value->format('Y-m-d') : (string) $value);
     }
 
     /** @return ?array<string, mixed> os dados da folha; null para quem não gera este portfólio */
