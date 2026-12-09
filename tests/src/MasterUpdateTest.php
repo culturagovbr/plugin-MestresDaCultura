@@ -8,6 +8,7 @@ use MapasCulturais\Entities\User;
 use MDC\Services\ApprovedChange;
 use MDC\Services\ApprovedUpdate;
 use MDC\Services\FixedOpportunity;
+use MDC\Services\Moderation;
 use MDC\Services\ProgramSeal;
 use Tests\Abstract\TestCase;
 use Tests\Builders\SealBuilder;
@@ -68,6 +69,30 @@ class MasterUpdateTest extends TestCase
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);
     }
 
+    /** @return string[] os modelos dos e-mails agendados para a inscrição */
+    private function queuedTemplates(): array
+    {
+        $metadata = $this->app->conn->fetchFirstColumn('SELECT metadata::text FROM job WHERE name = :name AND metadata::text LIKE :id', [
+            'name' => \MailNotification\JobTypes\SendMailNotification::SLUG,
+            'id' => '%"registrationId":' . $this->registrationId . '%',
+        ]);
+
+        return array_map(fn ($row) => json_decode($row, true)['template'] ?? '', $metadata);
+    }
+
+    function testTheUpdateMailsAreRendered()
+    {
+        $params = ['userName' => 'Ana', 'valuerName' => 'Bia', 'registrationNumber' => 'on-1', 'registrationLink' => 'https://x.test', 'evaluationLink' => 'https://x.test', 'campos' => [['titulo' => 'Nome', 'motivo' => 'Não comprova.']]];
+
+        foreach ([Moderation::MAIL_UPDATE_RECEIVED, Moderation::MAIL_UPDATE_TO_REVIEW, Moderation::MAIL_UPDATE_APPROVED, Moderation::MAIL_UPDATE_REFUSED] as $template) {
+            $message = $this->app->renderMailerTemplate($template, $params);
+            $this->assertStringContainsString('alteração', mb_strtolower($message['title']), $template);
+            $this->assertStringContainsString('Olá', $message['body'], $template);
+        }
+
+        $this->assertStringContainsString('Nome</strong>: Não comprova.', $this->app->renderMailerTemplate(Moderation::MAIL_UPDATE_REFUSED, $params)['body']);
+    }
+
     private function openAs(User $user): int
     {
         $this->login($this->app->repo('User')->find($user->id));
@@ -101,7 +126,10 @@ class MasterUpdateTest extends TestCase
         $this->assertSame(200, $this->resendAs($owner));
         $this->assertSame('enviada', $mark()['situacao'] ?? null);
         $this->assertTrue(ApprovedChange::isChange([$this->registrationId])[$this->registrationId], 'A moderação vê a alteração');
-        $this->assertSame('Aprovado · alteração em análise', \MDC\Services\RegistrationsTable::label(['status' => 10, 'editableFields' => [$this->name], 'editSentTimestamp' => '2026-12-09'], false, $mark()));
+        $row = ['status' => 10, 'editableFields' => [$this->name], 'editSentTimestamp' => '2026-12-09'];
+        $this->assertSame('Aprovado', \MDC\Services\RegistrationsTable::label($row));
+        $this->assertSame('Em análise', \MDC\Services\RegistrationsTable::changeLabel($mark(), $row));
+        $this->assertContains(Moderation::MAIL_UPDATE_RECEIVED, $this->queuedTemplates(), 'O dono recebe "alteração recebida"');
 
         $this->app->conn->executeStatement(
             "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
@@ -109,6 +137,9 @@ class MasterUpdateTest extends TestCase
         );
         $this->moderate([$this->document => 'valid', $this->name => 'valid']);
         $this->assertSame('aprovada', $mark()['situacao'] ?? null);
+        $this->assertSame(sprintf('Aprovada em %s', date('d/m/Y')), \MDC\Services\RegistrationsTable::changeLabel($mark(), []));
+        $this->assertContains(Moderation::MAIL_UPDATE_APPROVED, $this->queuedTemplates());
+        $this->assertCount(1, array_keys($this->queuedTemplates(), Moderation::MAIL_APPROVED), 'Sem "você agora faz parte da Rede" de novo');
         $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()));
     }
 
@@ -286,6 +317,8 @@ class MasterUpdateTest extends TestCase
         $mark = ApprovedUpdate::markOf($this->registrationId);
         $this->assertSame(ApprovedUpdate::MARK_REFUSED, $mark['situacao'] ?? null);
         $this->assertEquals([['campo' => $this->name, 'titulo' => 'Nome artístico', 'motivo' => 'Não comprova.']], $mark['motivos'] ?? null);
+        $this->assertContains(Moderation::MAIL_UPDATE_REFUSED, $this->queuedTemplates(), 'O dono recebe os motivos');
+        $this->assertCount(1, array_keys($this->queuedTemplates(), Moderation::MAIL_APPROVED), 'Sem e-mail de aprovação');
         $steps = array_column((array) json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\Moderation::HISTORY]), true), 'step');
         $this->assertSame(['updated', 'updateRefused'], array_slice($steps, -2), 'Sem passo de aprovação');
 
