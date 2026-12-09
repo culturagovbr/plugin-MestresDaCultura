@@ -168,6 +168,30 @@ final class ApprovedUpdate
         return $opened === 1;
     }
 
+    /** O dono descarta a alteração aberta, antes de enviar: o cadastro volta como foi aprovado; devolve se descartou. */
+    static function discard(Registration $registration): bool
+    {
+        if (self::situationOf($registration) !== self::OPEN) {
+            return false;
+        }
+
+        $app = App::i();
+        $app->disableAccessControl();
+
+        try {
+            if (!ApprovedUpdateCopy::restore($registration)) {
+                return false;
+            }
+
+            self::mark($registration, self::MARK_DISCARDED);
+            Moderation::record($registration, Moderation::STEP_UPDATE_DISCARDED);
+        } finally {
+            $app->enableAccessControl();
+        }
+
+        return true;
+    }
+
     static function editUrl(Registration $registration): string
     {
         return App::i()->createUrl('registration', 'registrationEdit', [$registration->id]);

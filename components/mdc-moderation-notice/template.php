@@ -7,6 +7,7 @@
 $this->import('
     mc-card
     mc-icon
+    mc-modal
     mc-status
 ');
 ?>
@@ -58,7 +59,21 @@ $this->import('
                     <template v-if="update.situation === 'closed' && update.opensAt"> {{ say('atualização abre em') }} {{ update.opensAt }}.</template>
                     <template v-else-if="update.situation === 'closed' && update.closedAt"> {{ say('atualização fechou em') }} {{ update.closedAt }}.</template>
                 </p>
-                <a v-if="update.situation === 'open'" class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>
+                <div v-if="update.situation === 'open'" class="mdc-moderation-notice__actions">
+                    <a class="button button--primary-outline" :href="update.editUrl">{{ say('continuar atualização') }}</a>
+                    <mc-modal :title="say('descartar título')" @close="error = ''">
+                        <template #default>
+                            <p>{{ say('descartar texto') }}</p>
+                        </template>
+                        <template #actions="modal">
+                            <button type="button" class="button button--text" :disabled="discarding" @click="modal.close()">{{ say('cancelar') }}</button>
+                            <button type="button" class="button button--primary" :disabled="discarding" @click="discardUpdate()">{{ discarding ? say('descartando') : say('descartar confirmar') }}</button>
+                        </template>
+                        <template #button="modal">
+                            <button type="button" class="button button--text-danger" @click="modal.open()">{{ say('descartar atualização') }}</button>
+                        </template>
+                    </mc-modal>
+                </div>
                 <button v-else-if="update.situation === 'available'" type="button" class="button button--primary-outline" :disabled="opening" @click="openUpdate">{{ say('atualizar') }}</button>
             </footer>
             <p v-if="error" class="field__error" role="alert">{{ error }}</p>

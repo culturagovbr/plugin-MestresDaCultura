@@ -380,6 +380,30 @@ class Controller extends \MapasCulturais\Controller
         $this->json(['editUrl' => ApprovedUpdate::editUrl($registration)]);
     }
 
+    // O dono descarta a alteração aberta do cadastro aprovado, antes de enviar.
+    function POST_discardApprovedUpdate()
+    {
+        $app = App::i();
+
+        if (!Plugin::isTheme()) {
+            $app->pass();
+        }
+
+        $this->requireAuthentication();
+
+        $registration = $app->repo('Registration')->find((int) ($this->postData['id'] ?? 0));
+
+        if (!$registration || $registration->owner?->user?->id !== $app->user->id) {
+            $this->errorJson(i::__('Cadastro não encontrado.'), 404);
+        }
+
+        if (!ApprovedUpdate::discard($registration)) {
+            $this->errorJson(i::__('A alteração não pode ser descartada: só a aberta, antes de enviar.'), 409);
+        }
+
+        $this->json(['discarded' => true]);
+    }
+
     // O moderador designado ou a gestão recusa o cadastro devolvido, com o motivo.
     function POST_refuseRegistration()
     {

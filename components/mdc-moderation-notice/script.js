@@ -16,7 +16,7 @@ app.component('mdc-moderation-notice', {
     },
 
     data() {
-        return { opening: false, error: '' };
+        return { opening: false, discarding: false, error: '' };
     },
 
     computed: {
@@ -72,6 +72,31 @@ app.component('mdc-moderation-notice', {
 
             this.opening = false;
             this.error = body.error && typeof body.data === 'string' ? body.data : this.text('erro atualização');
+        },
+
+        // Descarta a alteração aberta no servidor e recarrega a página.
+        async discardUpdate() {
+            this.discarding = true;
+            this.error = '';
+
+            let body = {};
+            let ok = false;
+
+            try {
+                const response = await new API().POST(Utils.createUrl('mdc', 'discardApprovedUpdate'), { id: this.update.id });
+                body = await response.json().catch(() => ({}));
+                ok = response.ok && !body.error;
+            } catch {
+                ok = false;
+            }
+
+            if (ok) {
+                window.location.reload();
+                return;
+            }
+
+            this.discarding = false;
+            this.error = body.error && typeof body.data === 'string' ? body.data : this.say('erro descartar');
         },
 
         title(field) {
