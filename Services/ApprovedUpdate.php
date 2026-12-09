@@ -2,6 +2,7 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\i;
@@ -23,6 +24,14 @@ final class ApprovedUpdate
     const FROM_KEY = 'mdcUpdateFrom';
     const UNTIL_KEY = 'mdcUpdateUntil';
 
+    /** A marca da alteração na inscrição: a situação, as datas e, na reprovada, os motivos. */
+    const MARK = 'mdcAlteracao';
+    const MARK_OPEN = 'aberta';
+    const MARK_SENT = 'enviada';
+    const MARK_APPROVED = 'aprovada';
+    const MARK_REFUSED = 'reprovada';
+    const MARK_DISCARDED = 'descartada';
+
     private const ON_THE_AIR_CACHE = 'mdc.approvedUpdate.onTheAir:';
 
     /**
@@ -35,13 +44,65 @@ final class ApprovedUpdate
             return null;
         }
 
+        if ($registration->editableFields) {
+            return match (true) {
+                !self::inProgress($registration) => null,
+                $registration->editSentTimestamp !== null => self::SENT,
+                default => self::OPEN,
+            };
+        }
+
         return match (true) {
-            !$registration->editableFields && !ApprovedVersion::approved($registration) => null,
-            !$registration->editableFields && !self::formFields($registration) => null,
-            !$registration->editableFields => self::window($registration)['open'] ? self::AVAILABLE : self::CLOSED,
-            $registration->editSentTimestamp !== null => self::SENT,
-            default => self::OPEN,
+            !ApprovedVersion::approved($registration), !self::formFields($registration) => null,
+            default => self::window($registration)['open'] ? self::AVAILABLE : self::CLOSED,
         };
+    }
+
+    /** Em alteração: aberta ou enviada pela marca. */
+    static function inProgress(Registration $registration): bool
+    {
+        return $registration->id && in_array(self::markOf($registration->id)['situacao'] ?? null, [self::MARK_OPEN, self::MARK_SENT], true);
+    }
+
+    static function markOf(int $registrationId): ?array
+    {
+        return self::marksOf([$registrationId])[$registrationId] ?? null;
+    }
+
+    /**
+     * @param int[] $registrationIds
+     * @return array<int, array> inscrição => marca; sem marca, fora
+     */
+    static function marksOf(array $registrationIds): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $registrationIds))));
+        $rows = $ids ? App::i()->conn->fetchAllKeyValue(
+            'SELECT object_id, value FROM registration_meta WHERE key = :key AND object_id IN (:ids)',
+            ['key' => self::MARK, 'ids' => $ids],
+            ['ids' => ArrayParameterType::INTEGER]
+        ) : [];
+
+        return array_filter(array_map(fn ($value) => json_decode((string) $value, true), $rows), 'is_array');
+    }
+
+    /** Grava a situação da marca com a data de agora; `$restart` troca a marca inteira. */
+    static function mark(Registration $registration, string $situation, array $more = [], bool $restart = false): void
+    {
+        $at = ['aberta' => 'abertaEm', 'enviada' => 'enviadaEm'][$situation] ?? 'concluidaEm';
+        $value = json_encode(['situacao' => $situation, $at => date(DATE_ATOM)] + $more, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $merge = $restart ? 'EXCLUDED.value' : '(registration_meta.value::jsonb || EXCLUDED.value::jsonb)::text';
+
+        App::i()->conn->executeStatement(
+            "INSERT INTO registration_meta (id, object_id, key, value) VALUES (nextval('registration_meta_id_seq'), :id, :key, :value)
+             ON CONFLICT (object_id, key) DO UPDATE SET value = {$merge}",
+            ['id' => $registration->id, 'key' => self::MARK, 'value' => $value]
+        );
+    }
+
+    /** @return array<string, array> o metadado privado da marca */
+    static function registrationMetadata(): array
+    {
+        return [self::MARK => ['label' => i::__('Alteração do cadastro aprovado'), 'type' => 'json', 'private' => true]];
     }
 
     // No ar, lido uma vez por requisição: o festejo publicado no Calendário; a mestra com o selo da Rede.
@@ -76,16 +137,25 @@ final class ApprovedUpdate
             return false;
         }
 
-        $opened = App::i()->conn->executeStatement(
-            "UPDATE registration SET editable_fields = :fields, editable_until = :until, edit_sent_timestamp = NULL
-             WHERE id = :id AND status = :approved AND COALESCE(editable_fields::text, '[]') IN ('[]', '{}', 'null', '\"\"')",
-            [
-                'fields' => json_encode(self::formFields($registration)),
-                'until' => Moderation::NO_DEADLINE,
-                'id' => $registration->id,
-                'approved' => Registration::STATUS_APPROVED,
-            ]
-        );
+        $conn = App::i()->conn;
+        $opened = $conn->transactional(function () use ($conn, $registration) {
+            $opened = $conn->executeStatement(
+                "UPDATE registration SET editable_fields = :fields, editable_until = :until, edit_sent_timestamp = NULL
+                 WHERE id = :id AND status = :approved AND COALESCE(editable_fields::text, '[]') IN ('[]', '{}', 'null', '\"\"')",
+                [
+                    'fields' => json_encode(self::formFields($registration)),
+                    'until' => Moderation::NO_DEADLINE,
+                    'id' => $registration->id,
+                    'approved' => Registration::STATUS_APPROVED,
+                ]
+            );
+
+            if ($opened === 1) {
+                self::mark($registration, self::MARK_OPEN, restart: true);
+            }
+
+            return $opened;
+        });
         App::i()->em->refresh($registration);
         $registration->clearPermissionCache();
         self::forget($registration->id);

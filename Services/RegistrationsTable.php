@@ -145,11 +145,17 @@ class RegistrationsTable
         return htmlspecialchars($label, ENT_QUOTES);
     }
 
-    /** O nome da situação de uma linha da API da lista, com o rótulo da oportunidade. */
-    static function label(array $row, bool $festivity = false): string
+    /** O nome da situação de uma linha da API da lista, com o rótulo da oportunidade e a alteração em andamento. */
+    static function label(array $row, bool $festivity = false, ?array $mark = null): string
     {
         $situation = Moderation::situation((int) ($row['status'] ?? -1), $row['editableFields'] ?? null, $row['editSentTimestamp'] ?? null);
+        $label = $situation ? Moderation::situationLabels($festivity)[$situation] : '';
+        $inProgress = in_array($mark['situacao'] ?? null, [ApprovedUpdate::MARK_OPEN, ApprovedUpdate::MARK_SENT], true);
 
-        return $situation ? Moderation::situationLabels($festivity)[$situation] : '';
+        if ($situation !== 'approved' || !$inProgress || !($row['editableFields'] ?? null)) {
+            return $label;
+        }
+
+        return sprintf('%s · %s', $label, ($row['editSentTimestamp'] ?? null) ? i::__('alteração em análise') : i::__('alteração aberta'));
     }
 }

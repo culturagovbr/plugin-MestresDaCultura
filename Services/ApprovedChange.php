@@ -51,16 +51,11 @@ final class ApprovedChange
             return [];
         }
 
-        // Já aprovada uma vez e não parada na primeira aprovação: alteração enviada, aprovada ou devolvida.
-        $approved = App::i()->conn->fetchFirstColumn(
-            'SELECT m.object_id FROM registration_meta m JOIN registration r ON r.id = m.object_id
-                WHERE m.key IN (:keys) AND m.object_id IN (:ids) AND NOT (r.status = :approved AND r.edit_sent_timestamp IS NULL)',
-            ['keys' => [ApprovedVersion::FESTIVITY, ApprovedVersion::MASTER], 'ids' => $ids, 'approved' => Registration::STATUS_APPROVED],
-            ['keys' => \Doctrine\DBAL\ArrayParameterType::STRING, 'ids' => \Doctrine\DBAL\ArrayParameterType::INTEGER]
-        );
-        $approved = array_flip(array_map('intval', $approved));
+        // Com a marca de uma alteração enviada, aprovada ou reprovada.
+        $marks = ApprovedUpdate::marksOf($ids);
+        $sent = [ApprovedUpdate::MARK_SENT, ApprovedUpdate::MARK_APPROVED, ApprovedUpdate::MARK_REFUSED];
 
-        return array_combine($ids, array_map(fn ($id) => isset($approved[$id]), $ids));
+        return array_combine($ids, array_map(fn ($id) => in_array($marks[$id]['situacao'] ?? null, $sent, true), $ids));
     }
 
     /**

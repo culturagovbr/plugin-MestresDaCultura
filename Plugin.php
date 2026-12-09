@@ -64,7 +64,7 @@ class Plugin extends \MapasCulturais\Plugin
             $this->registerEventMetadata($key, $definition);
         }
 
-        foreach (Services\FestivityPublication::registrationMetadata() + Services\ApprovedVersion::metadata() + Services\Moderation::metadata() as $key => $definition) {
+        foreach (Services\FestivityPublication::registrationMetadata() + Services\ApprovedVersion::metadata() + Services\ApprovedUpdate::registrationMetadata() + Services\Moderation::metadata() as $key => $definition) {
             $this->registerRegistrationMetadata($key, $definition);
         }
 

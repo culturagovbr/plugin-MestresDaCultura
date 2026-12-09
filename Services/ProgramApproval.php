@@ -35,6 +35,10 @@ class ProgramApproval
 
         if ($program) {
             Moderation::record($registration, Moderation::STEP_APPROVED);
+
+            if (ApprovedUpdate::inProgress($registration)) {
+                ApprovedUpdate::mark($registration, ApprovedUpdate::MARK_APPROVED);
+            }
         }
     }
 

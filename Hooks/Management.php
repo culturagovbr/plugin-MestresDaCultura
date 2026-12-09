@@ -124,7 +124,9 @@ final class Management
                 $publication = $festivity && $showsPublication($opportunity);
                 $ids = $festivity ? array_values(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result))) : [];
                 $states = $publication ? Services\FestivityPublication::statesOf($ids) : [];
-                $updated = Services\ApprovedVersion::updatedAtOf(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result));
+                $all = array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $result);
+                $updated = Services\ApprovedVersion::updatedAtOf($all);
+                $marks = Services\ApprovedUpdate::marksOf($all);
                 $summaries = $ids && $program->registrationPhaseOf($opportunity) && $opportunity->canUser('@control')
                     ? Services\FestivityList::summaries($opportunity, $ids)
                     : [];
@@ -135,7 +137,7 @@ final class Management
                     }
 
                     if (is_array($row) && array_key_exists('status', $row)) {
-                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity);
+                        $row[Services\RegistrationsTable::MODERATION] = Services\RegistrationsTable::label($row, $festivity, $marks[(int) ($row['id'] ?? 0)] ?? null);
                     }
 
                     if (is_array($row) && isset($row['id'])) {

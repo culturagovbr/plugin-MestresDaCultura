@@ -130,13 +130,13 @@ final class Approval
 
         // A versão aprovada e o vínculo com o evento nunca vêm da requisição.
         $app->hook('<<PATCH|PUT>>(registration.single):data, POST(registration.index):data', function (&$data) {
-            unset($data[Services\ApprovedVersion::FESTIVITY], $data[Services\ApprovedVersion::MASTER], $data[Services\FestivityPublication::EVENT]);
+            unset($data[Services\ApprovedVersion::FESTIVITY], $data[Services\ApprovedVersion::MASTER], $data[Services\FestivityPublication::EVENT], $data[Services\ApprovedUpdate::MARK]);
         });
 
-        // A versão aprovada não sai pela API, nem para quem vê os dados privados da inscrição.
+        // A versão aprovada e a marca da alteração não saem pela API, nem para quem vê os dados privados da inscrição.
         $app->hook('ApiQuery(Registration).init:after', function () {
             /** @var \MapasCulturais\ApiQuery $this */
-            $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\ApprovedVersion::FESTIVITY, Services\ApprovedVersion::MASTER]));
+            $this->registeredMetadata = array_values(array_diff($this->registeredMetadata, [Services\ApprovedVersion::FESTIVITY, Services\ApprovedVersion::MASTER, Services\ApprovedUpdate::MARK]));
         });
 
         // A inscrição gravada é lida de novo na mesma requisição: a versão aprovada e se está no ar.

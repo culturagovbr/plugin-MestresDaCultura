@@ -2333,4 +2333,20 @@ return [
             ['id' => $opportunity->id, 'label' => i::__('Recusado')]
         );
     },
+
+    // Fecha as alterações de cadastro aprovado abertas sem a marca da alteração. Sem o programa, fica pendente.
+    'mdc: fecha as alterações abertas antes da marca da alteração' => function () {
+        if (!$ids = (new Services\ProgramOpportunities)->ids()) {
+            return false;
+        }
+
+        App::i()->conn->executeStatement(
+            "UPDATE registration SET editable_fields = '[]', editable_until = now()
+             WHERE opportunity_id IN (:ids) AND status = :approved
+               AND COALESCE(editable_fields::text, '[]') NOT IN ('[]', '{}', 'null', '\"\"')
+               AND NOT EXISTS (SELECT 1 FROM registration_meta m WHERE m.object_id = registration.id AND m.key = :mark)",
+            ['ids' => $ids, 'approved' => Registration::STATUS_APPROVED, 'mark' => Services\ApprovedUpdate::MARK],
+            ['ids' => ArrayParameterType::INTEGER]
+        );
+    },
 ];

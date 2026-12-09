@@ -103,12 +103,15 @@ class EvaluationsTable
             ['ids' => ArrayParameterType::INTEGER]
         );
 
+        $marks = ApprovedUpdate::marksOf($ids);
+
         foreach ($registrations as &$registration) {
-            $state = is_array($registration) ? ($states[(int) ($registration['id'] ?? 0)] ?? null) : null;
+            $id = is_array($registration) ? (int) ($registration['id'] ?? 0) : 0;
+            $state = $states[$id] ?? null;
 
             if ($state) {
                 $fields = json_decode((string) $state['editable_fields'], true);
-                $registration[self::SITUATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
+                $registration[self::SITUATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity, $marks[$id] ?? null);
             }
         }
         unset($registration);

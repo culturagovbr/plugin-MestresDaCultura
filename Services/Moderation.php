@@ -106,7 +106,7 @@ class Moderation
     {
         $visible = $this->visibleFields($registration);
         $titles = $this->titles($registration);
-        $correctable = ApprovedVersion::approved($registration) !== null ? ApprovedUpdate::formFields($registration) : null;
+        $correctable = ApprovedUpdate::inProgress($registration) ? ApprovedUpdate::formFields($registration) : null;
         $labels = [];
 
         foreach ($evaluationData as $id => $item) {

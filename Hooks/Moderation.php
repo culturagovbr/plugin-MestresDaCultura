@@ -355,9 +355,13 @@ final class Moderation
             $refused = fn () => (int) $app->conn->fetchOne('SELECT status FROM registration WHERE id = :id', ['id' => $this->id]) === Registration::STATUS_NOTAPPROVED;
 
             if ($plugin->programOpportunities()->includes($this) && !$refused()) {
-                Services\Moderation::record($this, $this->status === Registration::STATUS_APPROVED
-                    ? Services\Moderation::STEP_UPDATED
-                    : Services\Moderation::STEP_RESENT);
+                $update = $this->status === Registration::STATUS_APPROVED && Services\ApprovedUpdate::inProgress($this);
+
+                if ($update) {
+                    Services\ApprovedUpdate::mark($this, Services\ApprovedUpdate::MARK_SENT);
+                }
+
+                Services\Moderation::record($this, $update ? Services\Moderation::STEP_UPDATED : Services\Moderation::STEP_RESENT);
                 $moderation = new Services\Moderation;
                 $moderation->sendBackToValuers($this);
                 $moderation->confirmResend($this);
@@ -430,7 +434,7 @@ final class Moderation
 
         $onlyReopened = function (array &$errors) use ($plugin) {
             /** @var Registration $this */
-            $inUpdate = $this->status === Registration::STATUS_APPROVED && $this->editableFields;
+            $inUpdate = $this->status === Registration::STATUS_APPROVED && $this->editableFields && Services\ApprovedUpdate::inProgress($this);
 
             if (!$plugin->programOpportunities()->includes($this) || (!Services\Moderation::isPending($this) && !$inUpdate)) {
                 return;

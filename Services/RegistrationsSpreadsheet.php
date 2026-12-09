@@ -238,6 +238,7 @@ class RegistrationsSpreadsheet
             ['ids' => ArrayParameterType::INTEGER]
         );
         $updated = ApprovedVersion::updatedAtOf($ids);
+        $marks = ApprovedUpdate::marksOf($ids);
         $publications = $festivity ? FestivityPublication::statesOf($ids) : [];
 
         foreach ($rows as &$row) {
@@ -246,7 +247,7 @@ class RegistrationsSpreadsheet
 
             if ($state) {
                 $fields = json_decode((string) $state['editable_fields'], true);
-                $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
+                $row[RegistrationsTable::MODERATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity, $marks[$id] ?? null);
             }
 
             $row[RegistrationsTable::UPDATED] = $updated[$id] ?? '';
