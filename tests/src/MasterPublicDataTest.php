@@ -310,7 +310,8 @@ class MasterPublicDataTest extends TestCase
     }
 
     // Atualização devolvida para correção: a mestra segue no ar com a versão aprovada e a cópia acompanha a árvore.
-    function testTheRefreshAlsoReachesAnUpdateReturnedForCorrection()
+    // Fora de "Aprovado", o cadastro não está no ar e a atualização não o alcança.
+    function testTheRefreshDoesNotReachARegistrationThatLeftTheApproval()
     {
         $registration = $this->registration();
         $agentId = $registration->owner->id;
@@ -321,7 +322,7 @@ class MasterPublicDataTest extends TestCase
 
         $this->runUpdate(self::REFRESH, $this->opportunity);
 
-        $this->assertSame('Carnaval, Folia Renomeada', $this->agent($agentId)->{MasterPublicData::ACTIVITIES});
+        $this->assertSame('Carnaval, Folia e Festa de Reis', $this->agent($agentId)->{MasterPublicData::ACTIVITIES});
     }
 
     function testADraftOrASentRegistrationNeverApprovedIsLeftOut()

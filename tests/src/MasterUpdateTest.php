@@ -152,6 +152,18 @@ class MasterUpdateTest extends TestCase
         $this->assertEmpty((array) $this->registration()->editableFields);
     }
 
+    function testTheDbUpdateDiscardsTheUpdatesWithoutTheKeptApproval()
+    {
+        $this->assertSame(200, $this->openAs($this->registration()->owner->user));
+        $this->app->conn->executeStatement('DELETE FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\ApprovedUpdateCopy::META]);
+
+        $this->runUpdate('mdc: descarta as alterações em andamento sem a guarda do cadastro aprovado', $this->registration()->opportunity);
+
+        $this->app->em->clear();
+        $this->assertEmpty((array) $this->registration()->editableFields);
+        $this->assertSame(ApprovedUpdate::MARK_DISCARDED, ApprovedUpdate::markOf($this->registrationId)['situacao'] ?? null);
+    }
+
     function testTheResentUpdateGoesBackToTheModeratorAndTheApprovalClosesIt()
     {
         $owner = $this->registration()->owner->user;
