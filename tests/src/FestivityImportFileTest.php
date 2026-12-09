@@ -13,6 +13,7 @@ use MDC\Services\FestivityFields;
 use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityPeriodField;
+use MDC\Services\FestivityPhotosField;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
@@ -165,32 +166,35 @@ class FestivityImportFileTest extends TestCase
     function testThePresentationStepTakesThePhotoTheNetworksAndThePortfolioOutOfTheCommission()
     {
         $opportunity = $this->importFestivity();
-        $items = array_slice($this->presentationStep($opportunity), 1, 14);
+        $items = array_slice($this->presentationStep($opportunity), 1, 15);
         $files = array_values(array_filter($items, fn ($item) => $item instanceof RegistrationFileConfiguration));
-        $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration));
+        $media = array_values(array_filter($items, fn ($item) => in_array($item->fieldType ?? null, [FestivityPhotosField::SLUG, 'url', 'links'], true)));
+        $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration && !in_array($item, $media, true)));
 
         $this->assertSame(
-            ['foto', ...FestivityFields::NETWORKS, 'portfolio', 'portfolio', 'portfolio'],
-            array_map(fn ($item) => $item instanceof RegistrationFileConfiguration ? (str_starts_with($item->title, 'Foto') ? 'foto' : 'portfolio') : FestivityPublication::markOf($item), $items),
-            'A foto, as dez redes e os três arquivos, na ordem do formulário'
+            ['foto', FestivityPhotosField::SLUG, 'url', 'links', ...FestivityFields::NETWORKS, 'portfolio'],
+            array_map(fn ($item) => match (true) {
+                $item instanceof RegistrationFileConfiguration => str_starts_with($item->title, 'Foto') ? 'foto' : 'portfolio',
+                in_array($item, $media, true) => $item->fieldType,
+                default => FestivityPublication::markOf($item),
+            }, $items),
+            'A foto, as fotos, o vídeo, os links, as dez redes e o portfólio, na ordem do formulário'
         );
         $this->assertSame(['text'], array_values(array_unique(array_map(fn ($field) => $field->fieldType, $networks))));
-        $this->assertSame(
-            [['image/jpeg', 'image/png'], ...array_fill(0, 3, ['application/pdf', 'image/jpeg', 'image/png'])],
-            array_map(fn ($file) => $file->allowedFileTypes, $files)
-        );
+        $this->assertSame([['image/jpeg', 'image/png'], ['application/pdf', 'image/jpeg', 'image/png']], array_map(fn ($file) => $file->allowedFileTypes, $files));
         $this->assertSame([false], array_values(array_unique(array_map(fn ($item) => (bool) $item->required, $items))), 'Tudo opcional');
         $this->assertSame(
-            [$files[0]->fileGroupName => 'avatar', ...array_fill_keys(array_map(fn ($file) => $file->fileGroupName, array_slice($files, 1)), 'downloads')],
+            [$files[0]->fileGroupName => 'avatar', $files[1]->fileGroupName => 'downloads'],
             array_diff_key(FestivityFiles::marked($opportunity), [$this->lawAttachment($opportunity)->fileGroupName => true]),
-            'A foto vai à foto do evento e os três ao portfólio'
+            'A foto vai à foto do evento e o portfólio aos arquivos'
         );
 
         $visible = array_keys(array_filter((array) $opportunity->avaliableEvaluationFields, fn ($value) => $value === 'true'));
         $names = array_map(fn ($item) => $item instanceof RegistrationFileConfiguration ? $item->fileGroupName : $item->fieldName, $items);
+        $mediaNames = array_map(fn ($field) => $field->fieldName, $media);
 
         $this->assertNotContains(null, $names);
-        $this->assertSame([], array_values(array_intersect($names, $visible)), 'A comissão não vê nenhum deles');
+        $this->assertSame($mediaNames, array_values(array_intersect($names, $visible)), 'A comissão vê só as fotos, o vídeo e os links');
     }
 
     function testTheConsentClosesTheFormOutOfTheCommission()
@@ -261,7 +265,7 @@ class FestivityImportFileTest extends TestCase
         $marked = FestivityFiles::marked($opportunity);
 
         $this->assertSame([$this->lawAttachment($opportunity)->fileGroupName], array_keys($marked, FestivityFields::LAW_FILE, true));
-        $this->assertSame(['avatar', 'downloads', 'downloads', 'downloads'], array_values(array_diff($marked, [FestivityFields::LAW_FILE])), 'Só os anexos do arquivo');
+        $this->assertSame(['avatar', 'downloads'], array_values(array_diff($marked, [FestivityFields::LAW_FILE])), 'Só os anexos do arquivo');
     }
 
     function testTheMarkDoesNotComeFromARequest()
@@ -400,10 +404,12 @@ class FestivityImportFileTest extends TestCase
         $country = array_values(array_filter($address, fn ($field) => $field->fieldType === 'select'))[0];
         $otherCountry = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->conditionalField === $country->fieldName && $field->fieldType === 'text'))[0];
         $responsibleProof = array_values(array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->title === 'Comprovação responsável pelo festejo'))[0];
+        $links = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === 'links'))[0];
+        $video = FestivityFields::videoFields($opportunity)[0];
         $this->assertEqualsCanonicalizing(
             [
                 'agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated),
-                ...array_map(fn ($field) => $field->fieldName, $address), $otherCountry->fieldName,
+                ...array_map(fn ($field) => $field->fieldName, $address), $otherCountry->fieldName, $video->fieldName, $links->fieldName,
                 $this->lawAttachment($opportunity)->fileGroupName, $responsibleProof->fileGroupName,
             ],
             $visible,
