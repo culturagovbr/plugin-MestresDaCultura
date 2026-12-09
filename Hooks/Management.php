@@ -97,8 +97,13 @@ final class Management
                     $added[] = Services\RegistrationsTable::PUBLICATION;
                 }
 
-                $headers = array_values(array_filter($headers, fn ($header) => ($header['value'] ?? null) !== Services\EvaluationsTable::CHANGE));
-                $app->view->jsObject['config']['mdcRegistrationsTable'] = ['after' => $after, 'hidden' => Services\RegistrationsTable::UNUSED, 'added' => $added];
+                $headers = array_values(array_filter($headers, fn ($header) => !in_array($header['value'] ?? null, [Services\EvaluationsTable::CHANGE, Services\EvaluationsTable::SITUATION], true)));
+                $app->view->jsObject['config']['mdcRegistrationsTable'] = [
+                    'after' => $after,
+                    'hidden' => Services\RegistrationsTable::UNUSED,
+                    'added' => $added,
+                    'refused' => Registration::STATUS_NOTAPPROVED,
+                ];
             }
         });
 
@@ -153,8 +158,8 @@ final class Management
         }, 1000);
     }
 
-    // Data de envio da avaliação e o tipo do cadastro (novo ou alteração), na lista de avaliações do programa
-    // (Services\EvaluationsTable).
+    // Data de envio da avaliação, o tipo do cadastro (novo ou alteração) e a situação dele, na lista de avaliações do
+    // programa (Services\EvaluationsTable).
     private static function showEvaluationSentDate(Plugin $plugin): void
     {
         $app = App::i();
@@ -181,12 +186,15 @@ final class Management
         $app->hook('entity(Registration).propertiesMetadata', function (&$result) {
             if (Plugin::isTheme()) {
                 $result[Services\EvaluationsTable::CHANGE] = Services\EvaluationsTable::changeProperty();
+                $result[Services\EvaluationsTable::SITUATION] = Services\EvaluationsTable::situationProperty();
             }
         });
 
         $app->hook('ApiQuery(Registration).findResult', function (&$result) use ($app, $isProgramList, $program) {
             if ($isProgramList()) {
                 Services\EvaluationsTable::markChanges($result);
+                $opportunity = $app->repo('Opportunity')->find((int) $app->request->get('@opportunity'));
+                Services\EvaluationsTable::markSituations($result, $program->isFestivityOpportunity($opportunity));
             }
         });
 
@@ -197,7 +205,7 @@ final class Management
                 $festivity = $program->isFestivityOpportunity($phase);
                 Services\EvaluationsTable::adjust($headers, $app->view->controller->action === 'userEvaluations', $festivity);
                 // A coluna do tipo vem da propriedade da inscrição, à vista nas mestras e nos festejos.
-                $app->view->jsObject['config']['mdcEvaluationsTable'] = ['opportunity' => $phase->id, 'visible' => [Services\EvaluationsTable::SLUG, Services\EvaluationsTable::CHANGE], 'tables' => Services\EvaluationsTable::TABLES, 'hidden' => Services\EvaluationsTable::UNUSED];
+                $app->view->jsObject['config']['mdcEvaluationsTable'] = ['opportunity' => $phase->id, 'visible' => [Services\EvaluationsTable::SLUG, Services\EvaluationsTable::CHANGE, Services\EvaluationsTable::SITUATION], 'tables' => Services\EvaluationsTable::TABLES, 'hidden' => Services\EvaluationsTable::UNUSED];
             }
         });
 

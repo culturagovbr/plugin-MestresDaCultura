@@ -2,11 +2,13 @@
 
 namespace MDC\Services;
 
+use Doctrine\DBAL\ArrayParameterType;
+use MapasCulturais\App;
 use MapasCulturais\i;
 
 /**
  * Lista de avaliações do programa, do gestor e do moderador: os textos da moderação, sem as colunas que o programa não
- * usa, com a data de envio de cada parecer e se o cadastro é novo ou alteração de um aprovado.
+ * usa, com a data de envio de cada parecer, se o cadastro é novo ou alteração de um aprovado e a situação dele.
  */
 class EvaluationsTable
 {
@@ -17,6 +19,9 @@ class EvaluationsTable
 
     /** O tipo do cadastro em cada inscrição da API da lista (ver `markChanges`). */
     const CHANGE = 'mdcChangeString';
+
+    /** A situação do cadastro na moderação, em cada inscrição da API da lista (ver `markSituations`). */
+    const SITUATION = 'mdcSituationString';
 
     /** Os identificadores da tabela nas telas de todas as avaliações e das avaliações de um avaliador. */
     const TABLES = ['allEvaluationsTable', 'userEvaluationsTable'];
@@ -75,6 +80,38 @@ class EvaluationsTable
     static function changeProperty(): array
     {
         return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Tipo')];
+    }
+
+    /** Propriedade só de leitura da inscrição, que leva a situação do cadastro da API à lista. */
+    static function situationProperty(): array
+    {
+        return ['isMetadata' => false, 'isEntityRelation' => false, 'isReadonly' => true, 'label' => i::__('Situação do cadastro')];
+    }
+
+    // Cada inscrição da lista diz a situação do cadastro na moderação, lida no banco.
+    static function markSituations(array &$registrations, bool $festivity): void
+    {
+        $ids = array_values(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $registrations)));
+
+        if (!$ids) {
+            return;
+        }
+
+        $states = App::i()->conn->fetchAllAssociativeIndexed(
+            'SELECT id, status, editable_fields, edit_sent_timestamp FROM registration WHERE id IN (:ids)',
+            ['ids' => $ids],
+            ['ids' => ArrayParameterType::INTEGER]
+        );
+
+        foreach ($registrations as &$registration) {
+            $state = is_array($registration) ? ($states[(int) ($registration['id'] ?? 0)] ?? null) : null;
+
+            if ($state) {
+                $fields = json_decode((string) $state['editable_fields'], true);
+                $registration[self::SITUATION] = RegistrationsTable::label(['status' => $state['status'], 'editableFields' => $fields, 'editSentTimestamp' => $state['edit_sent_timestamp']], $festivity);
+            }
+        }
+        unset($registration);
     }
 
     // Cada inscrição da lista diz se é cadastro novo ou alteração de um aprovado (ApprovedChange).
