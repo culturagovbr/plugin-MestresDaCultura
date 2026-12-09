@@ -7,6 +7,7 @@ use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Request;
 use MDC\Services\EvaluationsTable;
+use MDC\Services\Moderation;
 use MDC\Services\ApprovedVersion;
 use MDC\Services\ProgramOpportunities;
 use Tests\Abstract\TestCase;
@@ -139,6 +140,7 @@ class EvaluationsTableTest extends TestCase
         $this->assertContains('Data de envio', $headersOf($phase));
         $config = $this->app->view->jsObject['config']['mdcEvaluationsTable'];
         $this->assertSame([true, false], [in_array(EvaluationsTable::CHANGE, $config['visible'], true), in_array(EvaluationsTable::CHANGE, $config['hidden'], true)], 'O tipo do cadastro à vista nas mestras e nos festejos');
+        $this->assertContains(EvaluationsTable::SITUATION, $config['visible'], 'A situação do cadastro à vista');
         $this->assertSame($phase->id, $this->app->view->jsObject['config']['mdcEvaluationsTable']['opportunity'] ?? null);
     }
 
@@ -170,6 +172,23 @@ class EvaluationsTableTest extends TestCase
 
         [$row] = $this->listRows($phase) + [null];
         $this->assertSame('Alteração de cadastro', $row['registration'][EvaluationsTable::CHANGE] ?? null);
+    }
+
+    // Cada linha diz a situação do cadastro, e o recusado não se confunde com o devolvido.
+    function testTheListTellsTheSituationOfTheRegistration()
+    {
+        $phase = $this->evaluationPhaseWithASentEvaluation();
+        [$row] = $this->listRows($phase) + [null];
+        $id = $row['registration']['id'];
+
+        $this->app->conn->executeStatement('UPDATE registration SET status = 1, editable_fields = \'["field_1"]\', edit_sent_timestamp = NULL WHERE id = ?', [$id]);
+        [$row] = $this->listRows($phase) + [null];
+        $festivity = (new ProgramOpportunities)->isFestivityOpportunity($phase);
+        $this->assertSame(Moderation::situationLabels($festivity)['returned'], $row['registration'][EvaluationsTable::SITUATION] ?? null);
+
+        $this->app->conn->executeStatement('UPDATE registration SET status = 3, editable_fields = \'[]\' WHERE id = ?', [$id]);
+        [$row] = $this->listRows($phase) + [null];
+        $this->assertSame('Recusado', $row['registration'][EvaluationsTable::SITUATION] ?? null);
     }
 
     function testOtherOpportunitiesListNothingInTheSubsite()
