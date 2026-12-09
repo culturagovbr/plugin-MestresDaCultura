@@ -57,8 +57,8 @@ class FestivityChangeTest extends TestCase
         $this->app->conn->executeStatement('DELETE FROM file WHERE object_id = :id AND grp = :group', ['id' => $this->registrationId, 'group' => $this->portfolio]);
 
         return (int) $this->app->conn->fetchOne(
-            "INSERT INTO file (id, md5, mime_type, name, object_type, object_id, create_timestamp, grp, private) VALUES (nextval('file_id_seq'), 'x', 'application/pdf', ?, ?, ?, now(), ?, true) RETURNING id",
-            [$name, Registration::class, $this->registrationId, $this->portfolio]
+            "INSERT INTO file (id, md5, mime_type, name, object_type, object_id, create_timestamp, grp, private) VALUES (nextval('file_id_seq'), ?, 'application/pdf', ?, ?, ?, now(), ?, true) RETURNING id",
+            [md5($name), $name, Registration::class, $this->registrationId, $this->portfolio]
         );
     }
 
@@ -135,20 +135,20 @@ class FestivityChangeTest extends TestCase
         $this->assertSame([], $this->change()['changed'], 'Alteração aprovada, segue como alteração e igual à versão');
     }
 
-    function testAReturnedChangeIsStillAChange()
+    // Reprovada, a alteração volta ao aprovado e a faixa não mostra campo alterado.
+    function testARefusedChangeLeavesNothingChanged()
     {
         $this->approve();
         $owner = $this->registration()->owner->user;
         $this->openAs($owner);
         $this->fill($this->festivityName, 'Samba de Roda atualizado');
         $this->assertSame(200, $this->resendAs($owner));
+        $this->assertContains('Nome do festejo', $this->change()['changed']);
 
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
-        $this->assertNull($this->change()['sentAt'], 'Devolvida, ainda sem reenvio');
-        $this->assertSame(['Nome do festejo'], $this->change()['changed']);
 
-        $this->assertSame(200, $this->resendAs($owner));
-        $this->assertNotNull($this->change()['sentAt'], 'Reenviada sem corrigir, com a data do reenvio');
+        $this->app->em->clear();
+        $this->assertSame([], $this->change()['changed']);
     }
 
     // A faixa acima da ficha, na página de avaliação.

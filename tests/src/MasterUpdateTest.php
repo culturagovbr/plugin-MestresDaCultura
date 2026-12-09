@@ -262,23 +262,39 @@ class MasterUpdateTest extends TestCase
         );
     }
 
-    function testARefusedUpdateKeepsTheMasterInTheNetwork()
+    // O "não ok" reprova a alteração inteira: o cadastro segue aprovado como estava e a marca guarda os motivos.
+    function testARefusedUpdateKeepsTheApprovedMasterAsItWas()
     {
         $owner = $this->registration()->owner->user;
         $public = $this->publicData();
+        $version = \MDC\Services\ApprovedVersion::read($this->registrationId, \MDC\Services\ApprovedVersion::MASTER);
         $this->assertSame(200, $this->openAs($owner));
         $this->fill($this->name, 'Celina de Oxum');
         $this->assertSame(200, $this->resendAs($owner));
-        $this->login($this->userDirector->createUser('saasSuperAdmin'));
-        $this->assertSame(['Nome artístico'], ApprovedChange::of($this->registration())['changed'] ?? null, 'A faixa da moderadora');
 
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
 
+        $this->app->em->clear();
         $registration = $this->registration();
-        $this->assertSame(\MapasCulturais\Entities\Registration::STATUS_SENT, $registration->status);
+        $this->assertSame(\MapasCulturais\Entities\Registration::STATUS_APPROVED, $registration->status);
+        $this->assertSame('Celina', $registration->{$this->name}, 'A resposta volta à aprovada');
+        $this->assertEmpty($registration->editableFields, 'A edição fecha');
+        $this->assertSame($version, \MDC\Services\ApprovedVersion::read($this->registrationId, \MDC\Services\ApprovedVersion::MASTER), 'A versão aprovada não muda');
         $this->assertNotNull((new ProgramSeal)->relationOf($registration), 'Segue com o selo da Rede');
         $this->assertSame($public, $this->publicData(), 'Os dados públicos ficam');
-        $this->assertTrue($this->noticeFor($owner)['onTheAir'] ?? false, 'O aviso diz que segue na Rede');
+
+        $mark = ApprovedUpdate::markOf($this->registrationId);
+        $this->assertSame(ApprovedUpdate::MARK_REFUSED, $mark['situacao'] ?? null);
+        $this->assertEquals([['campo' => $this->name, 'titulo' => 'Nome artístico', 'motivo' => 'Não comprova.']], $mark['motivos'] ?? null);
+        $steps = array_column((array) json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\Moderation::HISTORY]), true), 'step');
+        $this->assertSame(['updated', 'updateRefused'], array_slice($steps, -2), 'Sem passo de aprovação');
+
+        $this->assertSame(200, $this->openAs($owner));
+        $this->assertSame($mark['motivos'], ApprovedUpdate::markOf($this->registrationId)['tentativaAnterior']['motivos'] ?? null, 'A nova tentativa sabe onde falhou');
+        $this->assertSame(200, $this->resendAs($owner));
+        $evaluation = $this->app->conn->fetchAssociative('SELECT status, evaluation_data FROM registration_evaluation WHERE id = ?', [$this->evaluationId]);
+        $this->assertSame(0, (int) $evaluation['status'], 'O parecer volta a rascunho');
+        $this->assertSame([], (array) json_decode((string) $evaluation['evaluation_data'], true), 'Sem as marcações anteriores');
     }
 
     function testAnApprovedUpdateRecordsItsDateForTheMasterAndTheCertificate()
@@ -311,6 +327,7 @@ class MasterUpdateTest extends TestCase
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
 
+        $this->assertSame(200, $this->openAs($owner));
         $this->fill($this->name, 'Celina das Águas');
         $this->assertSame(200, $this->resendAs($owner));
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
@@ -368,7 +385,7 @@ class MasterUpdateTest extends TestCase
         $this->assertSame([], $this->publicData(), 'Sem os dados públicos');
     }
 
-    function testDeletingAMasterReturnedInTheUpdateTakesHerOffTheNetwork()
+    function testDeletingAMasterWithARefusedUpdateTakesHerOffTheNetwork()
     {
         $owner = $this->registration()->owner->user;
         $this->assertSame(200, $this->openAs($owner));
@@ -377,7 +394,7 @@ class MasterUpdateTest extends TestCase
         $this->login($this->userDirector->createUser('saasSuperAdmin'));
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
         $agent = $this->registration()->owner->id;
-        $this->assertNotNull((new ProgramSeal)->relationOf($this->registration()), 'Devolvida, segue na Rede');
+        $this->assertNotNull((new ProgramSeal)->relationOf($this->registration()), 'Reprovada a alteração, segue na Rede');
 
         $this->asManagement(fn ($registration) => $registration->delete(true));
 

@@ -710,6 +710,48 @@ class FestivityFilesTest extends TestCase
         $this->assertSame([], \MDC\Services\ApprovedChange::of($this->registration())['changed'] ?? null, 'Sem mexer, nada aparece como alterado');
     }
 
+    // O "não ok" devolve o anexo e as fotos aprovados como estavam; o "ok" apaga os guardados.
+    function testARefusedUpdateGivesBackTheApprovedFilesAndAnApprovedOneDiscardsTheKept()
+    {
+        $this->addLaw();
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $this->fill($this->question, 'Sim');
+        $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $this->upload(\MDC\Services\FestivityPhotosField::GROUP, base64_decode(self::PNG), 'foto.png');
+        $this->releaseToCommittee($this->law);
+        $this->approve();
+        $files = fn () => $this->app->conn->fetchAllAssociative('SELECT id, grp, md5, private, parent_id FROM file WHERE object_type = ? AND object_id = ? ORDER BY id', [\MapasCulturais\Entities\Registration::class, $this->registrationId]);
+        $before = $files();
+        $answers = fn () => $this->app->conn->fetchAllKeyValue("SELECT key, value FROM registration_meta WHERE object_id = ? AND key LIKE 'field_%' ORDER BY key", [$this->registrationId]);
+        $approvedAnswers = $answers();
+        $owner = $this->registration()->owner->user;
+
+        $this->assertTrue(ApprovedUpdate::open($this->registration()));
+        $this->upload($this->law, '%PDF-1.4 lei nova');
+        $this->upload(\MDC\Services\FestivityPhotosField::GROUP, base64_decode(self::PNG), 'outra.png');
+        $this->fill($this->name, 'Celina de Iansã');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
+
+        $this->assertEquals($before, $files(), 'Os arquivos voltam com o mesmo id, grupo, conteúdo e privacidade');
+        $this->assertEquals($approvedAnswers, $answers(), 'As respostas voltam');
+        foreach ($before as $file) {
+            $this->assertFileExists($this->app->repo('RegistrationFile')->find($file['id'])->path, 'E seguem no disco');
+        }
+        $this->assertStringContainsString('lei municipal', file_get_contents($this->lawsOfTheEvent()[0]->path), 'O evento segue com a aprovada');
+
+        $this->assertTrue(ApprovedUpdate::open($this->registration()));
+        $kept = (int) $this->app->conn->fetchOne('SELECT id FROM file WHERE object_id = ? AND grp = ?', [$this->registrationId, \MDC\Services\ApprovedUpdateCopy::keptGroup($this->law)]);
+        $keptPath = $this->app->repo('RegistrationFile')->find($kept)->path;
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->approveAgain();
+
+        $this->assertSame(0, (int) $this->app->conn->fetchOne("SELECT count(*) FROM file WHERE object_id = ? AND grp LIKE 'mdc-guardado:%'", [$this->registrationId]), 'O ok apaga os guardados');
+        $this->assertFileDoesNotExist($keptPath, 'Também no disco');
+        $this->assertFalse($this->app->conn->fetchOne('SELECT 1 FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\ApprovedUpdateCopy::META]));
+    }
+
     function testTheTrashHidesTheCopiedFiles()
     {
         $this->addLaw();

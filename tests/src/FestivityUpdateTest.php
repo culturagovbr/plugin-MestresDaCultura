@@ -105,21 +105,18 @@ class FestivityUpdateTest extends TestCase
         $this->assertSame(self::UPDATED, ApprovedVersion::answer($this->registration(), $this->festivityName));
     }
 
-    function testARefusedUpdateKeepsTheApprovedFestivityOnTheAirAndGoesBackToTheOwner()
+    // O "não ok" reprova a alteração inteira: o festejo segue no ar e o cadastro aprovado como estava.
+    function testARefusedUpdateKeepsTheApprovedFestivityAsItWas()
     {
         $this->assertSame(200, $this->resendUpdated());
 
         $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
 
-        $this->assertSame(Registration::STATUS_SENT, $this->registration()->status);
-        $this->assertContains($this->name, (array) $this->registration()->editableFields);
+        $this->app->em->clear();
+        $this->assertSame(Registration::STATUS_APPROVED, $this->registration()->status);
+        $this->assertEmpty((array) $this->registration()->editableFields);
         $this->assertSame([Event::STATUS_ENABLED, self::NAME], [$this->event()->status, $this->event()->name], 'No ar com a versão aprovada');
-        $this->assertTrue($this->noticeFor($this->registration()->owner->user)['onTheAir'] ?? false, 'O aviso diz que segue no ar');
-
-        $this->assertSame(200, $this->resendAs($this->registration()->owner->user));
-        $this->approveAgain();
-
-        $this->assertSame([Event::STATUS_ENABLED, self::UPDATED], [$this->event()->status, $this->event()->name]);
+        $this->assertSame(\MDC\Services\ApprovedUpdate::MARK_REFUSED, \MDC\Services\ApprovedUpdate::markOf($this->registrationId)['situacao'] ?? null);
     }
 
     function testTheOpenUpdateSurvivesTheManagementReapplyingTheApproval()
@@ -189,20 +186,6 @@ class FestivityUpdateTest extends TestCase
         $this->assertSame(409, $this->openAs($this->registration()->owner->user));
     }
 
-    function testAManualApprovalOfAReturnedUpdatePublishesItAndClosesTheFields()
-    {
-        $this->assertSame(200, $this->resendUpdated());
-        $this->moderate([$this->document => 'valid', $this->name => 'invalid']);
-        $this->app->conn->executeStatement(
-            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
-            [$this->registrationId, ApprovedVersion::FESTIVITY]
-        );
-
-        $this->approveWithoutEvaluation();
-
-        $this->assertSame([Event::STATUS_ENABLED, self::UPDATED], [$this->event()->status, $this->event()->name]);
-        $this->assertEmpty((array) $this->registration()->editableFields);
-    }
 
     function testTheFichaOffersTheUpdateToTheOwner()
     {
