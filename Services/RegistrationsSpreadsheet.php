@@ -328,6 +328,10 @@ class RegistrationsSpreadsheet
             return fn ($value) => $value === null ? null : (filter_var($value, FILTER_VALIDATE_BOOLEAN) ? i::__('Sim') : i::__('Não'));
         }
 
+        if ($field->fieldType === 'links') {
+            return $list([AgentMediaView::class, 'linksAsCell']);
+        }
+
         return match ($field->config['entityField'] ?? null) {
             AgentMediaView::GALLERY => $list([self::class, 'galleryCell']),
             AgentMediaView::VIDEOS, AgentMediaView::LINKS => $list([AgentMediaView::class, 'linksAsCell']),

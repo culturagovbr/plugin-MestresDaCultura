@@ -82,6 +82,9 @@ class FestivityPublication
     const EVENT = 'mdcFestejoEvento';
     const REGISTRATION = 'mdcFestejoInscricao';
 
+    // No evento, os links e vídeos que a publicação criou, por id, como ela os gravou.
+    const LINKS = 'mdcFestejoLinks';
+
     // A situação da publicação na inscrição; fora dos metadados, lida e gravada só por SQL.
     const STATE = 'mdcFestejoPublicacao';
 
@@ -203,6 +206,7 @@ class FestivityPublication
             'evento' => i::__('O evento do festejo não foi gravado ou não ficou no ar.'),
             'agenda' => i::__('Os locais e os períodos da agenda não foram criados no evento.'),
             'arquivos' => i::__('Os arquivos do festejo não foram copiados para o evento.'),
+            'links' => i::__('Os links e os vídeos do festejo não foram gravados no evento.'),
             'campos' => i::__('Os campos reabertos da inscrição não foram fechados.'),
             'aviso' => i::__('O aviso de aprovação não saiu.'),
             'saida' => i::__('O festejo não saiu do ar.'),
@@ -213,7 +217,10 @@ class FestivityPublication
     /** @return array<string, array> o metadado privado do evento */
     static function eventMetadata(): array
     {
-        return [self::REGISTRATION => ['label' => i::__('Inscrição do festejo'), 'type' => 'integer', 'private' => true]];
+        return [
+            self::REGISTRATION => ['label' => i::__('Inscrição do festejo'), 'type' => 'integer', 'private' => true],
+            self::LINKS => ['label' => i::__('Links e vídeos do festejo'), 'type' => 'json', 'private' => true],
+        ];
     }
 
     // A chave do evento marcada na configuração do campo, sem conferência.
@@ -487,6 +494,7 @@ class FestivityPublication
 
         $this->within('agenda', fn () => (new FestivityAgenda)->publish($registration, $event, (array) ($version['answers'] ?? [])));
         $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? []), $version['photos'] ?? null));
+        $this->within('links', fn () => $this->publishLinks($registration, $event, (array) ($version['answers'] ?? [])));
 
         if ($isNew) {
             ApprovedVersion::store($registration->id, ApprovedVersion::FESTIVITY, $version);
@@ -725,6 +733,31 @@ class FestivityPublication
         }
 
         return $photos;
+    }
+
+    // Os links da versão, só os endereços da web, vão ao evento; os que a publicação criou e saíram, saem.
+    private function publishLinks(Registration $registration, Event $event, array $answers): void
+    {
+        $items = [];
+
+        foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
+            if ($field->fieldType === 'links') {
+                array_push($items, ...array_values((array) ($answers[$field->fieldName] ?? [])));
+            }
+        }
+
+        $items = array_values(array_filter($items, fn ($item) => AgentLinks::isWebAddress(trim((string) (((array) $item)['value'] ?? '')))));
+        $conn = App::i()->conn;
+        $created = (array) json_decode((string) $conn->fetchOne(
+            'SELECT value FROM event_meta WHERE object_id = :id AND key = :key',
+            ['id' => $event->id, 'key' => self::LINKS]
+        ), true);
+
+        AgentLinks::sync($event, $items, $created, fn (array $mine) => $conn->executeStatement(
+            "INSERT INTO event_meta (id, object_id, key, value) VALUES (nextval('event_meta_id_seq'), :id, :key, :value)
+             ON CONFLICT (object_id, key) DO UPDATE SET value = EXCLUDED.value",
+            ['id' => $event->id, 'key' => self::LINKS, 'value' => json_encode((object) $mine, JSON_UNESCAPED_UNICODE)]
+        ));
     }
 
     /** @return array<string, true> as chaves do evento que os tipos de campo próprios preenchem */

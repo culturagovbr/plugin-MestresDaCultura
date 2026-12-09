@@ -7,7 +7,8 @@ use MapasCulturais\Entity;
 
 /**
  * Links do agente gravados pelo campo `@links` do cadastro: só o grupo de links muda. Endereço de vídeo (YouTube,
- * Vimeo) vai para os vídeos, como no core, sem duplicar o que já está lá.
+ * Vimeo) vai para os vídeos, como no core, sem duplicar o que já está lá. No festejo, links e vídeos seguem a lista,
+ * mexendo só nos itens que ela mesma criou.
  */
 final class AgentLinks
 {
@@ -35,10 +36,61 @@ final class AgentLinks
         foreach ($wanted as $url => $title) {
             $item = new MetaList;
             $item->owner = $owner;
-            $item->group = self::isVideo($url) ? 'videos' : 'links';
+            $item->group = self::groupOf($url);
             $item->title = $title;
             $item->value = $url;
             $item->save(true);
+        }
+    }
+
+    /**
+     * Põe no dono os links e os vídeos da lista: tira e atualiza só os itens que ela criou e que seguem como ela os
+     * gravou; o item mudado por outra pessoa passa a ser dela. Sem duplicar endereço que já está no dono.
+     *
+     * @param array|object|string|null $value a lista, em arrays ou objetos com `value` e `title`
+     * @param array<int, array{value: string, title: string}> $created id => item, como a lista o gravou
+     * @param callable(array): void $store grava os itens da lista, no mesmo formato, a cada mudança
+     */
+    static function sync(Entity $owner, $value, array $created, callable $store): void
+    {
+        $wanted = self::items($value);
+        $mine = [];
+
+        foreach (['links', 'videos'] as $group) {
+            foreach ($owner->getMetaLists($group) as $saved) {
+                $item = ['value' => (string) $saved->value, 'title' => (string) $saved->title];
+
+                if (($created[$saved->id] ?? null) !== $item) {
+                    unset($wanted[$item['value']]);
+                    continue;
+                }
+
+                if (!isset($wanted[$item['value']]) || $group !== self::groupOf($item['value'])) {
+                    $saved->delete(true);
+                    continue;
+                }
+
+                if ($item['title'] !== $wanted[$item['value']]) {
+                    $saved->title = $item['title'] = $wanted[$item['value']];
+                    $saved->save(true);
+                }
+
+                $mine[$saved->id] = $item;
+                unset($wanted[$item['value']]);
+            }
+        }
+
+        $store($mine);
+
+        foreach ($wanted as $url => $title) {
+            $item = new MetaList;
+            $item->owner = $owner;
+            $item->group = self::groupOf($url);
+            $item->title = $title;
+            $item->value = $url;
+            $item->save(true);
+            $mine[$item->id] = ['value' => (string) $url, 'title' => (string) $title];
+            $store($mine);
         }
     }
 
@@ -75,8 +127,20 @@ final class AgentLinks
         return $items;
     }
 
+    // O grupo do dono que recebe o endereço.
+    private static function groupOf(string $url): string
+    {
+        return self::isVideo($url) ? 'videos' : 'links';
+    }
+
+    // Endereço da web, com http ou https.
+    static function isWebAddress(string $url): bool
+    {
+        return (bool) preg_match('#^https?://#i', $url);
+    }
+
     // A mesma regra do core para o endereço que vira vídeo.
-    private static function isVideo(string $url): bool
+    static function isVideo(string $url): bool
     {
         return strpos($url, 'youtube') > 0 || strpos($url, 'youtu.be') > 0 || strpos($url, 'vimeo') > 0;
     }
