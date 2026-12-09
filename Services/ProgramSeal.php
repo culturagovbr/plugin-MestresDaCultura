@@ -10,7 +10,7 @@ use MapasCulturais\Entities\Seal;
 
 /**
  * Selo do programa ("Mestra e Mestre das Culturas Tradicionais e Populares"): marca o agente do mestre aprovado e dá a página de certificado do
- * core. O id vem de MDC_SEAL_ID; o plugin aplica e retira o selo.
+ * core. O id vem de MDC_SEAL_ID; só o plugin aplica e retira o selo, sem os selos por proponente ou categoria do core.
  */
 class ProgramSeal
 {

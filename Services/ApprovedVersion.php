@@ -102,6 +102,22 @@ final class ApprovedVersion
     /** Condição SQL do mesmo critério, sobre a inscrição `r`; pede os parâmetros :approved, :sent e :version. */
     const PUBLIC_SQL = "(r.status = :approved OR (r.status = :sent AND EXISTS (SELECT 1 FROM registration_meta pv WHERE pv.object_id = r.id AND pv.key = :version)))";
 
+    // Outro cadastro do mesmo dono na mesma oportunidade, no ar, lido no banco.
+    static function anotherIsPublic(Registration $registration): bool
+    {
+        return (bool) App::i()->conn->fetchOne(
+            'SELECT 1 FROM registration r WHERE r.opportunity_id = :opportunity AND r.agent_id = :agent AND r.id <> :id AND ' . self::PUBLIC_SQL,
+            [
+                'opportunity' => $registration->opportunity->id,
+                'agent' => $registration->owner->id,
+                'id' => (int) $registration->id,
+                'approved' => Registration::STATUS_APPROVED,
+                'sent' => Registration::STATUS_SENT,
+                'version' => self::keyOf($registration),
+            ]
+        );
+    }
+
     static function store(int $registrationId, string $key, array $version): void
     {
         App::i()->conn->executeStatement(
