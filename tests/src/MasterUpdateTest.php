@@ -88,6 +88,39 @@ class MasterUpdateTest extends TestCase
         $this->assertSame(ApprovedUpdate::OPEN, ApprovedUpdate::situationOf($this->registration()));
     }
 
+    function testOpeningSendingAndApprovingRecordTheMarkOfTheUpdate()
+    {
+        $owner = $this->registration()->owner->user;
+        $mark = fn () => json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, 'mdcAlteracao']), true);
+        $this->assertNull($mark(), 'O primeiro cadastro aprovado não tem marca');
+
+        $this->assertSame(200, $this->openAs($owner));
+        $this->assertSame('aberta', $mark()['situacao'] ?? null);
+
+        $this->fill($this->name, 'Celina de Oxum');
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->assertSame('enviada', $mark()['situacao'] ?? null);
+        $this->assertTrue(ApprovedChange::isChange([$this->registrationId])[$this->registrationId], 'A moderação vê a alteração');
+        $this->assertSame('Aprovado · alteração em análise', \MDC\Services\RegistrationsTable::label(['status' => 10, 'editableFields' => [$this->name], 'editSentTimestamp' => '2026-12-09'], false, $mark()));
+
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = jsonb_set(value::jsonb, '{evaluatedAt}', '\"2025-12-01 10:00:00\"')::text WHERE object_id = ? AND key = ?",
+            [$this->registrationId, \MDC\Services\ApprovedVersion::MASTER]
+        );
+        $this->moderate([$this->document => 'valid', $this->name => 'valid']);
+        $this->assertSame('aprovada', $mark()['situacao'] ?? null);
+        $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()));
+    }
+
+    function testTheDbUpdateClosesTheUpdatesOpenedBeforeTheMark()
+    {
+        $this->app->conn->executeStatement("UPDATE registration SET editable_fields = :fields WHERE id = :id", ['fields' => json_encode([$this->name]), 'id' => $this->registrationId]);
+
+        $this->runUpdate('mdc: fecha as alterações abertas antes da marca da alteração', $this->registration()->opportunity);
+
+        $this->assertEmpty((array) $this->registration()->editableFields);
+    }
+
     function testTheResentUpdateGoesBackToTheModeratorAndTheApprovalClosesIt()
     {
         $owner = $this->registration()->owner->user;

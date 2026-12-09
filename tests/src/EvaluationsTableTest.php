@@ -8,7 +8,6 @@ use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Request;
 use MDC\Services\EvaluationsTable;
 use MDC\Services\Moderation;
-use MDC\Services\ApprovedVersion;
 use MDC\Services\ProgramOpportunities;
 use Tests\Abstract\TestCase;
 use Tests\Builders\PhasePeriods\ConcurrentEndingAfter;
@@ -152,7 +151,7 @@ class EvaluationsTableTest extends TestCase
         $this->assertSame('20/10/2026 14:35', $row['evaluation'][EvaluationsTable::SENT] ?? null);
     }
 
-    // A lista diz se o cadastro em moderação já foi aprovado antes (alteração) ou não, com ou sem parecer.
+    // A lista diz, pela marca da alteração, se o cadastro em moderação é alteração ou cadastro novo.
     function testTheListTellsAChangeOfAnApprovedRegistration()
     {
         $phase = $this->evaluationPhaseWithASentEvaluation();
@@ -165,10 +164,9 @@ class EvaluationsTableTest extends TestCase
         $this->app->conn->insert('registration_meta', [
             'id' => $this->app->conn->fetchOne("SELECT nextval('registration_meta_id_seq')"),
             'object_id' => $row['registration']['id'],
-            'key' => ApprovedVersion::FESTIVITY,
-            'value' => '{}',
+            'key' => \MDC\Services\ApprovedUpdate::MARK,
+            'value' => '{"situacao": "enviada"}',
         ]);
-        $this->app->conn->executeStatement('UPDATE registration SET edit_sent_timestamp = now() WHERE id = ?', [$row['registration']['id']]);
 
         [$row] = $this->listRows($phase) + [null];
         $this->assertSame('Alteração de cadastro', $row['registration'][EvaluationsTable::CHANGE] ?? null);
