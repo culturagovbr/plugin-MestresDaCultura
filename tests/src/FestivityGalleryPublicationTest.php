@@ -5,16 +5,18 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\EventFile;
 use MapasCulturais\Entities\MetaList;
 use MDC\Services\AgentLinks;
+use MDC\Services\FestivityFields;
 use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityPhotosField;
+use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
- * Na aprovação, as fotos do festejo vão para a galeria do evento, uma cópia por foto, e os links e os vídeos da resposta
- * vão para as listas do evento; o que a publicação criou e saiu da resposta sai, e o que a gestão pôs fica.
+ * Na aprovação, as fotos do festejo vão para a galeria do evento, uma cópia por foto, e o vídeo, os links e os vídeos
+ * da resposta vão para as listas do evento; o que a publicação criou e saiu da resposta sai, e o que a gestão pôs fica.
  */
 class FestivityGalleryPublicationTest extends TestCase
 {
@@ -26,12 +28,14 @@ class FestivityGalleryPublicationTest extends TestCase
 
     private string $photos;
     private string $links;
+    private string $video;
 
     protected function setUp(): void
     {
         parent::setUp();
         $this->createFestivityRegistration();
         $this->photos = $this->addFestivityField(FestivityPhotosField::SLUG, visible: true);
+        $this->video = $this->addFestivityField('url', visible: true, config: ['mdcRole' => FestivityFields::VIDEO_ROLE]);
         $this->links = $this->addFestivityField('links', visible: true, config: ['title' => 'true']);
     }
 
@@ -165,6 +169,91 @@ class FestivityGalleryPublicationTest extends TestCase
             $this->lists(),
             'A matéria que saiu da resposta sai; o link da gestão fica'
         );
+    }
+
+    function testTheVideoGoesToTheEventVideos()
+    {
+        $registration = $this->registration();
+        $registration->{$this->video} = 'https://vimeo.com/123';
+        $this->asSystem(fn () => $registration->save(true));
+        $this->answerLinks(['https://jornal.example/materia']);
+
+        $this->approve();
+
+        $this->assertSame(['links' => ['https://jornal.example/materia'], 'videos' => ['https://vimeo.com/123']], $this->lists());
+    }
+
+    function testTheModerationShowsTheVideoAsAThumbnail()
+    {
+        $registration = $this->registration();
+        $field = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($this->video, 6));
+        $controller = $this->app->controller('embedtools');
+        $controller->action = 'registrationview';
+        $this->app->view->controller = $controller;
+        $result = [$this->video => 'https://www.youtube.com/watch?v=historia'];
+        $config = $field->jsonSerialize();
+
+        $this->app->applyHookBoundTo($registration, 'entity(Registration).jsonSerialize', [&$result]);
+
+        $this->assertStringContainsString('<img src="https://img.youtube.com/vi/historia/', $result[$this->video]);
+        $this->assertStringContainsString('Vídeo do festejo', $result[$this->video]);
+        $this->assertSame(FestivityFields::VIDEO_ROLE, $config['fieldType'], 'O v1 mostra o HTML no lugar do link');
+    }
+
+    function testTheSpreadsheetListsThePhotosTheVideoAndTheLinks()
+    {
+        $photo = $this->uploadPhoto('Cortejo');
+        $registration = $this->registration();
+        $registration->{$this->video} = 'https://vimeo.com/123';
+        $this->asSystem(fn () => $registration->save(true));
+        $this->answerLinks(['https://jornal.example/materia']);
+        $this->setStatus('send');
+        $file = $this->app->repo('RegistrationFile')->find($photo);
+        $select = "number,{$this->photos},{$this->video},{$this->links}";
+
+        $row = $this->asSystem(function () use ($registration, $select) {
+            $job = $this->app->enqueueOrReplaceJob(RegistrationsSpreadsheet::JOB, [
+                'owner' => $registration->opportunity,
+                'authenticatedUser' => $this->app->user,
+                'extension' => 'csv',
+                'entityClassName' => \MapasCulturais\Entities\Registration::class,
+                'query' => ['@select' => $select, '@opportunity' => $registration->opportunity->id],
+            ]);
+            $type = $this->app->getRegisteredJobType(RegistrationsSpreadsheet::JOB);
+            (new \ReflectionProperty($type, 'page'))->setValue($type, 1);
+
+            return array_column($type->getBatch($job), null, 'number')[$registration->number] ?? [];
+        });
+
+        $this->assertSame("Cortejo: {$file->url}", $row[$this->photos] ?? null, 'Como a galeria das Mestras e Mestres');
+        $this->assertSame('https://vimeo.com/123', $row[$this->video] ?? null);
+        $this->assertSame('Sobre https://jornal.example/materia: https://jornal.example/materia', $row[$this->links] ?? null, 'Como os links das Mestras e Mestres');
+    }
+
+    function testTheVideoTakesOnlyYouTubeOrVimeo()
+    {
+        $registration = $this->registration();
+        $registration->{$this->video} = 'https://jornal.example/materia';
+
+        $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null);
+
+        $registration->{$this->video} = 'javascript:alert("youtube")';
+        $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null);
+
+        $registration->{$this->video} = 'https://youtu.be/samba';
+        $this->assertArrayNotHasKey($this->video, $registration->getValidationErrors());
+    }
+
+    function testOnlyWebAddressesGoToTheEvent()
+    {
+        $registration = $this->registration();
+        $registration->{$this->video} = 'javascript:alert("youtube")';
+        $this->asSystem(fn () => $registration->save(true));
+        $this->answerLinks(['javascript:alert(1)', 'https://jornal.example/materia']);
+
+        $this->approve();
+
+        $this->assertSame(['links' => ['https://jornal.example/materia'], 'videos' => []], $this->lists());
     }
 
     function testTheAnswerOfAHiddenFieldStaysOut()
