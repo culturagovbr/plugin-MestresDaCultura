@@ -327,6 +327,13 @@ final class RegistrationForm
             }
         });
 
+        // O campo do vídeo do festejo sai com o tipo próprio, para o v1 mostrar o HTML da miniatura.
+        $app->hook('entity(RegistrationFieldConfiguration).jsonSerialize', function (&$result) use ($isV1Reading) {
+            if ($isV1Reading() && ($this->config['mdcRole'] ?? null) === Services\FestivityFields::VIDEO_ROLE) {
+                $result['fieldType'] = Services\FestivityFields::VIDEO_ROLE;
+            }
+        });
+
         $app->hook('entity(Registration).jsonSerialize', function (&$result) use ($isV1Reading, $plugin) {
             /** @var Registration $this */
             if (!$isV1Reading()) {
@@ -339,6 +346,14 @@ final class RegistrationForm
                     if (is_array($result[$field->fieldName] ?? null)) {
                         $result[$field->fieldName] = $type::toHtml($result[$field->fieldName], $this);
                     }
+                }
+            }
+
+            // O vídeo do festejo vai em miniatura, como os vídeos do agente.
+            foreach (Services\FestivityFields::videoFields($this->opportunity) as $field) {
+                if (is_string($result[$field->fieldName] ?? null) && trim($result[$field->fieldName]) !== '') {
+                    $video = ['value' => trim($result[$field->fieldName]), 'title' => i::__('Vídeo do festejo')];
+                    $result[$field->fieldName] = Services\AgentMediaView::videos([$video]);
                 }
             }
 

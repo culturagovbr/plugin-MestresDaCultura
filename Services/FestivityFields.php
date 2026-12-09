@@ -7,7 +7,9 @@ use Doctrine\DBAL\Exception\InvalidFieldNameException;
 use Doctrine\DBAL\Exception\TableNotFoundException;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Event;
+use MapasCulturais\Entities\Opportunity;
 use MapasCulturais\Entities\Registration;
+use MapasCulturais\Entities\RegistrationFieldConfiguration;
 use MapasCulturais\i;
 use MDC\Entities\Node;
 
@@ -109,6 +111,9 @@ class FestivityFields
     const PUBLIC_PHONE = 'mdcFestejoTelefone';
 
     const CONSENT = 'mdcFestejoAceite';
+
+    // A marca (`config.mdcRole`) do campo do vídeo do festejo.
+    const VIDEO_ROLE = 'festivity-video';
 
     // As redes sociais do evento, na ordem do formulário.
     const NETWORKS = ['instagram', 'twitter', 'facebook', 'vimeo', 'youtube', 'linkedin', 'spotify', 'pinterest', 'tiktok', 'fediverso'];
@@ -371,6 +376,15 @@ class FestivityFields
     static function accessibility(): array
     {
         return self::load('festejos-acessibilidade');
+    }
+
+    /** @return list<RegistrationFieldConfiguration> os campos do vídeo do festejo na oportunidade */
+    static function videoFields(?Opportunity $opportunity): array
+    {
+        return array_values(array_filter(
+            $opportunity?->registrationFieldConfigurations ?? [],
+            fn ($field) => (((array) $field->config)['mdcRole'] ?? null) === self::VIDEO_ROLE
+        ));
     }
 
     /** @return list<string> os espaços de acolhimento */

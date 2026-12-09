@@ -735,10 +735,16 @@ class FestivityPublication
         return $photos;
     }
 
-    // Os links da versão, só os endereços da web, vão ao evento; os que a publicação criou e saíram, saem.
+    // O vídeo e os links da versão, só os endereços da web, vão ao evento; os que a publicação criou e saíram, saem.
     private function publishLinks(Registration $registration, Event $event, array $answers): void
     {
         $items = [];
+
+        foreach (FestivityFields::videoFields($registration->opportunity) as $field) {
+            if ($url = trim((string) ($answers[$field->fieldName] ?? ''))) {
+                $items[] = ['title' => i::__('Vídeo do festejo'), 'value' => $url];
+            }
+        }
 
         foreach ($registration->opportunity->registrationFieldConfigurations as $field) {
             if ($field->fieldType === 'links') {

@@ -77,7 +77,7 @@ class AgentMediaView
 
     // Vídeos do YouTube e do Vimeo em miniatura com o título, como na galeria do dono; os outros, um por linha, com a
     // marcação que o v1 usa para `@links`.
-    private static function videos(array $videos): string
+    static function videos(array $videos): string
     {
         $thumbs = '';
         $lines = '';
