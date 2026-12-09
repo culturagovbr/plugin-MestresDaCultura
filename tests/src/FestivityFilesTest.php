@@ -657,7 +657,8 @@ class FestivityFilesTest extends TestCase
 
         $this->assertTrue(ApprovedUpdate::open($this->registration()));
         $this->login($this->app->repo('User')->find($owner->id));
-        $file = $this->app->repo('RegistrationFile')->find($first);
+        $copy = (int) $this->app->conn->fetchOne('SELECT id FROM file WHERE object_id = ? AND grp = ? AND parent_id IS NULL', [$this->registrationId, $this->law]);
+        $file = $this->app->repo('RegistrationFile')->find($copy);
         $this->assertTrue($file->owner->canUser('sendEditableFields'));
         $file->owner->canUser('modify');
         $this->assertTrue($file->canUser('remove'), 'Aberto, o dono troca');
@@ -670,6 +671,43 @@ class FestivityFilesTest extends TestCase
         $this->assertNotSame($first, $second);
         $this->assertStringContainsString('lei nova', file_get_contents($this->lawsOfTheEvent()[0]->path));
         $this->assertCount(1, $this->lawsOfTheEvent());
+    }
+
+    // Ao abrir a alteração, o anexo e a foto aprovados ficam guardados com o mesmo id e a pessoa edita cópias idênticas.
+    function testOpeningTheUpdateKeepsTheApprovedFilesAndGivesIdenticalPrivateCopies()
+    {
+        $this->addLaw();
+        $this->fill($this->document, '123');
+        $this->fill($this->name, 'Celina');
+        $this->fill($this->question, 'Sim');
+        $law = $this->upload($this->law, '%PDF-1.4 lei municipal');
+        $photo = $this->upload(\MDC\Services\FestivityPhotosField::GROUP, base64_decode(self::PNG), 'foto.png');
+        $this->releaseToCommittee($this->law);
+        $this->approve();
+        $answers = $this->app->conn->fetchAllKeyValue("SELECT key, value FROM registration_meta WHERE object_id = ? AND key LIKE 'field_%'", [$this->registrationId]);
+        $owner = $this->registration()->owner->user;
+
+        $this->assertTrue(ApprovedUpdate::open($this->registration()));
+
+        $file = fn (int $id) => $this->app->conn->fetchAssociative('SELECT grp, md5, private FROM file WHERE id = ?', [$id]);
+        $copy = fn (string $group) => $this->app->conn->fetchAssociative('SELECT id, md5, private FROM file WHERE object_id = ? AND grp = ? AND parent_id IS NULL', [$this->registrationId, $group]);
+
+        foreach ([$law => $this->law, $photo => \MDC\Services\FestivityPhotosField::GROUP] as $id => $group) {
+            $this->assertSame(\MDC\Services\ApprovedUpdateCopy::keptGroup($group), $file($id)['grp'], "O original de {$group} fica guardado com o mesmo id");
+            $this->assertNotSame($id, $copy($group)['id']);
+            $this->assertSame($file($id)['md5'], $copy($group)['md5'], 'A cópia é idêntica');
+            $this->assertTrue((bool) $copy($group)['private'], 'E privada');
+        }
+
+        $kept = json_decode((string) $this->app->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = ? AND key = ?', [$this->registrationId, \MDC\Services\ApprovedUpdateCopy::META]), true);
+        $this->assertSame([$this->law => [$law], \MDC\Services\FestivityPhotosField::GROUP => [$photo]], $kept['arquivos']);
+        $this->assertEquals($answers, array_intersect_key(array_filter($kept['respostas'], 'is_string'), $answers), 'As respostas guardadas como estavam');
+
+        $this->login($this->app->repo('User')->find($owner->id));
+        $this->assertFalse($this->app->repo('RegistrationFile')->find($law)->canUser('remove'), 'O guardado não sai');
+
+        $this->assertSame(200, $this->resendAs($owner));
+        $this->assertSame([], \MDC\Services\ApprovedChange::of($this->registration())['changed'] ?? null, 'Sem mexer, nada aparece como alterado');
     }
 
     function testTheTrashHidesTheCopiedFiles()
