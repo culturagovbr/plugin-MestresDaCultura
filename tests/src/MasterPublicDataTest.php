@@ -116,6 +116,41 @@ class MasterPublicDataTest extends TestCase
         $this->app->enableAccessControl();
     }
 
+    // A troca de status de outro cadastro da pessoa não tira do ar o cadastro aprovado: o selo e os dados ficam.
+    function testAnotherRegistrationOfThePersonDoesNotTakeTheApprovedOneOffTheAir()
+    {
+        $old = $this->registration();
+        $this->setStatus($old, 'setStatusToInvalid');
+        $new = $this->registration();
+        $agentId = $new->owner->id;
+        $this->app->conn->executeStatement('UPDATE registration SET agent_id = :agent WHERE id = :id', ['agent' => $agentId, 'id' => $old->id]);
+        $this->setStatus($new, 'setStatusToApproved');
+        $this->assertSame('Mestra Maria', $this->agent($agentId)->{MasterPublicData::KNOWN_AS});
+
+        $this->setStatus($old, 'setStatusToSent');
+
+        $agent = $this->agent($agentId);
+        $this->assertSame('Mestra Maria', $agent->{MasterPublicData::KNOWN_AS}, 'Os dados públicos seguem');
+        $this->assertTrue((new ProgramSeal)->isGivenTo($agentId), 'O selo segue');
+    }
+
+    // Sem outro cadastro no ar, a saída do aprovado tira o selo e os dados da pessoa.
+    function testTheLastApprovedRegistrationTakesThePersonOffTheAir()
+    {
+        $old = $this->registration();
+        $this->setStatus($old, 'setStatusToInvalid');
+        $new = $this->registration();
+        $agentId = $new->owner->id;
+        $this->app->conn->executeStatement('UPDATE registration SET agent_id = :agent WHERE id = :id', ['agent' => $agentId, 'id' => $old->id]);
+        $this->setStatus($new, 'setStatusToApproved');
+
+        $this->setStatus($new, 'setStatusToSent');
+
+        $agent = $this->agent($agentId);
+        $this->assertSame('', (string) $agent->{MasterPublicData::KNOWN_AS}, 'Os dados públicos saem');
+        $this->assertFalse((new ProgramSeal)->isGivenTo($agentId), 'O selo sai');
+    }
+
     function testTheApprovalPublishesTheProgramData()
     {
         $registration = $this->registration();
