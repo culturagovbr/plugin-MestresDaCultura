@@ -486,7 +486,7 @@ class FestivityPublication
         }
 
         $this->within('agenda', fn () => (new FestivityAgenda)->publish($registration, $event, (array) ($version['answers'] ?? [])));
-        $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? [])));
+        $this->within('arquivos', fn () => (new FestivityFiles)->publish($registration, $event, (array) ($version['files'] ?? []), $version['photos'] ?? null));
 
         if ($isNew) {
             ApprovedVersion::store($registration->id, ApprovedVersion::FESTIVITY, $version);
@@ -710,7 +710,21 @@ class FestivityPublication
             }
         }
 
-        return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields] + ApprovedVersion::answersAndFiles($registration);
+        return ['evaluatedAt' => $evaluatedAt, 'fields' => $fields, 'photos' => $this->photosOf($registration)] + ApprovedVersion::answersAndFiles($registration);
+    }
+
+    /** @return list<array{id: int, name: string}> as fotos dos campos de fotos que a inscrição exibe */
+    private function photosOf(Registration $registration): array
+    {
+        $photos = [];
+
+        foreach (FestivityPhotosField::fieldsOf($registration) as $field) {
+            foreach (FestivityPhotosField::photos((array) $registration->{$field->fieldName}, $registration) as $file) {
+                $photos[] = ['id' => $file->id, 'name' => $file->name];
+            }
+        }
+
+        return $photos;
     }
 
     /** @return array<string, true> as chaves do evento que os tipos de campo próprios preenchem */

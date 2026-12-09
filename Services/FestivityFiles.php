@@ -32,6 +32,9 @@ final class FestivityFiles
     // Quantos anexos vão a um grupo do evento que não é único.
     const MAX_PER_GROUP = 3;
 
+    // O nome base das fotos do festejo copiadas para a galeria do evento, seguido do id da foto.
+    const PHOTOS_BASE = 'galeria-do-festejo';
+
     // O maior lado da imagem regravada, em pixels.
     const PHOTO_MAX_SIZE = 2000;
 
@@ -58,16 +61,18 @@ final class FestivityFiles
     }
 
     /**
-     * Põe no evento publicado os anexos marcados da versão aprovada: mantém a cópia da mesma origem, troca a de origem
-     * nova, tira a do anexo sem arquivo e deixa as cópias públicas.
+     * Põe no evento publicado os anexos marcados e as fotos da versão aprovada: mantém a cópia da mesma origem, troca
+     * a de origem nova, tira a do anexo sem arquivo e a da foto que saiu, e deixa as cópias públicas. Sem a lista de
+     * fotos, as cópias das fotos ficam como estão; cópia que não é de anexo nem de foto fica sempre.
      *
      * @param array<string, array{id: int, name: string}> $files os anexos da versão, por grupo do anexo
+     * @param ?list<array{id: int, name: string}> $photos as fotos da versão
      */
-    function publish(Registration $registration, Event $event, array $files): void
+    function publish(Registration $registration, Event $event, array $files, ?array $photos = null): void
     {
         $marked = self::marked($registration->opportunity);
         $copies = $this->copiesOf($event);
-        $unmarked = array_filter($copies, fn ($copy) => !isset($marked[$copy['rfc']]));
+        $unmarked = array_filter($copies, fn ($copy) => str_starts_with($copy['rfc'], 'rfc_') && !isset($marked[$copy['rfc']]));
         $this->remove($event, array_keys($unmarked));
         $copies = array_diff_key($copies, $unmarked);
         $this->setPrivacy($event, array_keys($copies), private: false);
@@ -105,6 +110,10 @@ final class FestivityFiles
             }
         }
 
+        if ($photos !== null) {
+            $failure ??= $this->publishPhotos($registration, $event, $photos, $copies);
+        }
+
         $this->store($event, $copies);
 
         try {
@@ -116,6 +125,46 @@ final class FestivityFiles
         if ($failure) {
             throw $failure;
         }
+    }
+
+    /**
+     * Uma cópia por foto, na galeria do evento: tira a da foto que saiu e copia a que falta; devolve o primeiro erro.
+     *
+     * @param list<array{id: int}> $photos
+     * @param array<int, array{rfc: string, file: int, group?: string}> $copies as cópias do evento, atualizadas aqui
+     */
+    private function publishPhotos(Registration $registration, Event $event, array $photos, array &$copies): ?\Throwable
+    {
+        $group = FestivityPhotosField::GROUP;
+        $sources = array_map(fn ($photo) => (int) ($photo['id'] ?? 0), $photos);
+        $current = array_filter($copies, fn ($copy) => $copy['rfc'] === $group);
+        $stale = array_filter($current, fn ($copy) => !in_array($copy['file'], $sources, true));
+        $failure = null;
+
+        try {
+            $this->remove($event, array_keys($stale));
+            $copies = array_diff_key($copies, $stale);
+        } catch (\Throwable $error) {
+            $failure = $error;
+        }
+
+        $copied = array_column(array_diff_key($current, $stale), 'file');
+
+        foreach ($sources as $source) {
+            if (!$source || in_array($source, $copied, true)) {
+                continue;
+            }
+
+            try {
+                $copy = $this->copyFrom($registration, $event, $group, $group, self::PHOTOS_BASE . "-{$source}", $source);
+                $copies[$copy->id] = ['rfc' => $group, 'file' => $source, 'group' => $group];
+                $this->store($event, $copies);
+            } catch (\Throwable $error) {
+                $failure ??= $error;
+            }
+        }
+
+        return $failure;
     }
 
     // As cópias do evento fora do ar ficam privadas.
@@ -141,7 +190,7 @@ final class FestivityFiles
     }
 
     // Copia o arquivo do anexo da inscrição para o grupo do evento, por um temporário, com o nome dado e o título do
-    // anexo; a imagem é regravada.
+    // anexo (na foto, a legenda dela); a imagem é regravada.
     private function copyFrom(Registration $registration, Event $event, string $attachment, string $group, string $base, int $source): EventFile
     {
         $original = App::i()->repo('RegistrationFile')->find($source);
@@ -173,7 +222,7 @@ final class FestivityFiles
 
             $file->owner = $event;
             $file->group = $group;
-            $file->description = $this->titleOf($registration, $attachment);
+            $file->description = $attachment === FestivityPhotosField::GROUP ? (string) $original->description : $this->titleOf($registration, $attachment);
             $file->save(true);
 
             return $file;
