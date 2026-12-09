@@ -70,7 +70,7 @@ $this->import('
                             <button type="button" class="button button--primary" :disabled="discarding" @click="discardUpdate()">{{ discarding ? say('descartando') : say('descartar confirmar') }}</button>
                         </template>
                         <template #button="modal">
-                            <button type="button" class="button button--text-danger" @click="modal.open()">{{ say('descartar atualização') }}</button>
+                            <button type="button" class="button button--text button--text-danger" @click="modal.open()">{{ say('descartar atualização') }}</button>
                         </template>
                     </mc-modal>
                 </div>
