@@ -6,6 +6,7 @@ use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationEvaluation;
 use MapasCulturais\Entities\User;
+use MapasCulturais\i;
 use MDC\Services\FestivityPublication;
 use MDC\Services\ApprovedUpdate;
 use MDC\Services\ApprovedVersion;
@@ -132,12 +133,20 @@ class FestivityUpdateTest extends TestCase
 
     function testTheOwnerSeesTheEditScreenWithTheFestivityApproved()
     {
-        $this->open();
-        $this->login($this->registration()->owner->user);
-        $this->app->reset();
-        $this->app->run($this->requestFactory->GET('registration', 'registrationEdit', [$this->registrationId]), false);
+        global $i18n;
+        $translations = isset($i18n['default']) ? clone $i18n['default'] : null;
 
-        $this->assertSame(200, $this->app->response->getStatusCode());
+        try {
+            $this->open();
+            $this->login($this->registration()->owner->user);
+            $this->app->reset();
+            $this->app->run($this->requestFactory->GET('registration', 'registrationEdit', [$this->registrationId]), false);
+
+            $this->assertSame(200, $this->app->response->getStatusCode());
+            $this->assertSame('Quer enviar a alteração do festejo?', i::__('Quer enviar sua inscrição?'), 'O envio diz que é uma alteração');
+        } finally {
+            $i18n['default'] = $translations;
+        }
     }
 
     function testOnlyTheOwnerOpensTheUpdate()

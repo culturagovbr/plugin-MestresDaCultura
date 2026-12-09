@@ -141,6 +141,8 @@ class MasterUpdateTest extends TestCase
         $this->assertContains(Moderation::MAIL_UPDATE_APPROVED, $this->queuedTemplates());
         $this->assertCount(1, array_keys($this->queuedTemplates(), Moderation::MAIL_APPROVED), 'Sem "você agora faz parte da Rede" de novo');
         $this->assertSame(ApprovedUpdate::AVAILABLE, ApprovedUpdate::situationOf($this->registration()));
+        $steps = array_column(Moderation::history($this->registration()), 'step');
+        $this->assertSame([Moderation::STEP_UPDATED, Moderation::STEP_UPDATE_APPROVED], array_slice($steps, -2), 'O histórico diz "alteração aprovada"');
     }
 
     function testTheDbUpdateClosesTheUpdatesOpenedBeforeTheMark()

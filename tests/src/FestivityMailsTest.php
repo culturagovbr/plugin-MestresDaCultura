@@ -135,6 +135,6 @@ class FestivityMailsTest extends TestCase
 
         $notices = implode(' ', [...$this->noticesOf($this->masters->owner->user), ...$this->noticesOf($valuer)]);
         $this->assertStringContainsString('Seu cadastro na Rede Nacional de Mestras e Mestres foi aprovado.', $notices);
-        $this->assertStringContainsString('foi corrigido e reenviado pelo mestre.', $notices);
+        $this->assertStringContainsString('foi corrigido e reenviado pela Mestra ou pelo Mestre.', $notices);
     }
 }
