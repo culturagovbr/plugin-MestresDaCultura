@@ -3,8 +3,8 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
-use MDC\Hooks\ProgramForm;
 use MDC\Services\ActingField;
+use MestresDaCultura\Hooks\ProgramForm;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\UserDirector;
