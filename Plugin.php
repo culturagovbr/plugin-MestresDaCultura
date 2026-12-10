@@ -164,7 +164,6 @@ class Plugin extends \MapasCulturais\Plugin
 
     private function hookTheProgram(): void
     {
-        Hooks\Tree::register($this);
         Hooks\RegistrationForm::register($this);
         Hooks\SubsiteIsolation::register($this);
         Hooks\FixedOpportunityLock::register($this);
