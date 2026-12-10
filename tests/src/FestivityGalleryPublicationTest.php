@@ -257,6 +257,14 @@ class FestivityGalleryPublicationTest extends TestCase
         $registration->{$this->video} = [['value' => 'javascript:alert("youtube")', 'title' => 'Samba']];
         $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null);
 
+        foreach (['https://exemplo.com/youtube', 'https://youtube.exemplo.com/samba', 'https://exemplo.com/?v=vimeo.com'] as $url) {
+            $registration->{$this->video} = [['value' => $url, 'title' => 'Samba']];
+            $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null, $url);
+        }
+
+        $registration->{$this->video} = [['value' => 'https://m.youtube.com/watch?v=samba', 'title' => 'Samba'], ['value' => 'https://player.vimeo.com/video/123', 'title' => 'Cortejo']];
+        $this->assertArrayNotHasKey($this->video, $registration->getValidationErrors(), 'Subdomínio do YouTube e do Vimeo');
+
         $registration->{$this->video} = [$samba, ['value' => 'https://vimeo.com/123', 'title' => '']];
         $this->assertSame(['Informe o título do vídeo.'], $registration->getValidationErrors()[$this->video] ?? null);
 
