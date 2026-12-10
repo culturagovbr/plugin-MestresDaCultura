@@ -155,6 +155,11 @@ class Plugin extends \MapasCulturais\Plugin
         if (static::isOn()) {
             $this->hookTheProgram();
         }
+
+        // Na linha de comando e na tela embutida do subsite dos Mestres, liga os ganchos do tema.
+        if (static::onTheCommandLine() || (self::inTheSubsite() && !self::isTheme())) {
+            \MestresDaCultura\Theme::hookTheProgram($this);
+        }
     }
 
     private function hookTheProgram(): void
@@ -162,7 +167,6 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\Tree::register($this);
         Hooks\RegistrationForm::register($this);
         Hooks\Management::register($this);
-        Hooks\PanelMenu::register($this);
         Hooks\SubsiteIsolation::register($this);
         Hooks\FixedOpportunityLock::register($this);
         Hooks\ProgramForm::register($this);

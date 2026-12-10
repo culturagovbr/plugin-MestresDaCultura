@@ -44,7 +44,7 @@ class PanelSummary
     }
 
     /**
-     * Os atalhos da gestão da oportunidade, os mesmos do menu do painel (MDC\Hooks\PanelMenu::addManagementShortcuts).
+     * Os atalhos da gestão da oportunidade, os mesmos do menu do painel (Hooks\PanelMenu do tema).
      *
      * @return array<array{route: string, params?: array, icon: string, label: string}>
      */
