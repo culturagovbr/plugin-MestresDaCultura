@@ -376,23 +376,22 @@ class Moderation
     }
 
     /**
-     * O caminho do cadastro na moderação: o envio e os passos guardados.
+     * O caminho do cadastro na moderação, por data: os passos guardados e, sem envio guardado, o último envio.
      *
      * @return list<array{step: string, at: string, fields?: int}> com a data em d/m/Y H:i
      */
     static function history(Registration $registration): array
     {
-        $sent = ['step' => self::STEP_SENT, 'at' => $registration->sentTimestamp?->format(DATE_ATOM)];
-        $steps = [];
+        $stored = array_values(array_filter(self::stored($registration->id), fn ($entry) => !empty($entry['at'])));
 
-        foreach ([$sent, ...self::stored($registration->id)] as $entry) {
-            if (!empty($entry['at'])) {
-                $steps[] = ['step' => (string) ($entry['step'] ?? ''), 'at' => date('d/m/Y H:i', strtotime($entry['at']))]
-                    + (isset($entry['fields']) ? ['fields' => (int) $entry['fields']] : []);
-            }
+        if (!in_array(self::STEP_SENT, array_column($stored, 'step'), true) && $registration->sentTimestamp) {
+            array_unshift($stored, ['step' => self::STEP_SENT, 'at' => $registration->sentTimestamp->format(DATE_ATOM)]);
         }
 
-        return $steps;
+        usort($stored, fn ($a, $b) => strtotime($a['at']) <=> strtotime($b['at']));
+
+        return array_map(fn ($entry) => ['step' => (string) ($entry['step'] ?? ''), 'at' => date('d/m/Y H:i', strtotime($entry['at']))]
+            + (isset($entry['fields']) ? ['fields' => (int) $entry['fields']] : []), $stored);
     }
 
     /** Acrescenta ao histórico da inscrição um passo da moderação, com a data de agora, numa só instrução. */

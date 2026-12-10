@@ -28,6 +28,7 @@ final class Moderation
         self::returnRefusedRegistrations($plugin);
         self::reopenEvaluationOnResend($plugin);
         self::reopenTheUndoneRefusal($plugin);
+        self::recordEachSend($plugin);
         self::warnAboutThePreviousRefusal($plugin);
         self::validateOnlyTheReopenedFields($plugin);
         self::validateTheResend($plugin);
@@ -444,6 +445,17 @@ final class Moderation
             ];
             $this->enqueueScript('components', 'mdc-registration-previous-refusal', 'js/registration-previous-refusal.js', ['registration-edition']);
         }, 1000);
+    }
+
+    // Cada envio do formulário do programa entra no histórico.
+    private static function recordEachSend(Plugin $plugin): void
+    {
+        App::i()->hook('entity(Registration).send:after', function () use ($plugin) {
+            /** @var Registration $this */
+            if ($plugin->programOpportunities()->registrationPhaseOf($this->opportunity)) {
+                Services\Moderation::record($this, Services\Moderation::STEP_SENT);
+            }
+        });
     }
 
     // A recusa desfeita entra no histórico; de volta a "Em análise" ou a "Rascunho", o parecer volta ao moderador e o
