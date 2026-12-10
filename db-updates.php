@@ -2378,4 +2378,16 @@ return [
             ['found' => ArrayParameterType::INTEGER]
         );
     },
+
+    'mdc: põe o vídeo do festejo na galeria de vídeo, com título' => function () {
+        App::i()->conn->executeStatement(
+            "UPDATE registration_field_configuration SET field_type = :type, description = :description
+             WHERE config LIKE :role",
+            [
+                'type' => Services\FestivityVideoField::SLUG,
+                'description' => i::__('Vídeos do YouTube ou do Vimeo, com título.'),
+                'role' => '%"mdcRole":"' . Services\FestivityFields::VIDEO_ROLE . '"%',
+            ]
+        );
+    },
 ];

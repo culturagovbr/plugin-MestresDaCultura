@@ -3,9 +3,8 @@
 namespace MDC\Hooks;
 
 use MDC\Plugin;
-use MDC\Services\AgentLinks;
-use MDC\Services\FestivityFields;
 use MDC\Services\FestivityPhotosField;
+use MDC\Services\FestivityVideoField;
 use MapasCulturais\App;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\RegistrationFile;
@@ -15,7 +14,7 @@ use MapasCulturais\i;
 
 /**
  * A galeria do festejo: as fotos (Services\FestivityPhotosField) só na inscrição de festejo, até o limite, com as
- * miniaturas e o retrato em dia; o vídeo só do YouTube ou do Vimeo.
+ * miniaturas e o retrato em dia; os vídeos só do YouTube ou do Vimeo, com título.
  */
 final class FestivityGallery
 {
@@ -65,14 +64,12 @@ final class FestivityGallery
             }
         });
 
-        // O campo do vídeo aceita só um link do YouTube ou do Vimeo.
-        $app->hook('entity(Registration).<<validationErrors|sendValidationErrors>>', function (array &$errors) {
+        // Ao salvar, os vídeos também só do YouTube ou do Vimeo, com título; no envio, pelos campos próprios.
+        $app->hook('entity(Registration).validationErrors', function (array &$errors) {
             /** @var Registration $this */
-            foreach (FestivityFields::videoFields($this->opportunity) as $field) {
-                $url = trim((string) $this->{$field->fieldName});
-
-                if ($url !== '' && (!AgentLinks::isWebAddress($url) || !AgentLinks::isVideo($url))) {
-                    $errors[$field->fieldName] = [i::__('Informe um link do YouTube ou do Vimeo.')];
+            foreach (FestivityVideoField::fieldsOf($this) as $field) {
+                if ($message = FestivityVideoField::error($this, $field->fieldName, $this->{$field->fieldName})) {
+                    $errors[$field->fieldName] = [$message];
                 }
             }
         });

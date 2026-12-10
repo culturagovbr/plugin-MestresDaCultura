@@ -1741,10 +1741,10 @@
           "FIELD(t2)": {
             "step": "STEP(9r)",
             "title": "Coloque aqui um vídeo contando a história do festejo",
-            "description": "Link do YouTube ou do Vimeo.",
+            "description": "Vídeos do YouTube ou do Vimeo, com título.",
             "maxSize": null,
             "required": false,
-            "fieldType": "url",
+            "fieldType": "mdc-festejo-video",
             "displayOrder": 82,
             "fieldOptions": [],
             "config": {

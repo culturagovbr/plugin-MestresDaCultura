@@ -741,8 +741,8 @@ class FestivityPublication
         $items = [];
 
         foreach (FestivityFields::videoFields($registration->opportunity) as $field) {
-            if ($url = trim((string) ($answers[$field->fieldName] ?? ''))) {
-                $items[] = ['title' => i::__('Vídeo do festejo'), 'value' => $url];
+            foreach (FestivityVideoField::of($answers[$field->fieldName] ?? null) as $video) {
+                $items[] = ['title' => $video['title'] ?: i::__('Vídeo do festejo'), 'value' => $video['value']];
             }
         }
 
