@@ -162,7 +162,7 @@ class Moderation
         return [
             'draft' => i::__('Rascunho'),
             'waiting' => i::__('Aguardando moderação'),
-            'returned' => $festivity ? i::__('Devolvido ao dono') : i::__('Devolvido ao mestre'),
+            'returned' => $festivity ? i::__('Devolvido ao dono') : i::__('Devolvido à Mestra ou ao Mestre'),
             'resent' => i::__('Reenviado'),
             'approved' => i::__('Aprovado'),
             'refused' => i::__('Recusado'),
