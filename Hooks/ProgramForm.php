@@ -23,6 +23,39 @@ final class ProgramForm
         self::keepTheMarks($fields);
         self::refuseImportOverTheForm($plugin);
         self::markOnTheEditor($fields);
+        self::offerTheProgramTypesOnlyInTheProgram($plugin);
+    }
+
+    // O editor do formulário só oferece os tipos de campo do programa (mdc-*) nas oportunidades do programa.
+    private static function offerTheProgramTypesOnlyInTheProgram(Plugin $plugin): void
+    {
+        App::i()->hook('mapas.printJsObject:before', function () use ($plugin) {
+            /** @var \MapasCulturais\Theme $this */
+            if (!isset($this->jsObject['registrationFieldTypes'])) {
+                return;
+            }
+
+            $opportunity = $this->controller->requestedEntity ?? null;
+
+            if ($opportunity instanceof Opportunity) {
+                $this->jsObject['registrationFieldTypes'] = self::offeredTypes($plugin, $this->jsObject['registrationFieldTypes'], $opportunity);
+            }
+        });
+    }
+
+    // Fora do programa, um tipo mdc-* só aparece quando a oportunidade já tem campo dele.
+    static function offeredTypes(Plugin $plugin, array $types, Opportunity $opportunity): array
+    {
+        if ($plugin->programOpportunities()->matches($opportunity)) {
+            return $types;
+        }
+
+        $used = array_map(fn ($field) => $field->fieldType, $opportunity->registrationFieldConfigurations);
+
+        return array_values(array_filter(
+            $types,
+            fn ($type) => !str_starts_with((string) $type->slug, 'mdc-') || in_array($type->slug, $used, true)
+        ));
     }
 
     // Pergunta, anexo e etapa do programa não são excluídos, nem pelo saasSuperAdmin.

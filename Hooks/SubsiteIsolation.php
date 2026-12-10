@@ -29,8 +29,8 @@ final class SubsiteIsolation
         self::keepEntitiesInTheSubsite($plugin);
     }
 
-    // Entidades desligadas no tema (config.php): agentes só para admins, projetos só para o saasSuperAdmin e espaços
-    // para ninguém.
+    // No subsite dos Mestres, entidades desligadas no tema (config.php): agentes só para admins, projetos só para o
+    // saasSuperAdmin e espaços para ninguém.
     private static function blockDisabledEntities(Plugin $plugin): void
     {
         $app = \MapasCulturais\App::i();
@@ -52,7 +52,7 @@ final class SubsiteIsolation
 
         // O próprio perfil também abre.
         $app->hook('GET(agent.<<*>>):before', function () use ($app, $isAllowed, $isOwnProfile, $isPublicMaster) {
-            if ($isAllowed('agents') || $isOwnProfile($this->urlData['id'] ?? null) || $isPublicMaster($this->action, $this->urlData['id'] ?? null)) {
+            if (!Plugin::isTheme() || $isAllowed('agents') || $isOwnProfile($this->urlData['id'] ?? null) || $isPublicMaster($this->action, $this->urlData['id'] ?? null)) {
                 return;
             }
 
@@ -92,14 +92,14 @@ final class SubsiteIsolation
         // Fecha as rotas de espaço e de projeto em qualquer método HTTP; a API fica de fora.
         foreach (['space' => 'spaces', 'project' => 'projects'] as $controller => $entity) {
             $app->hook("ALL({$controller}.<<*>>):before", function () use ($app, $controller, $entity, $isAllowed, $isFestivityPlace) {
-                if (!$isAllowed($entity) && !$isFestivityPlace($controller, $this->action)) {
+                if (Plugin::isTheme() && !$isAllowed($entity) && !$isFestivityPlace($controller, $this->action)) {
                     $app->pass();
                 }
             });
         }
 
         $app->hook('GET(<<search|panel>>.<<agents|spaces|projects>>):before', function () use ($app, $isAllowed) {
-            if (!$isAllowed($this->action)) {
+            if (Plugin::isTheme() && !$isAllowed($this->action)) {
                 $app->pass();
             }
         });

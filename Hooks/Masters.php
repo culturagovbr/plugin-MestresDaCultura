@@ -51,13 +51,18 @@ final class Masters
         });
     }
 
-    // O título da página do mestre com o selo (aba e prévia de compartilhamento) usa o nome artístico, quando há.
+    // No subsite dos Mestres, o título da página do mestre com o selo (aba e prévia de compartilhamento) usa o nome
+    // artístico, quando há.
     private static function titleTheProfileWithTheKnownAsName(Plugin $plugin): void
     {
         $app = App::i();
 
         $app->hook('view.title(agent.single)', function (&$title) use ($app, $plugin) {
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */
+            if (!Plugin::isTheme()) {
+                return;
+            }
+
             $agent = $this->controller->requestedEntity;
             $knownAs = $agent instanceof Agent ? trim((string) $agent->{Services\MasterPublicData::KNOWN_AS}) : '';
 
@@ -77,27 +82,33 @@ final class Masters
         });
     }
 
-    // Em todo o Mapa, as definições de `comunidadesTradicional` do agente ganham as comunidades do programa, depois
-    // de todos os registros.
+    // No subsite dos Mestres, as definições de `comunidadesTradicional` do agente ganham as comunidades do programa,
+    // depois de todos os registros.
     private static function addTraditionalCommunities(Plugin $plugin): void
     {
+        App::i()->hook('app.register:after', fn () => self::addTheProgramCommunities());
+    }
+
+    static function addTheProgramCommunities(): void
+    {
+        if (!Plugin::isTheme()) {
+            return;
+        }
+
         $app = App::i();
+        $definitions = [];
 
-        $app->hook('app.register:after', function () use ($app) {
-            $definitions = [];
+        foreach ([null, ...$app->getRegisteredEntityTypes(Agent::class)] as $type) {
+            $definition = $app->getRegisteredMetadataByMetakey('comunidadesTradicional', Agent::class, $type?->id);
 
-            foreach ([null, ...$app->getRegisteredEntityTypes(Agent::class)] as $type) {
-                $definition = $app->getRegisteredMetadataByMetakey('comunidadesTradicional', Agent::class, $type?->id);
-
-                if ($definition) {
-                    $definitions[spl_object_id($definition)] = $definition;
-                }
+            if ($definition) {
+                $definitions[spl_object_id($definition)] = $definition;
             }
+        }
 
-            foreach ($definitions as $definition) {
-                $definition->options = Plugin::withTraditionalCommunities($definition->options);
-            }
-        });
+        foreach ($definitions as $definition) {
+            $definition->options = Plugin::withTraditionalCommunities($definition->options);
+        }
     }
 
     // Para quem segue o vocabulário do programa, o próprio agente é "perfil" no caminho, no botão e na edição; o perfil
@@ -213,8 +224,8 @@ final class Masters
         }, 1000);
     }
 
-    // Perfil público do mestre aprovado nos ganchos da página de agente: cabeçalho, certificado, atuação cultural e
-    // festejos (Services\MasterProfile).
+    // No subsite dos Mestres, perfil público do mestre aprovado nos ganchos da página de agente: cabeçalho,
+    // certificado, atuação cultural e festejos (Services\MasterProfile).
     private static function showMasterProfile(Plugin $plugin): void
     {
         $app = App::i();
@@ -222,6 +233,10 @@ final class Masters
 
         $render = function (string $part) use ($app, $plugin, &$profile) {
             /** @var \MapasCulturais\Themes\BaseV2\Theme $this */
+            if (!Plugin::isTheme()) {
+                return;
+            }
+
             $agent = $this->controller->requestedEntity;
 
             if ($profile === false) {
