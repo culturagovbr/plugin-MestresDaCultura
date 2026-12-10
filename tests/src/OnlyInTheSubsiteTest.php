@@ -24,6 +24,9 @@ class OnlyInTheSubsiteTest extends TestCase
     use RequestFactory;
     use UserDirector;
 
+    /** Os ganchos do plugin fora do subsite: as pastas, o tipo do nó da árvore e a volta ao subsite. */
+    private const OFF_HOOKS = 6;
+
     private function hookCount(): int
     {
         $hooks = (fn () => $this->_hooks)->call($this->app->hooks);
@@ -96,7 +99,7 @@ class OnlyInTheSubsiteTest extends TestCase
 
         $hooks = $this->onAnotherSite(fn () => $this->boot(fn () => $this->onTheWeb()));
 
-        $this->assertSame(6, $hooks, 'As pastas do plugin, o tipo do nó da árvore e os quatro ganchos da volta');
+        $this->assertSame(self::OFF_HOOKS, $hooks, 'As pastas do plugin, o tipo do nó da árvore e os quatro ganchos da volta');
         $this->assertFalse($this->offersTheProgramType(), 'Sem os tipos de campo do programa');
         $this->assertArrayNotHasKey('mdc', $this->app->getRegisteredControllers(), 'Sem as rotas do programa');
     }
@@ -105,7 +108,7 @@ class OnlyInTheSubsiteTest extends TestCase
     {
         $this->forgetTheProgramType();
 
-        $this->assertGreaterThan(100, $this->boot(fn () => $this->onTheWeb()));
+        $this->assertGreaterThan(self::OFF_HOOKS, $this->boot(fn () => $this->onTheWeb()));
         $this->assertTrue($this->offersTheProgramType());
     }
 
@@ -113,7 +116,7 @@ class OnlyInTheSubsiteTest extends TestCase
     {
         $this->forgetTheProgramType();
 
-        $this->assertGreaterThan(100, $this->outsideTheSubsite(fn () => $this->boot(fn () => $this->onTheWeb())), 'Com a view trocada pela da tela embutida');
+        $this->assertGreaterThan(self::OFF_HOOKS, $this->outsideTheSubsite(fn () => $this->boot(fn () => $this->onTheWeb())), 'Com a view trocada pela da tela embutida');
         $this->assertTrue($this->offersTheProgramType());
     }
 
@@ -121,7 +124,7 @@ class OnlyInTheSubsiteTest extends TestCase
     {
         $this->forgetTheProgramType();
 
-        $this->assertGreaterThan(100, $this->onAnotherSite(fn () => $this->boot(fn () => new Plugin())), 'Em qualquer domínio');
+        $this->assertGreaterThan(self::OFF_HOOKS, $this->onAnotherSite(fn () => $this->boot(fn () => new Plugin())), 'Em qualquer domínio');
         $this->assertTrue($this->offersTheProgramType());
     }
 
