@@ -6,8 +6,8 @@ use MapasCulturais\App;
 use MapasCulturais\UserInterface;
 
 /**
- * Os selos que cada papel vê no subsite dos Mestres (os ganchos em Hooks\SubsiteIsolation): quem não é admin, o selo
- * dos mestres e o dos festejos; o gestor e o saasSuperAdmin, os selos do subsite (o do programa e os que criarem nele).
+ * Os selos que cada papel vê no subsite dos Mestres, pelos ganchos de Hooks\InsideTheSubsite do tema: quem não é admin,
+ * o selo dos mestres e o dos festejos; o gestor e o saasSuperAdmin, os do subsite (o do programa e os criados nele).
  */
 class SealVisibility
 {
