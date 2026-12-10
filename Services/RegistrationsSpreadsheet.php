@@ -12,7 +12,8 @@ use MapasCulturais\i;
 
 /**
  * Planilha de inscrições do core: atuação, classificação e festejo em texto; no programa, mídias, links e caixas,
- * com status e agentes na consulta, sem as colunas vazias e, nas mestras, a idade depois do nascimento.
+ * listas com o texto do formulário, com status e agentes na consulta, sem as colunas vazias e, nas mestras, a idade
+ * depois do nascimento.
  */
 class RegistrationsSpreadsheet
 {
@@ -335,10 +336,32 @@ class RegistrationsSpreadsheet
             return $list([AgentMediaView::class, 'linksAsCell']);
         }
 
+        if ($labels = self::optionLabels($field)) {
+            $label = fn ($value) => is_string($value) ? ($labels[$value] ?? $value) : $value;
+
+            return fn ($value) => is_array($value) ? array_map($label, $value) : $label($value);
+        }
+
         return match ($field->config['entityField'] ?? null) {
             AgentMediaView::GALLERY => $list([self::class, 'galleryCell']),
             AgentMediaView::VIDEOS, AgentMediaView::LINKS => $list([AgentMediaView::class, 'linksAsCell']),
             default => null,
         };
+    }
+
+    /** @return array<string,string> valor gravado => texto do formulário, das opções escritas como "valor:texto" */
+    private static function optionLabels(RegistrationFieldConfiguration $field): array
+    {
+        $labels = [];
+
+        foreach ((array) $field->fieldOptions as $option) {
+            $parts = explode(':', (string) $option, 2);
+
+            if (count($parts) === 2) {
+                $labels[$parts[0]] = $parts[1];
+            }
+        }
+
+        return $labels;
     }
 }
