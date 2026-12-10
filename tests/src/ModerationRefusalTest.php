@@ -267,6 +267,18 @@ class ModerationRefusalTest extends TestCase
         $this->assertNull((new ModerationRefusal)->previousOf($this->registration()), 'O próprio recusado não tem aviso');
     }
 
+    // O cadastro recusado traz a data e o motivo da última recusa; sem recusa, nada.
+    function testTheRefusedRegistrationKnowsItsRefusal()
+    {
+        $this->createMasters();
+        $this->returnToOwner();
+        $this->assertNull((new ModerationRefusal)->refusalOf($this->registration()), 'Sem recusa');
+
+        $this->assertSame(200, $this->refuseAs($this->moderator, 'Faltou o documento.'));
+
+        $this->assertSame(['at' => date('d/m/Y'), 'reason' => 'Faltou o documento.'], (new ModerationRefusal)->refusalOf($this->registration()));
+    }
+
     // Sem outro cadastro da pessoa, a gestão desfaz a recusa pela lista.
     function testTheManagementUndoesTheRefusalWithoutAnotherRegistration()
     {
