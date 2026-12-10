@@ -325,7 +325,7 @@ class ActingFieldTest extends TestCase
         $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
-    function testTheDraftCannotSendTheOldUnidentified()
+    function testTheDraftDropsTheUnidentifiedOnSave()
     {
         [$registration, $field] = $this->registrationWithField();
         [$segmento, $artesanato] = $this->bruacas();
@@ -336,10 +336,8 @@ class ActingFieldTest extends TestCase
             'more' => [['at' => "n{$artesanato}", 'unidentified' => true]],
         ]);
 
-        $this->assertContains(
-            ActingField::outdatedMessage(['Saberes e Ofícios › Artesanato › Não identificado']),
-            $registration->getSendValidationErrors()[$field] ?? []
-        );
+        $this->assertArrayNotHasKey('more', $registration->$field);
+        $this->assertArrayNotHasKey($field, $registration->getSendValidationErrors());
     }
 
     function testTheDraftSavesASegmentWithoutTypology()

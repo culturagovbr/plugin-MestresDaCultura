@@ -148,7 +148,7 @@ class MasterPortfolioTest extends TestCase
             'estado' => 'Sim', 'estadoEdital' => 'Mestres do Ceará 2019', 'municipio' => 'Sim', 'municipioEdital' => 'Saberes de Cunha 2021',
             'aceiteEmail' => true, 'email' => 'publico@example.com', 'aceiteTelefone' => false, 'telefone' => self::PRIVATE_VALUES[3],
             'festejo' => 'Sim', 'festejoNome' => 'Festa do 13 de Maio', 'festejoAnos' => 35, 'festejoPais' => 'Brasil', 'festejoLugar' => 'Cunha, SP', 'festejoFora' => 'Portugal, Lisboa',
-            'atuacao' => ['nodes' => [['id' => $saberes, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => $artesanato, 'parent' => $saberes, 'name' => 'Artesanato']], 'others' => [['parent' => $saberes, 'text' => 'Outro livre']], 'more' => [['at' => "n{$saberes}.t", 'text' => 'Bilro'], ['at' => "n{$saberes}.t.t", 'unidentified' => true]]],
+            'atuacao' => ['nodes' => [['id' => $saberes, 'parent' => null, 'name' => 'Saberes e Ofícios'], ['id' => $artesanato, 'parent' => $saberes, 'name' => 'Artesanato']], 'others' => [['parent' => $saberes, 'text' => 'Outro livre']], 'more' => [['at' => "n{$saberes}.t", 'text' => 'Bilro']]],
         ];
 
         foreach ($answers as $identifier => $value) {
@@ -183,7 +183,7 @@ class MasterPortfolioTest extends TestCase
         $portfolio = (new MasterPortfolio)->of($this->app->user, $registration);
 
         $this->assertSame(['Mestra Joaquina do Barro', 'Cunha, SP'], [$portfolio['name'], $portfolio['city']]);
-        $this->assertSame(['Saberes e Ofícios' => ['Artesanato', 'Outro livre', 'Bilro']], $portfolio['acting'], 'Os textos escritos entram; o "Não identificado", não');
+        $this->assertSame(['Saberes e Ofícios' => ['Artesanato', 'Outro livre', 'Bilro']], $portfolio['acting'], 'Os textos escritos entram');
         $this->assertSame([
             ['title' => 'Reconhecimento pela comunidade', 'lines' => ['Reconhecimento formal da comunidade há 30 anos.']],
             ['title' => 'Prêmios', 'lines' => ['Mestres do Ceará 2019', 'Saberes de Cunha 2021 (município)']],
@@ -208,7 +208,7 @@ class MasterPortfolioTest extends TestCase
 
         $this->assertSame('Outro livre', $registration->{$this->opportunityBuilder->getFieldName('atuacao')}['others'][0]['text'] ?? null, 'O "Outro" está gravado');
 
-        foreach ([...self::PRIVATE_VALUES, ...self::PRIVATE_AGENT, 'Texto que não vale', 'Não identificado', 'javascript:'] as $private) {
+        foreach ([...self::PRIVATE_VALUES, ...self::PRIVATE_AGENT, 'Texto que não vale', 'javascript:'] as $private) {
             $this->assertStringNotContainsString($private, $sheets);
         }
 
