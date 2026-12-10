@@ -13,8 +13,7 @@ use MDC\Entities\Node;
  * é o "Outro" geral.
  *
  * A chave `more` guarda os textos abaixo de texto, um por lista: `{at: 'n12.t', text}`. O `at` é a lista: `n<id>`
- * abaixo do item e, a cada `.t`, abaixo do texto daquela lista. O "Não identificado" (`{at: 'n12', unidentified: true}`)
- * e o sufixo `.u` (lista abaixo dele) só existem em respostas antigas, que seguem lidas.
+ * abaixo do item e, a cada `.t`, abaixo do texto daquela lista.
  */
 class ActingField
 {
@@ -28,12 +27,9 @@ class ActingField
     /** Nível da Atividade, o último da árvore. */
     const LAST_LEVEL = 4;
 
-    /** Nível a partir do qual a resposta antiga pode ter "Não identificado". */
-    const UNIDENTIFIED_FROM_LEVEL = 2;
-
     const MORE_MAX_ENTRIES = 100;
 
-    private const AT_PATTERN = '/^n([1-9][0-9]*)((?:\.[tu])*)$/';
+    private const AT_PATTERN = '/^n([1-9][0-9]*)((?:\.t)+)$/';
 
     static function definition(): array
     {
@@ -62,19 +58,12 @@ class ActingField
     }
 
     /** @param string[] $paths */
-    static function outdatedMessage(array $paths): string
-    {
-        return sprintf(i::__('Revise a Atuação: "Não identificado" saiu da lista; marque um item ou "Outro (informar)": %s'), implode('; ', $paths));
-    }
-
-    /** @param string[] $paths */
     static function incompleteMessage(array $paths): string
     {
         return sprintf(i::__('Escolha a Tipologia de: %s'), implode('; ', $paths));
     }
 
-    // O erro da Atuação: estrutura, item que saiu da árvore (no rascunho) e, fora da gravação, o "Não identificado"
-    // (no campo em preenchimento) e o segmento sem Tipologia.
+    // O erro da Atuação: estrutura, item que saiu da árvore (no rascunho) e, fora da gravação, segmento sem Tipologia.
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
         if (!self::isValid($value)) {
@@ -91,50 +80,9 @@ class ActingField
             return null;
         }
 
-        $outdated = TreeMirror::isBeingFilled($registration, $fieldName) ? self::outdatedPaths($value) : [];
-
-        if ($outdated) {
-            return self::outdatedMessage($outdated);
-        }
-
         $incomplete = self::incompletePaths($value);
 
         return $incomplete ? self::incompleteMessage($incomplete) : null;
-    }
-
-    /**
-     * Caminhos da resposta antiga com "Não identificado" ou abaixo dele.
-     * @return string[]
-     */
-    static function outdatedPaths(array $value): array
-    {
-        $more = self::moreOf($value);
-        $others = self::firstOthers($value);
-        $names = array_column($value['nodes'] ?? [], 'name', 'id');
-        $parent_of = array_column($value['nodes'] ?? [], 'parent', 'id');
-        $paths = [];
-
-        foreach ($more as $at => $entry) {
-            if (!preg_match(self::AT_PATTERN, $at, $match)) {
-                continue;
-            }
-
-            $marks = array_values(array_filter(explode('.', $match[2])));
-
-            if (!isset($entry['unidentified']) && !in_array('u', $marks, true)) {
-                continue;
-            }
-
-            $chain = [];
-
-            for ($id = (int) $match[1]; $id !== null && isset($names[$id]) && count($chain) <= self::LAST_LEVEL; $id = $parent_of[$id] ?? null) {
-                array_unshift($chain, (string) $names[$id]);
-            }
-
-            $paths[] = implode(' › ', [...$chain, ...self::marksPath((int) $match[1], $marks, $others, $more), self::moreLabel($entry)]);
-        }
-
-        return $paths;
     }
 
     /**
@@ -147,7 +95,7 @@ class ActingField
         $more = self::moreOf($value);
         $open = array_filter(
             $children_of[self::ROOT]['nodes'] ?? [],
-            fn ($segment) => !isset($children_of[$segment['id']]) && !isset($more["n{$segment['id']}"])
+            fn ($segment) => !isset($children_of[$segment['id']])
         );
 
         return array_column($open, 'name');
@@ -289,7 +237,7 @@ class ActingField
     }
 
     /**
-     * Os rótulos entre o item e a lista: um por marca (`t` texto, `u` "Não identificado").
+     * Os rótulos entre o item e a lista: um "Outro" por marca `t`.
      * @param string[] $marks
      * @return string[]
      */
@@ -300,7 +248,7 @@ class ActingField
 
         foreach ($marks as $mark) {
             $above = $list === 'n' . $id && $mark === 't' ? ['text' => $others[$id] ?? ''] : ($more[$list] ?? []);
-            $path[] = $mark === 'u' ? i::__('Não identificado') : sprintf(i::__('Outro: %s'), $above['text'] ?? '');
+            $path[] = sprintf(i::__('Outro: %s'), $above['text'] ?? '');
             $list .= '.' . $mark;
         }
 
@@ -314,8 +262,7 @@ class ActingField
     }
 
     /**
-     * O `more` tem pai marcado, uma entrada por lista, até a Atividade, e o "Não identificado" da resposta antiga
-     * sozinho na sua lista, a partir da Tipologia.
+     * O `more` tem um texto por lista, abaixo de um texto, até a Atividade.
      */
     private static function isValidMore(array $value): bool
     {
@@ -326,15 +273,10 @@ class ActingField
         }
 
         $parent_of = [];
-        $nodes_in = [];
         $texts_in = [];
 
         foreach ($value['nodes'] as $node) {
             $parent_of[$node['id']] = $node['parent'] ?? null;
-
-            if ($parent_of[$node['id']] !== null) {
-                $nodes_in[$parent_of[$node['id']]] = true;
-            }
         }
 
         foreach ($value['others'] as $other) {
@@ -358,11 +300,9 @@ class ActingField
                 return false;
             }
 
-            $unidentified = ($entry['unidentified'] ?? null) === true && !array_key_exists('text', $entry);
             $text = $entry['text'] ?? null;
-            $has_text = is_string($text) && $text !== '' && mb_strlen($text) <= self::OTHER_MAX_LENGTH && !array_key_exists('unidentified', $entry);
 
-            if ($unidentified === $has_text) {
+            if (!is_string($text) || $text === '' || mb_strlen($text) > self::OTHER_MAX_LENGTH) {
                 return false;
             }
 
@@ -374,29 +314,17 @@ class ActingField
 
             $level = self::depth($parent_of, $id) + strlen($match[2]) / 2 + 1;
 
-            if ($level > self::LAST_LEVEL || ($unidentified && $level < self::UNIDENTIFIED_FROM_LEVEL)) {
+            if ($level > self::LAST_LEVEL) {
                 return false;
             }
 
-            if ($match[2] === '' && (!$unidentified || isset($nodes_in[$id]) || isset($texts_in[$id]))) {
-                return false;
-            }
-
-            $by_at[$at] = $unidentified ? 'u' : 't';
+            $by_at[$at] = true;
         }
 
-        foreach ($by_at as $at => $kind) {
+        foreach (array_keys($by_at) as $at) {
             $parent = substr($at, 0, -2);
-            $mark = substr($at, -1);
 
-            if (!str_contains($at, '.')) {
-                continue;
-            }
-
-            $holds = str_contains($parent, '.') ? ($by_at[$parent] ?? null) === $mark
-                : ($mark === 't' ? isset($texts_in[(int) substr($parent, 1)]) : ($by_at[$parent] ?? null) === 'u');
-
-            if (!$holds) {
+            if (!(str_contains($parent, '.') ? isset($by_at[$parent]) : isset($texts_in[(int) substr($parent, 1)]))) {
                 return false;
             }
         }
@@ -428,7 +356,7 @@ class ActingField
         return array_values(array_filter($nodes, fn ($node) => in_array($node['id'], $ids, true)));
     }
 
-    /** @return array{at: string, text?: string, unidentified?: true}[] o `more` enviado, com o texto aparado */
+    /** @return array{at: string, text: string}[] o `more` enviado, com o texto aparado */
     private static function normalizeMore(mixed $value): array
     {
         if (is_string($value)) {
@@ -445,9 +373,7 @@ class ActingField
                 continue;
             }
 
-            if (!empty($entry['unidentified'])) {
-                $normalized[] = ['at' => $at, 'unidentified' => true];
-            } elseif (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') {
+            if (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') {
                 $normalized[] = ['at' => $at, 'text' => trim($entry['text'])];
             }
         }
@@ -455,21 +381,17 @@ class ActingField
         return $normalized;
     }
 
-    /** @return array<string, array> o `more` gravado, por lista */
+    /** @return array<string, array> as entradas do `more` gravado com texto, por lista */
     private static function moreOf(array $value): array
     {
-        return array_column(is_array($value['more'] ?? null) ? $value['more'] : [], null, 'at');
+        $more = is_array($value['more'] ?? null) ? $value['more'] : [];
+
+        return array_column(array_filter($more, fn ($entry) => is_string($entry['text'] ?? null)), null, 'at');
     }
 
     private static function moreLabel(array $entry): string
     {
-        return isset($entry['text']) ? sprintf(i::__('Outro: %s'), $entry['text']) : i::__('Não identificado');
-    }
-
-    // A lista abaixo da entrada do `more`.
-    private static function belowMore(string $at, array $entry): string
-    {
-        return $at . (isset($entry['text']) ? '.t' : '.u');
+        return sprintf(i::__('Outro: %s'), $entry['text'] ?? '');
     }
 
     /** @return string[] caminhos do `more` a partir da lista `$at` */
@@ -481,7 +403,7 @@ class ActingField
 
         $entry_path = [...$path, self::moreLabel($more[$at])];
 
-        return self::morePaths($more, self::belowMore($at, $more[$at]), $entry_path) ?: [implode(' › ', $entry_path)];
+        return self::morePaths($more, $at . '.t', $entry_path) ?: [implode(' › ', $entry_path)];
     }
 
     /** @return array<int,array{nodes?: array, others?: string[]}> itens e textos de "Outro", por id do pai */
@@ -523,7 +445,7 @@ class ActingField
             array_push($lines, ...($below ?: [implode(' › ', [...$path, $label])]));
         }
 
-        return [...$lines, ...self::morePaths($more, "n{$parent}", $path)];
+        return $lines;
     }
 
     private static function htmlList(array $children_of, array $more, int $parent, string $class = ''): string
@@ -540,8 +462,6 @@ class ActingField
                 . ($below === '' ? '' : "<ul>{$below}</ul>") . '</li>';
         }
 
-        $items .= self::moreHtml($more, "n{$parent}");
-
         if ($items === '') {
             return '';
         }
@@ -556,7 +476,7 @@ class ActingField
             return '';
         }
 
-        $below = self::moreHtml($more, self::belowMore($at, $more[$at]));
+        $below = self::moreHtml($more, $at . '.t');
 
         return '<li class="mdc-acting-view__other">' . self::escape(self::moreLabel($more[$at]))
             . ($below === '' ? '' : "<ul>{$below}</ul>") . '</li>';

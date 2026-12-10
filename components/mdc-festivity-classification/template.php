@@ -17,7 +17,6 @@ $this->import('
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>
     <mc-alert v-if="moved.length" type="warning">{{format('movidos', moved.join(', '))}}</mc-alert>
-    <mc-alert v-if="revised.length" type="warning">{{format('revistos', revised.join(', '))}}</mc-alert>
 
     <template v-if="tree">
         <div class="mdc-festivity-choices__selected">

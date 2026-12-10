@@ -253,7 +253,7 @@ class MasterPortfolio
 
     /**
      * @return array<string, list<string>> o segmento e o que foi marcado dentro dele, na ordem da resposta, e depois os
-     *     textos escritos; sem o "Não identificado" e sem o "Outro" geral
+     *     textos escritos; sem o "Outro" geral
      */
     private static function actingBySegment(?array $acting): array
     {

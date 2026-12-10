@@ -19,7 +19,6 @@ $this->import('
     <mc-loading :condition="loading">{{text('carregando')}}</mc-loading>
     <mc-alert v-if="failed" type="danger">{{text('falha')}}</mc-alert>
     <mc-alert v-if="removed.length" type="warning">{{format('removidos', removed.join(', '))}}</mc-alert>
-    <mc-alert v-if="outdated.length" type="warning">{{format('revistos', outdated.join(', '))}}</mc-alert>
     <mc-alert v-if="adjusted.length" type="warning">{{format('ajustados', adjusted.join(', '))}}</mc-alert>
 
     <template v-if="tree">

@@ -65,18 +65,14 @@ app.component('mdc-acting-field', {
             checked: new Set(nodes.map(node => node.id)),
             // id do pai (ou 'null', para o geral) => texto
             others: Object.fromEntries((value.others || []).map(o => [String(o.parent), o.text])),
-            // lista (`at`, como em ActingField) => {text} ou {unidentified: true}
-            more: Object.fromEntries((value.more || []).map(entry => [
-                entry.at, entry.unidentified ? { unidentified: true } : { text: entry.text },
-            ])),
+            // lista (`at`, como em ActingField) => {text}
+            more: Object.fromEntries((value.more || []).map(entry => [entry.at, { text: entry.text }])),
 
             // lista (`at`) => true, com a caixa "Outro (informar)" marcada
             otherOpen: {},
 
             // nomes que saíram da lista, desmarcados ao abrir o rascunho
             removed: [],
-            // o que só a regra antiga aceitava, tirado ao abrir o campo editável
-            outdated: [],
             // o que saiu porque um item mudou de lugar na lista, ao abrir o rascunho
             adjusted: [],
         };
@@ -104,14 +100,13 @@ app.component('mdc-acting-field', {
                 });
             }
 
-            // Os textos abaixo de texto, cada um debaixo do que abriu a sua lista; o "Não identificado" antigo, só
-            // para ler.
+            // Os textos abaixo de texto, cada um debaixo do que abriu a sua lista.
             for (const [at, entry] of Object.entries(this.more)) {
                 selected.push({
                     key: 'm' + at,
                     label: this.moreLabel(entry),
                     parent: this.selectedParentOf(at),
-                    ...(entry.unidentified ? {} : { remove: () => this.setOtherOpen(at, false) }),
+                    remove: () => this.setOtherOpen(at, false),
                 });
             }
 
@@ -148,10 +143,7 @@ app.component('mdc-acting-field', {
             visit(tree, null);
             this.tree = tree;
 
-            const revised = !this.disabled && this.dropOutdated();
-
             if (this.sent) {
-                revised && this.emit();
                 return;
             }
 
@@ -159,7 +151,7 @@ app.component('mdc-acting-field', {
             const completed = this.addMovedAncestors();
             const adjusted = this.dropAfterMoves();
 
-            if (revised || dropped || completed || adjusted) {
+            if (dropped || completed || adjusted) {
                 this.emit();
             }
         },
@@ -209,16 +201,6 @@ app.component('mdc-acting-field', {
             this.adjusted = adjusted;
 
             return adjusted.length > 0;
-        },
-
-        // Campo editável sai, com aviso, do "Não identificado" da resposta antiga e do que estava abaixo dele.
-        dropOutdated() {
-            const outdated = Object.keys(this.more).filter(at => this.more[at].unidentified || at.split('.').includes('u'));
-
-            this.outdated = [...new Set(outdated.map(at => this.nameOf(this.rootOf(at)) + ' › ' + this.moreLabel(this.more[at])))];
-            outdated.forEach(at => this.clearBelow(at));
-
-            return outdated.length > 0;
         },
 
         // Rascunho segue a lista atual: o que saiu dela (com o que estava abaixo) é desmarcado, com aviso.
@@ -355,9 +337,9 @@ app.component('mdc-acting-field', {
             this.emit();
         },
 
-        // O rótulo da entrada do `more`: o texto ou, na resposta antiga, o "Não identificado".
+        // O rótulo da entrada do `more`: o texto.
         moreLabel(entry) {
-            return entry.unidentified ? this.text('nao identificado') : this.format('outro etiqueta', entry.text);
+            return this.format('outro etiqueta', entry.text);
         },
 
         // Apaga a lista `at` do `more` e as que abrem abaixo dela, com as caixas "Outro" delas.

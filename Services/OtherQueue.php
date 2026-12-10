@@ -246,9 +246,8 @@ class OtherQueue
     }
 
     /**
-     * Textos da Atuação e da classificação do festejo escritos abaixo de outro texto (ou, em respostas antigas da
-     * Atuação, de "Não identificado"), só para leitura, agrupados pelo item de onde a lista parte, pelo caminho e pelo
-     * texto comparável; mais citados antes.
+     * Textos da Atuação e da classificação do festejo escritos abaixo de outro texto, só para leitura, agrupados pelo
+     * item de onde a lista parte, pelo caminho e pelo texto comparável; mais citados antes.
      *
      * @return array{node: int, path: string, text: string, sent: int, drafts: int}[]
      */

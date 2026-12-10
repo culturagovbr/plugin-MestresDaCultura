@@ -13,8 +13,7 @@ use MDC\Entities\Node;
 /**
  * Campo da classificação do festejo: segmento, até duas tipologias e, abaixo de cada uma, as subtipologias ou o texto.
  * Grava o espelho da árvore (TreeMirror) e o `more`, como na Atuação: `{at: 'n<segmento>.t', text}`, a subtipologia
- * escrita abaixo da tipologia escrita. O "Não identificado" (`{at: 'n<id>', unidentified: true}`, abaixo do segmento ou
- * da tipologia) só existe em respostas antigas, que seguem lidas.
+ * escrita abaixo da tipologia escrita.
  */
 class FestivityClassificationField
 {
@@ -56,7 +55,7 @@ class FestivityClassificationField
         return TreeMirror::fieldsOf($registration, self::SLUG);
     }
 
-    // O espelho da árvore e, quando houver, o `more` com os "Não identificado".
+    // O espelho da árvore e, quando houver, o `more` com as subtipologias escritas.
     static function serialize(mixed $value, mixed $owner = null, ?MetadataDefinition $definition = null): ?string
     {
         $stored = self::mirror()->serialize($value, $owner, $definition);
@@ -70,8 +69,8 @@ class FestivityClassificationField
     }
 
     /**
-     * A estrutura do espelho, com no máximo três níveis e um texto por tipologia; o "Não identificado" sozinho na lista
-     * do segmento ou de uma tipologia marcada; o texto abaixo da tipologia escrita.
+     * A estrutura do espelho, com no máximo três níveis e um texto por tipologia; o texto do `more` abaixo da tipologia
+     * escrita.
      */
     static function isValid(mixed $value): bool
     {
@@ -107,7 +106,6 @@ class FestivityClassificationField
             return false;
         }
 
-        $children = array_count_values(array_filter(array_map(fn ($node) => $node['parent'] ?? null, $value['nodes'])));
         $texts_in = array_count_values(array_filter(array_map(fn ($other) => $other['parent'] ?? null, $value['others'])));
         $seen = [];
 
@@ -119,18 +117,11 @@ class FestivityClassificationField
             }
 
             $id = (int) $match[1];
-            $unidentified = ($entry['unidentified'] ?? null) === true && !array_key_exists('text', $entry);
             $text = $entry['text'] ?? null;
-            $has_text = is_string($text) && $text !== '' && mb_strlen($text) <= TreeMirror::OTHER_MAX_LENGTH && !array_key_exists('unidentified', $entry);
-            $level = $levels[$id] ?? null;
 
-            // Sem sufixo: "Não identificado" sozinho na lista do segmento ou da tipologia; `.t`: texto abaixo da
-            // tipologia escrita.
-            $fits = isset($match[2])
-                ? $has_text && $level === 1 && isset($texts_in[$id])
-                : $unidentified && in_array($level, [1, 2], true) && !isset($children[$id]) && !isset($texts_in[$id]);
-
-            if (!$fits) {
+            // Texto abaixo da tipologia escrita.
+            if (!isset($match[2]) || !is_string($text) || $text === '' || mb_strlen($text) > TreeMirror::OTHER_MAX_LENGTH
+                || ($levels[$id] ?? null) !== 1 || !isset($texts_in[$id])) {
                 return false;
             }
 
@@ -141,20 +132,13 @@ class FestivityClassificationField
     }
 
     /**
-     * O erro da classificação gravada na inscrição; sem erro, null. Fora da gravação, no campo em preenchimento, recusa
-     * o "Não identificado"; no rascunho, item desativado ou que mudou de segmento; depois do envio, só o desativado que não
-     * estava no espelho gravado.
+     * O erro da classificação gravada na inscrição; sem erro, null. No rascunho, item desativado ou que mudou de
+     * segmento; depois do envio, só o desativado que não estava no espelho gravado.
      */
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
         if (!self::isValid($value)) {
             return self::invalidMessage();
-        }
-
-        $filling = !TreeMirror::isSaving() && TreeMirror::isBeingFilled($registration, $fieldName);
-
-        if ($filling && self::hasUnidentified($value)) {
-            return i::__('Revise a classificação: "Não identificado" saiu da lista; marque uma opção ou "Outro (informar)".');
         }
 
         if (!self::followsTheRules($value)) {
@@ -193,7 +177,7 @@ class FestivityClassificationField
             FestivityFields::NODES => self::nodesOf($value),
             FestivityFields::SUBTYPOLOGIES => array_map(
                 fn ($entry) => $entry['typology'] . ' › ' . $entry['name'],
-                array_values(array_filter(self::below($value), fn ($entry) => $entry['kind'] !== 'unidentified'))
+                self::below($value)
             ),
         ];
     }
@@ -236,16 +220,15 @@ class FestivityClassificationField
     private static function lines(array $value): array
     {
         [$segment, $typologies, $other, $subtypologies] = self::parts($value);
-        $unidentified = self::unidentifiedTypology($value);
 
-        if ($segment === '' && !$typologies && $other === '' && !$unidentified) {
+        if ($segment === '' && !$typologies && $other === '') {
             return [];
         }
 
         $lines = [sprintf(i::__('Segmento: %s'), $segment)];
 
-        if ($typologies || $unidentified) {
-            $lines[] = sprintf(i::__('Tipologias: %s'), implode(', ', $unidentified ? [i::__('Não identificado')] : $typologies));
+        if ($typologies) {
+            $lines[] = sprintf(i::__('Tipologias: %s'), implode(', ', $typologies));
         }
 
         if ($other !== '') {
@@ -279,7 +262,7 @@ class FestivityClassificationField
             }
         }
 
-        $typologies = count(array_keys($levels, 2, true)) + count($others) + (self::unidentifiedTypology($value) ? 1 : 0);
+        $typologies = count(array_keys($levels, 2, true)) + count($others);
 
         return $typologies >= 1 && $typologies <= self::MAX_TYPOLOGIES && count($others) <= 1;
     }
@@ -291,7 +274,6 @@ class FestivityClassificationField
         $answered = array_fill_keys(array_merge(
             array_column(array_filter($value['nodes'], fn ($node) => $levels[$node['id']] === self::LAST_LEVEL), 'parent'),
             array_column($value['others'], 'parent'),
-            array_map(fn ($entry) => self::typologyOf($entry, $levels), $value['more'] ?? []),
         ), true);
         $open = array_values(array_filter($value['nodes'], fn ($node) => $levels[$node['id']] === 2 && !isset($answered[$node['id']])));
 
@@ -336,14 +318,14 @@ class FestivityClassificationField
             }
         }
 
-        $labels = ['node' => '%s', 'text' => i::__('Outra: %s'), 'unidentified' => '%s'];
+        $labels = ['node' => '%s', 'text' => i::__('Outra: %s')];
         $subtypologies = $with_below ? array_map(fn ($entry) => $entry['typology'] . ' › ' . sprintf($labels[$entry['kind']], $entry['name']), self::below($value)) : [];
 
         return [$segment, $typologies, $other, $subtypologies];
     }
 
     /**
-     * O que está abaixo de cada tipologia, na ordem das tipologias: subtipologia, texto ou "Não identificado".
+     * O que está abaixo de cada tipologia, na ordem das tipologias: subtipologia ou texto.
      * @return list<array{typology: string, name: string, kind: string}>
      */
     private static function below(array $value): array
@@ -360,12 +342,6 @@ class FestivityClassificationField
         foreach ($value['others'] ?? [] as $text) {
             if (($levels[$text['parent'] ?? 0] ?? null) === 2) {
                 $below[$text['parent']][] = ['name' => (string) $text['text'], 'kind' => 'text'];
-            }
-        }
-
-        foreach ($value['more'] ?? [] as $entry) {
-            if (($typology = self::typologyOf($entry, $levels)) !== null) {
-                $below[$typology][] = ['name' => i::__('Não identificado'), 'kind' => 'unidentified'];
             }
         }
 
@@ -409,28 +385,6 @@ class FestivityClassificationField
         return $texts;
     }
 
-    // "Não identificado" em alguma lista, da resposta antiga.
-    private static function hasUnidentified(array $value): bool
-    {
-        return in_array(true, array_column(array_filter($value['more'] ?? [], 'is_array'), 'unidentified'), true);
-    }
-
-    // "Não identificado" na lista das tipologias.
-    private static function unidentifiedTypology(array $value): bool
-    {
-        $levels = self::levelsOf($value);
-
-        foreach ($value['more'] ?? [] as $entry) {
-            $at = is_array($entry) && ($entry['unidentified'] ?? null) === true ? ($entry['at'] ?? null) : null;
-
-            if (is_string($at) && preg_match(self::AT_PATTERN, $at, $match) && !isset($match[2]) && ($levels[(int) $match[1]] ?? null) === 1) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
     /** @return array<int, int> id => nível de cada item marcado, contando a raiz como 1 */
     private static function levelsOf(array $value): array
     {
@@ -450,19 +404,7 @@ class FestivityClassificationField
         return $levels;
     }
 
-    // O id da tipologia do "Não identificado" abaixo dela; fora disso, null.
-    private static function typologyOf(mixed $entry, array $levels): ?int
-    {
-        $at = is_array($entry) && ($entry['unidentified'] ?? null) === true && !array_key_exists('text', $entry) ? ($entry['at'] ?? null) : null;
-
-        if (!is_string($at) || !preg_match(self::AT_PATTERN, $at, $match) || isset($match[2])) {
-            return null;
-        }
-
-        return ($levels[(int) $match[1]] ?? null) === 2 ? (int) $match[1] : null;
-    }
-
-    /** @return array{at: string, unidentified?: true, text?: string}[] o `more` enviado, com o texto aparado */
+    /** @return array{at: string, text: string}[] o `more` enviado, com o texto aparado */
     private static function normalizeMore(mixed $value): array
     {
         if (is_string($value)) {
@@ -477,9 +419,7 @@ class FestivityClassificationField
                 continue;
             }
 
-            if (!empty($entry['unidentified'])) {
-                $normalized[] = ['at' => $entry['at'], 'unidentified' => true];
-            } elseif (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') {
+            if (is_string($entry['text'] ?? null) && trim($entry['text']) !== '') {
                 $normalized[] = ['at' => $entry['at'], 'text' => trim($entry['text'])];
             }
         }

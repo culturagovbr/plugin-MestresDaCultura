@@ -8,10 +8,9 @@ Campo da pergunta "Atuação Cultural" do cadastro: a árvore Segmento › Tipol
 - Abaixo de todo item marcado e de todo texto escrito abre a lista do nível seguinte, até a Atividade. Abaixo de texto, a lista só tem "Outro (informar)"; sem marcá-lo, o caminho termina no texto.
 - "Outro (informar)" marcado mostra o campo obrigatório; desmarcado, apaga o texto e o que estava abaixo dele.
 - Um segmento por `<mc-accordion>`, aberto quando marcado; cada nível abaixo é um `<mdc-acting-list>`, com título e "?" que abre a explicação do nível.
-- A resposta é um espelho do que foi escolhido, para não depender da árvore viva: `{nodes: [{id, parent, name}], others: [{parent, text}], more: [{at, text} | {at, unidentified: true}]}`, ou `null` quando não há nada marcado (é o que faz a obrigatoriedade do core funcionar). `more` guarda os textos abaixo de texto e, na resposta antiga, o "Não identificado" (formato em `ActingField`). `parent: null` em `others` é o "Outro" geral antigo: o formulário não o oferece mais, só o mostra no "Selecionados" para ser removido. Os nomes gravados vêm sempre do servidor.
+- A resposta é um espelho do que foi escolhido, para não depender da árvore viva: `{nodes: [{id, parent, name}], others: [{parent, text}], more: [{at, text}]}`, ou `null` quando não há nada marcado (é o que faz a obrigatoriedade do core funcionar). `more` guarda os textos abaixo de texto (formato em `ActingField`). `parent: null` em `others` é o "Outro" geral antigo: o formulário não o oferece mais, só o mostra no "Selecionados" para ser removido. Os nomes gravados vêm sempre do servidor.
 - **Rascunho** segue a árvore atual: nomes atualizados; o que a curadoria tirou da lista é desmarcado ao abrir, com o que estava abaixo, e um aviso diz o que saiu; item mudado de lugar continua marcado, com o caminho novo.
 - **Inscrição enviada** mostra o espelho gravado, mesmo que a árvore tenha mudado depois.
-- **Campo editável** (rascunho, ou reaberto na correção e na atualização) tira ao abrir o "Não identificado" da resposta antiga e o que estava abaixo dele, com aviso.
 - O visual fica no tema MestresDaCultura (`_mdc-acting-field.scss`, `_check-row.scss`, `_subtipologia-box.scss`).
 
 ## Propriedades

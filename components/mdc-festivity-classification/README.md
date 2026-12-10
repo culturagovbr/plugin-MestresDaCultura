@@ -4,9 +4,8 @@ Campo da classificação do festejo na inscrição: um segmento e uma ou duas ti
 
 - Não é usado direto nas telas: o plugin o injeta no `<entity-field>` pelo gancho `template(<<*>>.<<*>>.entity-field-label):after`. Rótulo, descrição, obrigatoriedade e erros vêm do `<entity-field>`.
 - A árvore vem da rota `GET mdc/tree?tree=festejos-classificacao`, só com os itens ativos.
-- A resposta é o espelho do que foi escolhido: `{nodes: [{id, parent, name}], others: [{parent, text}], more?: [{at, unidentified} | {at, text}]}`, com o segmento na raiz, a outra tipologia como "Outro" do segmento, a outra subtipologia como "Outro" da tipologia e, no `more`, o "Não identificado" da resposta antiga (`at` = `n<id do segmento ou da tipologia>`) e a subtipologia escrita abaixo da tipologia escrita (`at` = `n<id do segmento>.t`), ou `null` sem segmento. Os nomes gravados vêm sempre do servidor.
+- A resposta é o espelho do que foi escolhido: `{nodes: [{id, parent, name}], others: [{parent, text}], more?: [{at, text}]}`, com o segmento na raiz, a outra tipologia como "Outro" do segmento, a outra subtipologia como "Outro" da tipologia e, no `more`, a subtipologia escrita abaixo da tipologia escrita (`at` = `n<id do segmento>.t`), ou `null` sem segmento. Os nomes gravados vêm sempre do servidor.
 - **Rascunho** segue a árvore atual: o que saiu da lista é desmarcado ao abrir, com aviso.
-- **Campo editável** tira ao abrir o "Não identificado" da resposta antiga, com aviso.
 - **Inscrição enviada** mostra o espelho gravado, mesmo que a árvore tenha mudado depois.
 - O visual fica no tema MestresDaCultura (`.mdc-festivity-choices`, `.check-row`).
 

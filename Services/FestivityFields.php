@@ -26,7 +26,7 @@ class FestivityFields
 
     const OTHER_TYPOLOGY = 'mdcFestejoTipologiaOutra';
 
-    // As subtipologias como "Tipologia › Subtipologia", sem o "Não identificado".
+    // As subtipologias como "Tipologia › Subtipologia".
     const SUBTYPOLOGIES = 'mdcFestejoSubtipologias';
 
     // Os itens da árvore da classificação, como "|1|4|": o filtro da busca procura "|4|".
