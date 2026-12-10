@@ -144,7 +144,7 @@ class RegistrationsTableTest extends TestCase
     // O rótulo da situação devolvida na oportunidade em teste.
     protected function returnedLabel(): string
     {
-        return 'Devolvido ao mestre';
+        return 'Devolvido à Mestra ou ao Mestre';
     }
 
     function testTheListBringsTheModerationSituationOnlyForTheProgram()

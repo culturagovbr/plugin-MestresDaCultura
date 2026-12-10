@@ -141,7 +141,7 @@ class FestivityPanelTest extends TestCase
 
         $management = (new PanelSummary())->for($this->app->user)['management'];
         $this->assertSame(['Gestão de Mestras e Mestres', 'Gestão de Festejos Populares'], array_column($management, 'title'), 'Um resumo por oportunidade');
-        $this->assertSame(['Devolvido ao mestre', 'Devolvido ao dono'], array_map(fn ($block) => $block['labels']['returned'], $management), 'Com o rótulo da devolução de cada uma');
+        $this->assertSame(['Devolvido à Mestra ou ao Mestre', 'Devolvido ao dono'], array_map(fn ($block) => $block['labels']['returned'], $management), 'Com o rótulo da devolução de cada uma');
     }
 
     function testEachSummaryCountsItsOwnOpportunity()
