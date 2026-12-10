@@ -168,7 +168,6 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\FixedOpportunityLock::register($this);
         Hooks\ProgramForm::register($this);
         Hooks\Moderation::register($this);
-        Hooks\Festivities::register($this);
         Hooks\Approval::register($this);
     }
 

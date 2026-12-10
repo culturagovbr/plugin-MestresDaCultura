@@ -11,7 +11,7 @@ use MDC\Entities\Node;
 /**
  * A busca de festejos (Controller::GET_festivities, mdc-festivities-search): a API de eventos do core só com o selo
  * dos festejos, filtrando pelos campos do festejo. O mês da agenda vira a lista dos festejos com algum período naquele
- * mês (Hooks\Festivities::openTheFestivitySearch).
+ * mês (Hooks\Festivities::openTheFestivitySearch, no tema).
  */
 class FestivitySearch
 {

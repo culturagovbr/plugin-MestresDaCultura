@@ -7,7 +7,7 @@ use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\EventFile;
 use MapasCulturais\Entities\EventOccurrence;
 use MapasCulturais\Entities\MetaList;
-use MDC\Hooks\Festivities;
+use MestresDaCultura\Hooks\Festivities;
 use Tests\Abstract\TestCase;
 use Tests\Builders\SealBuilder;
 use Tests\Traits\RequestFactory;
