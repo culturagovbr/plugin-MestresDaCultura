@@ -160,13 +160,17 @@ final class Moderation
                         : i::__('A alteração inteira é reprovada: o cadastro segue como foi aprovado e a pessoa recebe os motivos.'),
                 ] : [
                     'approve' => i::__('Aprovar e publicar'),
-                    'approveText' => i::__('O cadastro será aprovado e publicado no mapa.'),
+                    'approveText' => $festivity
+                        ? i::__('O festejo será aprovado e publicado no Calendário de Festejos Populares.')
+                        : i::__('O cadastro será aprovado e publicado na Rede Nacional de Mestras e Mestres.'),
                     'return' => i::__('Enviar pedido de ajuste'),
                     'returnText' => i::__('O cadastro volta para ajuste nos campos marcados como inválidos.'),
                 ]) + [
                     'refuse' => (new Services\ModerationRefusal)->canRefuse($registration, App::i()->user) ? [
                         'label' => i::__('Recusar cadastro'),
-                        'text' => i::__('O cadastro será recusado e não poderá mais ser corrigido. O responsável recebe o motivo por e-mail.'),
+                        'text' => $festivity
+                            ? i::__('O cadastro do festejo será recusado e não poderá mais ser corrigido. O responsável recebe o motivo por e-mail.')
+                            : i::__('O cadastro será recusado e não poderá mais ser corrigido. A Mestra ou o Mestre recebe o motivo por e-mail.'),
                         'reason' => i::__('Motivo da recusa'),
                         'cancel' => i::__('Cancelar'),
                         'confirm' => i::__('Recusar'),
