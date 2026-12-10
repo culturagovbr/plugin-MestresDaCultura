@@ -350,6 +350,37 @@ class ModerationRefusalTest extends TestCase
         $this->assertSame(RegistrationEvaluation::STATUS_DRAFT, $this->evaluationStatus(), 'O parecer espera o moderador');
     }
 
+    // Desfeita para Rascunho e reenviada, o histórico segue a ordem das datas, com o novo envio no fim.
+    function testTheNewSendAfterTheUndoneRefusalEndsTheHistory()
+    {
+        $this->createMasters();
+        $this->returnToOwner();
+        $this->assertSame(200, $this->refuseAs($this->moderator));
+        $this->assertSame(200, $this->setStatusAs($this->manager(), Registration::STATUS_DRAFT)[0]);
+
+        $registration = $this->registration();
+        $this->login($registration->owner->user);
+        $registration->send();
+
+        $steps = array_column(Moderation::history($this->registration()), 'step');
+        $this->assertSame(
+            [Moderation::STEP_RETURNED, Moderation::STEP_REFUSED, Moderation::STEP_UNREFUSED, Moderation::STEP_SENT],
+            array_slice($steps, -4),
+            'O reenvio fica depois da recusa desfeita'
+        );
+        $this->assertSame(1, count(array_keys(array_column(Moderation::stored($registration->id), 'step'), Moderation::STEP_SENT)), 'O envio fica guardado');
+
+        // Sem o envio guardado, o último envio entra pela data.
+        $this->app->conn->executeStatement(
+            "UPDATE registration_meta SET value = (SELECT jsonb_agg(step) FROM jsonb_array_elements(value::jsonb) step WHERE step ->> 'step' <> :sent)
+              WHERE object_id = :id AND key = :key",
+            ['sent' => Moderation::STEP_SENT, 'id' => $registration->id, 'key' => Moderation::HISTORY]
+        );
+        $this->app->conn->executeStatement("UPDATE registration SET sent_timestamp = sent_timestamp + interval '1 minute' WHERE id = :id", ['id' => $registration->id]);
+        $this->app->em->clear();
+        $this->assertSame(Moderation::STEP_SENT, array_slice(array_column(Moderation::history($this->registration()), 'step'), -1)[0] ?? null, 'O último envio no fim');
+    }
+
     // Desfeita para Aprovado, vale o e-mail da aprovação, sem o da recusa desfeita.
     function testTheRefusalUndoneToApprovedSendsOnlyTheApproval()
     {
