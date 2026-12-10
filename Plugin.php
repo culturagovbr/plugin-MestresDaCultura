@@ -166,7 +166,6 @@ class Plugin extends \MapasCulturais\Plugin
     {
         Hooks\RegistrationForm::register($this);
         Hooks\Moderation::register($this);
-        Hooks\Approval::register($this);
     }
 
     static function isTheOnlyRegistrationOfTheUser(Registration $registration): bool
