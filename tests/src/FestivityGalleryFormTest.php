@@ -29,6 +29,8 @@ class FestivityGalleryFormTest extends TestCase
 
     private const UPDATE = 'mdc: põe no festejo as fotos, o vídeo e os links e deixa um portfólio só';
 
+    private const VIDEO_UPDATE = 'mdc: põe o vídeo do festejo na galeria de vídeo, com título';
+
     private const OLD_PORTFOLIO = 'Portfólio do festejo (arquivo 1)';
 
     private bool $hasProgram = false;
@@ -87,6 +89,7 @@ class FestivityGalleryFormTest extends TestCase
         }
         $warnings = $this->runUpdate(self::UPDATE, $opportunity, FestivityOpportunity::CONFIG_KEY);
         $this->assertSame([], preg_grep('/^mdc: /', $warnings), 'Achou a foto principal e o portfólio');
+        $this->runUpdate(self::VIDEO_UPDATE, $opportunity, FestivityOpportunity::CONFIG_KEY);
         $this->app->em->clear();
 
         return $this->app->repo('Opportunity')->find($opportunity->id);

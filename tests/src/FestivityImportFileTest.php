@@ -14,6 +14,7 @@ use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityMastersField;
 use MDC\Services\FestivityPeriodField;
 use MDC\Services\FestivityPhotosField;
+use MDC\Services\FestivityVideoField;
 use MDC\Services\FestivityPublication;
 use MDC\Services\FestivityShelterField;
 use MDC\Services\FestivityYearsField;
@@ -168,11 +169,11 @@ class FestivityImportFileTest extends TestCase
         $opportunity = $this->importFestivity();
         $items = array_slice($this->presentationStep($opportunity), 1, 15);
         $files = array_values(array_filter($items, fn ($item) => $item instanceof RegistrationFileConfiguration));
-        $media = array_values(array_filter($items, fn ($item) => in_array($item->fieldType ?? null, [FestivityPhotosField::SLUG, 'url', 'links'], true)));
+        $media = array_values(array_filter($items, fn ($item) => in_array($item->fieldType ?? null, [FestivityPhotosField::SLUG, FestivityVideoField::SLUG, 'links'], true)));
         $networks = array_values(array_filter($items, fn ($item) => !$item instanceof RegistrationFileConfiguration && !in_array($item, $media, true)));
 
         $this->assertSame(
-            ['foto', FestivityPhotosField::SLUG, 'url', 'links', ...FestivityFields::NETWORKS, 'portfolio'],
+            ['foto', FestivityPhotosField::SLUG, FestivityVideoField::SLUG, 'links', ...FestivityFields::NETWORKS, 'portfolio'],
             array_map(fn ($item) => match (true) {
                 $item instanceof RegistrationFileConfiguration => str_starts_with($item->title, 'Foto') ? 'foto' : 'portfolio',
                 in_array($item, $media, true) => $item->fieldType,
@@ -405,11 +406,10 @@ class FestivityImportFileTest extends TestCase
         $otherCountry = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->conditionalField === $country->fieldName && $field->fieldType === 'text'))[0];
         $responsibleProof = array_values(array_filter($opportunity->registrationFileConfigurations, fn ($file) => $file->title === 'Comprovação responsável pelo festejo'))[0];
         $links = array_values(array_filter($opportunity->registrationFieldConfigurations, fn ($field) => $field->fieldType === 'links'))[0];
-        $video = FestivityFields::videoFields($opportunity)[0];
         $this->assertEqualsCanonicalizing(
             [
                 'agentsSummary', ...array_map(fn ($field) => $field->fieldName, $own), ...array_map(fn ($key) => $fields[$key], $moderated),
-                ...array_map(fn ($field) => $field->fieldName, $address), $otherCountry->fieldName, $video->fieldName, $links->fieldName,
+                ...array_map(fn ($field) => $field->fieldName, $address), $otherCountry->fieldName, $links->fieldName,
                 $this->lawAttachment($opportunity)->fileGroupName, $responsibleProof->fileGroupName,
             ],
             $visible,
