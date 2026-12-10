@@ -11,8 +11,8 @@ use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\UserDirector;
 
 /**
- * A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e depois fica opcional, com a nota sem pedir
- * pelo menos uma; título ou nota trocados à mão ficam como estão.
+ * A pergunta das Mestras e Mestres do festejo leva o nome da Rede Nacional e é opcional, com a nota sem pedir mínimo;
+ * título ou nota trocados à mão ficam.
  */
 class FestivityMastersQuestionTest extends TestCase
 {

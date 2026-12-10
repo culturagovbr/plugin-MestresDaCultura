@@ -2151,8 +2151,8 @@ return [
         }
     },
 
-    // A pergunta das Mestras e Mestres do festejo deixa de ser obrigatória, e a nota deixa de pedir pelo menos
-    // uma; nota trocada à mão fica como está. Sem a oportunidade dos festejos, fica pendente.
+    // A pergunta das Mestras e Mestres do festejo é opcional e a nota não pede mínimo; nota trocada à mão fica.
+    // Sem a oportunidade dos festejos, fica pendente.
     'mdc: deixa opcional a pergunta das Mestras e Mestres do festejo' => function () {
         if (!$opportunity = (new Services\FestivityOpportunity)->get()) {
             return false;

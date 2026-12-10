@@ -10,7 +10,7 @@ use Tests\Traits\OpportunityBuilder;
 use Tests\Traits\UserDirector;
 
 /**
- * A comissão das mestras passa a ver a data da titulação do notório saber; o resto da lista fica como estava.
+ * A comissão das mestras vê a data da titulação do notório saber; o resto da lista não muda.
  */
 class KnowledgeDateVisibleTest extends TestCase
 {
