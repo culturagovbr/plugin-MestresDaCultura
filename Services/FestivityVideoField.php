@@ -70,7 +70,7 @@ class FestivityVideoField
     static function error(Registration $registration, string $fieldName, mixed $value): ?string
     {
         foreach (self::of($value) as $video) {
-            if (!AgentLinks::isWebAddress($video['value']) || !AgentLinks::isVideo($video['value'])) {
+            if (!AgentLinks::isWebAddress($video['value']) || !self::isVideoSite($video['value'])) {
                 return i::__('Informe um link do YouTube ou do Vimeo.');
             }
 
@@ -80,6 +80,20 @@ class FestivityVideoField
         }
 
         return null;
+    }
+
+    // O endereço é do YouTube ou do Vimeo, pelo site, com os subdomínios.
+    private static function isVideoSite(string $url): bool
+    {
+        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
+
+        foreach (['youtube.com', 'youtu.be', 'vimeo.com'] as $site) {
+            if ($host === $site || str_ends_with($host, ".{$site}")) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // Os vídeos para a planilha e o PDF: "título: endereço", como a galeria do agente.
