@@ -41,6 +41,7 @@ class ProgramFields
         FestivityMastersField::SLUG,
         FestivityPeriodField::SLUG,
         FestivityPhotosField::SLUG,
+        FestivityVideoField::SLUG,
     ];
 
     // O campo do perfil que grava a lista inteira de links.
