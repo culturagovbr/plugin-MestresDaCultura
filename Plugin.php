@@ -172,7 +172,6 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\Masters::register($this);
         Hooks\Moderation::register($this);
         Hooks\Festivities::register($this);
-        Hooks\FestivityGallery::register($this);
         $this->speakOfCadastro();
         $this->nameTheTabs();
         $this->sendTheNetworkMails();
