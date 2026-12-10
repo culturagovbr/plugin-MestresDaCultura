@@ -85,6 +85,12 @@ class MasterShowcase
         return array_map('intval', array_filter($rows, fn ($uf) => (bool) $uf, ARRAY_FILTER_USE_KEY));
     }
 
+    // O desenho dos estados do mapa da Rede.
+    static function map(): array
+    {
+        return json_decode((string) file_get_contents(dirname(__DIR__) . '/data/br-uf.json'), true);
+    }
+
     /**
      * O que a lista e os contadores dividem: o agente com o selo, ativo, e a inscrição aprovada dele no programa, com
      * a atuação e a cidade. Sem o selo ou a oportunidade configurados, nada.

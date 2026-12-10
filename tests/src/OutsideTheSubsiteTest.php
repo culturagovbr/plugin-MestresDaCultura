@@ -4,10 +4,10 @@ namespace Tests\MDC;
 
 use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
-use MDC\Hooks\Masters;
 use MDC\Plugin;
 use MDC\Services\MasterPublicData;
 use MDC\Services\ProgramSeal;
+use MestresDaCultura\Hooks\Masters;
 use Tests\Abstract\TestCase;
 use Tests\Builders\SealBuilder;
 use Tests\Traits\UserDirector;
