@@ -50,6 +50,8 @@ class RegistrationsSpreadsheetTest extends TestCase
                 ->createField('secao', 'section', title: 'Contato')
                 ->createField('nome', 'text', title: 'Nome')
                 ->createField('aceite', 'checkbox', title: 'Aceito que meu telefone fique público')
+                ->createField('porte', 'select', title: 'Porte', options: ['Micro:Micro: até 100 pessoas', 'Grande'])
+                ->createField('deficiencias', 'checkboxes', title: 'Deficiências', options: ['Física-motora:Física', 'Visual'])
                 ->createField('lgpd', 'checkbox', title: 'Declaro que as informações são verdadeiras')
                 ->createField('atuacao', ActingField::SLUG, title: 'Atuação Cultural')
                 ->createField('classificacao', FestivityClassificationField::SLUG, title: 'Classificação do festejo')
@@ -257,6 +259,14 @@ class RegistrationsSpreadsheetTest extends TestCase
         $this->assertSame('Não', $row[$this->field('aceite')] ?? null, 'A caixa desmarcada é a resposta "Não", e não uma célula em branco');
         $this->assertSame('Sim', $row[$this->field('lgpd')] ?? null);
         $this->assertSame($owner, $row['ownerName'] ?? null, 'Sem os dados dos agentes na consulta, o responsável sai em branco');
+    }
+
+    function testWritesTheListsWithTheFormText()
+    {
+        $row = $this->exportedRow($this->registration(), ['porte' => 'Micro', 'deficiencias' => ['Física-motora', 'Visual']], 'number');
+
+        $this->assertSame('Micro: até 100 pessoas', $row[$this->field('porte')] ?? null);
+        $this->assertSame('Física, Visual', $row[$this->field('deficiencias')] ?? null);
     }
 
     function testAsksForTheStatusSoTheAgentFieldsShowWhatWasSentOnlyInTheProgramOpportunity()
