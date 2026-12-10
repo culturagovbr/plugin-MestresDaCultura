@@ -43,14 +43,26 @@ class ModerationRefusal
             return null;
         }
 
-        $steps = array_filter((array) json_decode((string) $row['value'], true), fn ($step) => ($step['step'] ?? null) === Moderation::STEP_REFUSED);
-        $refusal = end($steps) ?: [];
+        return ['number' => (string) $row['number']] + (self::lastRefusal((array) json_decode((string) $row['value'], true))
+            ?? ['at' => null, 'reason' => '']);
+    }
 
-        return [
-            'number' => (string) $row['number'],
-            'at' => isset($refusal['at']) ? date('d/m/Y', strtotime($refusal['at'])) : null,
-            'reason' => (string) ($refusal['reason'] ?? ''),
-        ];
+    /** @return ?array{at: string, reason: string} a data e o motivo da última recusa do cadastro */
+    function refusalOf(Registration $registration): ?array
+    {
+        return self::lastRefusal(Moderation::stored((int) $registration->id));
+    }
+
+    /** @return ?array{at: string, reason: string} o último passo de recusa do histórico */
+    private static function lastRefusal(array $steps): ?array
+    {
+        $steps = array_filter($steps, fn ($step) => ($step['step'] ?? null) === Moderation::STEP_REFUSED);
+
+        if (!$refusal = end($steps)) {
+            return null;
+        }
+
+        return ['at' => date('d/m/Y', strtotime((string) $refusal['at'])), 'reason' => (string) ($refusal['reason'] ?? '')];
     }
 
     // A recusa das Mestras e Mestres fica enquanto a pessoa tiver outro cadastro, ainda que em rascunho.

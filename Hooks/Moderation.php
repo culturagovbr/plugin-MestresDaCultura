@@ -625,8 +625,10 @@ final class Moderation
                     $moderation = ['status' => 'review'];
                 }
 
+                // Recusado: a data e o motivo da recusa.
                 if (!$moderation && $registration->status === Registration::STATUS_NOTAPPROVED) {
                     $label(i::__('Recusado'));
+                    $moderation = ['status' => 'refused', 'refusal' => (new Services\ModerationRefusal)->refusalOf($registration)];
                 }
 
                 // Aprovado com o certificado: nas mestras, o selo da mestra; no festejo, o do festejo publicado.

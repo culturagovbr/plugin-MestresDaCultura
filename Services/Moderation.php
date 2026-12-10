@@ -406,7 +406,7 @@ class Moderation
     }
 
     /** @return list<array<string, mixed>> os passos guardados, lidos do banco */
-    private static function stored(int $registrationId): array
+    static function stored(int $registrationId): array
     {
         $value = App::i()->conn->fetchOne('SELECT value FROM registration_meta WHERE object_id = :id AND key = :key', ['id' => $registrationId, 'key' => self::HISTORY]);
         $history = $value === false ? null : json_decode((string) $value, true);

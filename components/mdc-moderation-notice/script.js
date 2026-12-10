@@ -2,7 +2,8 @@ app.component('mdc-moderation-notice', {
     template: $TEMPLATES['mdc-moderation-notice'],
 
     props: {
-        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView) ou aprovado; `festivity` no festejo, `manager` para a gestão
+        // o resultado da moderação que o plugin monta: em análise, devolvido (MDC\Services\Moderation::pendingView),
+        // recusado ou aprovado; `festivity` no festejo, `manager` para a gestão
         moderation: {
             type: Object,
             required: true,
@@ -31,6 +32,11 @@ app.component('mdc-moderation-notice', {
 
         review() {
             return this.moderation.status === 'review';
+        },
+
+        // Recusado, com `moderation.refusal` = {at, reason}, ou null sem o passo no histórico.
+        refused() {
+            return this.moderation.status === 'refused';
         },
 
         // Os recusados primeiro.

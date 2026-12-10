@@ -98,6 +98,26 @@ $this->import('
     </mc-card>
 </div>
 
+<div v-else-if="refused" class="mdc-moderation-notice">
+    <mc-card class="mdc-moderation-notice__card">
+        <template #title>
+            <h3>{{ say('seu cadastro') }}</h3>
+            <mc-status :status-name="say('status recusado')"></mc-status>
+        </template>
+
+        <template #content>
+            <div class="mdc-moderation-notice__refusal">
+                <p>{{ moderation.refusal ? say('recusado em').replace('%s', moderation.refusal.at) : say('recusado texto') }}</p>
+                <p v-if="moderation.refusal?.reason"><strong>{{ say('motivo') }}</strong> {{ moderation.refusal.reason }}</p>
+            </div>
+
+            <footer class="mdc-moderation-notice__footer">
+                <p class="mdc-moderation-notice__note">{{ say('recusado nota') }}</p>
+            </footer>
+        </template>
+    </mc-card>
+</div>
+
 <div v-else class="mdc-moderation-notice mdc-moderation-notice--pending">
     <div class="mdc-moderation-notice__alert" role="status">
         <mc-icon name="exclamation"></mc-icon>
