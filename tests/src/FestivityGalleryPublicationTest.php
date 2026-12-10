@@ -8,6 +8,7 @@ use MDC\Services\AgentLinks;
 use MDC\Services\FestivityFields;
 use MDC\Services\FestivityFiles;
 use MDC\Services\FestivityPhotosField;
+use MDC\Services\FestivityVideoField;
 use MDC\Services\RegistrationsSpreadsheet;
 use Tests\Abstract\TestCase;
 use Tests\Traits\OpportunityBuilder;
@@ -35,7 +36,7 @@ class FestivityGalleryPublicationTest extends TestCase
         parent::setUp();
         $this->createFestivityRegistration();
         $this->photos = $this->addFestivityField(FestivityPhotosField::SLUG, visible: true);
-        $this->video = $this->addFestivityField('url', visible: true, config: ['mdcRole' => FestivityFields::VIDEO_ROLE]);
+        $this->video = $this->addFestivityField(FestivityVideoField::SLUG, visible: true, config: ['mdcRole' => FestivityFields::VIDEO_ROLE]);
         $this->links = $this->addFestivityField('links', visible: true, config: ['title' => 'true']);
     }
 
@@ -171,40 +172,55 @@ class FestivityGalleryPublicationTest extends TestCase
         );
     }
 
-    function testTheVideoGoesToTheEventVideos()
+    function testTheVideosGoToTheEventVideos()
     {
         $registration = $this->registration();
-        $registration->{$this->video} = 'https://vimeo.com/123';
+        $registration->{$this->video} = [
+            ['value' => 'https://vimeo.com/123', 'title' => 'A história da festa'],
+            ['value' => 'https://youtu.be/cortejo', 'title' => 'O cortejo'],
+        ];
         $this->asSystem(fn () => $registration->save(true));
         $this->answerLinks(['https://jornal.example/materia']);
 
         $this->approve();
 
-        $this->assertSame(['links' => ['https://jornal.example/materia'], 'videos' => ['https://vimeo.com/123']], $this->lists());
+        $this->assertSame(
+            ['links' => ['https://jornal.example/materia'], 'videos' => ['https://vimeo.com/123', 'https://youtu.be/cortejo']],
+            $this->lists()
+        );
+        $this->assertSame(['A história da festa', 'O cortejo'], $this->app->conn->fetchFirstColumn(
+            "SELECT title FROM metalist WHERE object_type = ? AND object_id = ? AND grp = 'videos' ORDER BY title",
+            [\MapasCulturais\Entities\Event::class, $this->event()->id]
+        ), 'Cada vídeo vai com o título dado no cadastro');
     }
 
-    function testTheModerationShowsTheVideoAsAThumbnail()
+    function testTheModerationShowsTheVideosAsThumbnailsWithTheTitles()
     {
         $registration = $this->registration();
-        $field = $this->app->repo('RegistrationFieldConfiguration')->find((int) substr($this->video, 6));
         $controller = $this->app->controller('embedtools');
         $controller->action = 'registrationview';
         $this->app->view->controller = $controller;
-        $result = [$this->video => 'https://www.youtube.com/watch?v=historia'];
-        $config = $field->jsonSerialize();
+        $result = [$this->video => [
+            ['value' => 'https://www.youtube.com/watch?v=historia', 'title' => 'A história da festa'],
+            ['value' => 'https://vimeo.com/456', 'title' => 'O cortejo'],
+        ]];
 
         $this->app->applyHookBoundTo($registration, 'entity(Registration).jsonSerialize', [&$result]);
 
         $this->assertStringContainsString('<img src="https://img.youtube.com/vi/historia/', $result[$this->video]);
-        $this->assertStringContainsString('Vídeo do festejo', $result[$this->video]);
-        $this->assertSame(FestivityFields::VIDEO_ROLE, $config['fieldType'], 'O v1 mostra o HTML no lugar do link');
+        $this->assertStringContainsString('A história da festa', $result[$this->video]);
+        $this->assertStringContainsString('<img src="https://vumbnail.com/456.jpg"', $result[$this->video]);
+        $this->assertStringContainsString('O cortejo', $result[$this->video]);
     }
 
-    function testTheSpreadsheetListsThePhotosTheVideoAndTheLinks()
+    function testTheSpreadsheetListsThePhotosTheVideosAndTheLinks()
     {
         $photo = $this->uploadPhoto('Cortejo');
         $registration = $this->registration();
-        $registration->{$this->video} = 'https://vimeo.com/123';
+        $registration->{$this->video} = [
+            ['value' => 'https://vimeo.com/123', 'title' => 'A história da festa'],
+            ['value' => 'https://youtu.be/cortejo', 'title' => 'O cortejo'],
+        ];
         $this->asSystem(fn () => $registration->save(true));
         $this->answerLinks(['https://jornal.example/materia']);
         $this->setStatus('send');
@@ -226,28 +242,32 @@ class FestivityGalleryPublicationTest extends TestCase
         });
 
         $this->assertSame("Cortejo: {$file->url}", $row[$this->photos] ?? null, 'Como a galeria das Mestras e Mestres');
-        $this->assertSame('https://vimeo.com/123', $row[$this->video] ?? null);
+        $this->assertSame('A história da festa: https://vimeo.com/123 | O cortejo: https://youtu.be/cortejo', $row[$this->video] ?? null, 'Como os vídeos das Mestras e Mestres');
         $this->assertSame('Sobre https://jornal.example/materia: https://jornal.example/materia', $row[$this->links] ?? null, 'Como os links das Mestras e Mestres');
     }
 
-    function testTheVideoTakesOnlyYouTubeOrVimeo()
+    function testEachVideoTakesOnlyYouTubeOrVimeoWithATitle()
     {
         $registration = $this->registration();
-        $registration->{$this->video} = 'https://jornal.example/materia';
+        $samba = ['value' => 'https://youtu.be/samba', 'title' => 'Samba'];
+        $registration->{$this->video} = [$samba, ['value' => 'https://jornal.example/materia', 'title' => 'Matéria']];
 
+        $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null, 'Nem no segundo vídeo');
+
+        $registration->{$this->video} = [['value' => 'javascript:alert("youtube")', 'title' => 'Samba']];
         $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null);
 
-        $registration->{$this->video} = 'javascript:alert("youtube")';
-        $this->assertSame(['Informe um link do YouTube ou do Vimeo.'], $registration->getValidationErrors()[$this->video] ?? null);
+        $registration->{$this->video} = [$samba, ['value' => 'https://vimeo.com/123', 'title' => '']];
+        $this->assertSame(['Informe o título do vídeo.'], $registration->getValidationErrors()[$this->video] ?? null);
 
-        $registration->{$this->video} = 'https://youtu.be/samba';
+        $registration->{$this->video} = [$samba, ['value' => 'https://vimeo.com/123', 'title' => 'Cortejo']];
         $this->assertArrayNotHasKey($this->video, $registration->getValidationErrors());
     }
 
     function testOnlyWebAddressesGoToTheEvent()
     {
         $registration = $this->registration();
-        $registration->{$this->video} = 'javascript:alert("youtube")';
+        $registration->{$this->video} = [['value' => 'javascript:alert("youtube")', 'title' => 'Samba']];
         $this->asSystem(fn () => $registration->save(true));
         $this->answerLinks(['javascript:alert(1)', 'https://jornal.example/materia']);
 
