@@ -39,8 +39,7 @@ final class Festivities
         self::lockTheFestivity();
     }
 
-    // No evento e no local do festejo, em qualquer domínio, só o saasSuperAdmin escreve; períodos, arquivos e links
-    // seguem.
+    // No evento e no local do festejo, só o saasSuperAdmin escreve; períodos, arquivos e links seguem.
     private static function lockTheFestivity(): void
     {
         $app = App::i();
@@ -160,8 +159,8 @@ final class Festivities
             }
         });
 
-        // Em qualquer domínio, a gravação do festejo copia UF, cidade e região do primeiro local, marca os campos do
-        // core, data o aceite e só publica pela inscrição aprovada.
+        // A gravação do festejo copia UF, cidade e região do primeiro local, marca os campos do core, data o aceite e
+        // só publica pela inscrição aprovada.
         $app->hook('entity(Event).save:before', function () {
             if (Plugin::isFestivity($this)) {
                 Services\FestivityPlace::copyFirstPlace($this);
@@ -197,8 +196,7 @@ final class Festivities
             }
         });
 
-        // O período do festejo só fica num local do festejo (FestivityPlace::isOwnPlace), em qualquer domínio; a recusa é
-        // na validação.
+        // O período do festejo só fica num local do festejo (FestivityPlace::isOwnPlace); a recusa é na validação.
         $app->hook('entity(EventOccurrence).validationErrors', function (array &$errors) {
             if (!$this->event || !$this->space || !Plugin::isFestivity($this->event)) {
                 return;
@@ -259,7 +257,7 @@ final class Festivities
             }
         });
 
-        // Em qualquer domínio e caminho, o local publicado por fora volta à situação gravada; só a sincronização o publica.
+        // Em qualquer caminho, o local publicado por fora volta à situação gravada; só a sincronização o publica.
         $app->hook('entity(Space).save:before', function () use ($app) {
             if (!$this->id || Services\FestivityPlace::$syncing || !$app->isAccessControlEnabled() || !Plugin::isFestivityPlace($this)) {
                 return;
@@ -295,7 +293,7 @@ final class Festivities
             );
         });
 
-        // Local na agenda de um festejo não é excluído, em qualquer domínio e rota; o erro, só para quem pode remover,
+        // Local na agenda de um festejo não é excluído, em qualquer rota; o erro, só para quem pode remover,
         // lista os festejos.
         $app->hook('DELETE(space.single):before, ALL(space.<<delete|destroy>>):before', function () {
             $space = $this->requestedEntity;
@@ -311,7 +309,7 @@ final class Festivities
             }
         });
 
-        // Mudar a UF ou a cidade do local regrava, em qualquer domínio, os festejos de quem é o local.
+        // Mudar a UF ou a cidade do local regrava os festejos de quem é o local.
         $app->hook('entity(Space).save:finish', function () use ($app) {
             if (!$this->id || Services\FestivityPlace::$syncing || !Plugin::isFestivityPlace($this)) {
                 return;

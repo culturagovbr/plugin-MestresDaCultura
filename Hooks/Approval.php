@@ -159,7 +159,7 @@ final class Approval
             }
         });
 
-        // O certificado do festejo fora do ar não abre, em qualquer domínio.
+        // O certificado do festejo fora do ar não abre.
         $app->hook('GET(seal.<<sealRelation|printSealRelation>>):before', function () use ($app, $plugin) {
             $relation = $app->repo('SealRelation')->find((int) ($this->data['id'] ?? 0));
 

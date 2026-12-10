@@ -16,12 +16,11 @@ final class Tree
 {
     static function register(Plugin $plugin): void
     {
-        self::registerTreeNodeObjectType($plugin);
         self::addTreeCurationPage($plugin);
     }
 
     // Registra `TreeNode` na lista PHP do enum `object_type`.
-    private static function registerTreeNodeObjectType(Plugin $plugin): void
+    static function registerTreeNodeObjectType(): void
     {
         App::i()->hook('doctrine.emum(object_type).values', function (&$values) {
             $values['TreeNode'] = Entities\Node::class;

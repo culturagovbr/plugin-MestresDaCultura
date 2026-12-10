@@ -72,7 +72,7 @@ final class Masters
         });
     }
 
-    // Os dados públicos do agente (MasterPublicData) só são gravados pela aprovação, em qualquer domínio.
+    // Os dados públicos do agente (MasterPublicData) só são gravados pela aprovação.
     private static function lockThePublicData(): void
     {
         App::i()->hook('<<PATCH|PUT>>(agent.single):data, POST(agent.index):data', function (&$data) {

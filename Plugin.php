@@ -40,6 +40,35 @@ class Plugin extends \MapasCulturais\Plugin
         $app->config[Services\ProgramSeal::CONFIG_KEY] ??= env('MDC_SEAL_ID');
         $app->config[Services\FestivitySeal::CONFIG_KEY] ??= env('MDC_FESTIVITY_SEAL_ID');
 
+        if (static::isOn()) {
+            $this->registerTheProgram();
+        }
+    }
+
+    // O plugin liga no subsite dos Mestres e na linha de comando (db-updates, jobs e rotinas).
+    static function isOn(): bool
+    {
+        return self::inTheSubsite() || static::onTheCommandLine();
+    }
+
+    // O tema do subsite da requisição é o dos Mestres, também nas telas embutidas, que trocam a view.
+    static function inTheSubsite(): bool
+    {
+        $app = App::i();
+
+        return is_a(($app->subsite?->namespace ?? $app->config['themes.active']) . '\Theme', \MestresDaCultura\Theme::class, true);
+    }
+
+    protected static function onTheCommandLine(): bool
+    {
+        return PHP_SAPI === 'cli';
+    }
+
+    // Controller, tipos de campo, jobs, metadados e grupos de arquivo do programa.
+    private function registerTheProgram(): void
+    {
+        $app = App::i();
+
         $app->registerController('mdc', Controller::class);
         foreach ([...Services\OwnFields::TYPES, Services\FestivityField::class] as $type) {
             $app->registerRegistrationFieldType(new RegistrationFieldType($type::definition()));
@@ -77,7 +106,7 @@ class Plugin extends \MapasCulturais\Plugin
         $app->registerFileGroup('event', new FileGroup(Services\FestivityFields::LAW_FILE, ['^application/pdf$', '^image/(jpeg|png)$'], i::__('Envie a lei em PDF ou em imagem (JPG ou PNG).'), true));
     }
 
-    // Opções da devolução dos rascunhos de moderação (ver Services\ModerationQueue), válidas também fora do subsite.
+    // Opções da devolução dos rascunhos de moderação (ver Services\ModerationQueue).
     private function registerModerationQueueOptions(): void
     {
         [$min, $max] = Services\ModerationQueue::STALE_DAYS_RANGE;
@@ -116,7 +145,19 @@ class Plugin extends \MapasCulturais\Plugin
         return $first + $rest;
     }
 
+    // No subsite dos Mestres e na linha de comando, todos os ganchos; fora, só o tipo do nó da árvore no banco e a
+    // volta ao subsite.
     function _init()
+    {
+        Hooks\Tree::registerTreeNodeObjectType();
+        Hooks\SubsiteIsolation::keepTheProgramOnItsSite($this);
+
+        if (static::isOn()) {
+            $this->hookTheProgram();
+        }
+    }
+
+    private function hookTheProgram(): void
     {
         Hooks\Tree::register($this);
         Hooks\RegistrationForm::register($this);
@@ -215,7 +256,7 @@ class Plugin extends \MapasCulturais\Plugin
         return App::i()->view instanceof \MestresDaCultura\Theme;
     }
 
-    // Festejo é o evento do subsite dos Mestres, pelo dado e em qualquer domínio; o novo é do subsite em que nasce.
+    // Festejo é o evento do subsite dos Mestres, pelo dado; o novo é do subsite em que nasce.
     // Sem a oportunidade do programa configurada, vale o domínio.
     static function isFestivity(Event $event): bool
     {

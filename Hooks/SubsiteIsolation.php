@@ -24,7 +24,6 @@ final class SubsiteIsolation
         self::blockDisabledEntities($plugin);
         self::scopeRegistrationsToFixedOpportunity($plugin);
         self::sendForeignRegistrationsHome($plugin);
-        self::keepTheProgramOnItsSite($plugin);
         self::showOnlyTheProgramSeals($plugin);
         self::keepEntitiesInTheSubsite($plugin);
     }
@@ -161,8 +160,8 @@ final class SubsiteIsolation
     }
 
     // Fora do subsite dos Mestres, as oportunidades do programa saem da busca e da home, e as páginas delas, das
-    // inscrições delas e do programa (mdc) vão para o subsite dos Mestres.
-    private static function keepTheProgramOnItsSite(Plugin $plugin): void
+    // inscrições, dos festejos e dos certificados vão para o subsite.
+    static function keepTheProgramOnItsSite(Plugin $plugin): void
     {
         $app = App::i();
         $fixedOpportunity = $plugin->fixedOpportunity();
@@ -199,8 +198,19 @@ final class SubsiteIsolation
             $app->redirect(Services\SubsiteRedirect::urlOn($fixedOpportunity->get()->subsite, $this));
         });
 
-        $app->hook('GET(mdc.<<index|masters|festivities|places|myFestivities|festivity|editFestivity|portfolio|idCard>>):before', function () use ($app, $fixedOpportunity, $elsewhere) {
-            if ($elsewhere()) {
+        // O evento de outro subsite abre no subsite dele; o festejo, também fora do subsite dos Mestres.
+        $app->hook('GET(event.<<single|edit>>):before', function () use ($app) {
+            $event = $this->requestedEntity;
+
+            if ($event instanceof Event && $event->id && (Plugin::isTheme() || Plugin::isFestivity($event)) && !Services\SubsiteRedirect::isCurrent($event->subsite)) {
+                $app->redirect(Services\SubsiteRedirect::urlOn($event->subsite, $this));
+            }
+        });
+
+        $app->hook('GET(seal.<<sealRelation|printSealRelation>>):before', function () use ($app, $plugin, $fixedOpportunity, $elsewhere) {
+            $seal = $app->repo('SealRelation')->find((int) ($this->data['id'] ?? 0))?->seal;
+
+            if ($seal && ($plugin->programSeal()->isTheProgramSeal($seal) || $plugin->festivitySeal()->isTheFestivitySeal($seal)) && $elsewhere()) {
                 $app->redirect(Services\SubsiteRedirect::urlOn($fixedOpportunity->get()->subsite, $this));
             }
         });
@@ -261,8 +271,7 @@ final class SubsiteIsolation
         });
     }
 
-    // No subsite dos Mestres, espaços e períodos da agenda só vêm do subsite atual; os eventos de outro subsite abrem
-    // no subsite deles.
+    // No subsite dos Mestres, espaços e períodos da agenda só vêm do subsite atual.
     private static function keepEntitiesInTheSubsite(Plugin $plugin): void
     {
         $app = App::i();
@@ -291,15 +300,6 @@ final class SubsiteIsolation
             }
 
             $this->addFilterByApiQuery(new ApiQuery(Event::class, ['_subsiteId' => $current(), 'status' => API::EQ(Event::STATUS_ENABLED)]), 'id', 'event');
-        });
-
-        // O evento de outro subsite abre no subsite dele; o festejo, também fora do subsite dos Mestres.
-        $app->hook('GET(event.<<single|edit>>):before', function () use ($app) {
-            $event = $this->requestedEntity;
-
-            if ($event instanceof Event && $event->id && (Plugin::isTheme() || Plugin::isFestivity($event)) && !Services\SubsiteRedirect::isCurrent($event->subsite)) {
-                $app->redirect(Services\SubsiteRedirect::urlOn($event->subsite, $this));
-            }
         });
 
         // A busca de eventos leva à de festejos.
