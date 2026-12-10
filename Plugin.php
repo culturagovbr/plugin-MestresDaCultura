@@ -156,8 +156,8 @@ class Plugin extends \MapasCulturais\Plugin
             $this->hookTheProgram();
         }
 
-        // Na linha de comando e na tela embutida do subsite dos Mestres, liga os ganchos do tema.
-        if (static::onTheCommandLine() || (self::inTheSubsite() && !self::isTheme())) {
+        // Sem o tema dos Mestres na tela (job, linha de comando e tela embutida do subsite), liga os ganchos do tema.
+        if (!self::isTheme() && (static::onTheCommandLine() || self::inTheSubsite())) {
             \MestresDaCultura\Theme::hookTheProgram($this);
         }
     }
