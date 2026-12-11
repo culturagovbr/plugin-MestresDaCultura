@@ -15,9 +15,6 @@ use MapasCulturais\i;
 // o plugin ser ignorado sem erro, e nenhuma classe ou subpasta pode conter `MDC` no nome.
 class Plugin extends \MapasCulturais\Plugin
 {
-    /** Povos e comunidades da planilha do programa que a lista do core não tem. */
-    const TRADITIONAL_COMMUNITIES = ['Castanheiras', 'Isqueiros', 'Piaçaveiros', 'Seringueiros'];
-
     /** Telas do painel que o subsite não usa: não abrem para ninguém, nem para o saasSuperAdmin. */
     const UNUSED_PANEL_SCREENS = ['spaces', 'apps', 'my-app', 'validations', 'accountability'];
 
@@ -159,18 +156,6 @@ class Plugin extends \MapasCulturais\Plugin
                 "v::intVal()->between({$min}, {$max})" => sprintf(i::__('Informe uma quantidade de dias entre %d e %d.'), $min, $max),
             ],
         ]);
-    }
-
-    /** As opções de "não" (não pertence, não informado) ficam no topo; o resto, em ordem alfabética. */
-    static function withTraditionalCommunities(array $options): array
-    {
-        $options += array_combine(self::TRADITIONAL_COMMUNITIES, self::TRADITIONAL_COMMUNITIES);
-        $isNo = fn ($key) => $key === '' || str_starts_with(Services\TreeText::comparable($key), 'nao ');
-        $first = array_filter($options, $isNo, ARRAY_FILTER_USE_KEY);
-        $rest = array_diff_key($options, $first);
-        uksort($rest, fn ($a, $b) => strcmp(Services\TreeText::comparable($a), Services\TreeText::comparable($b)));
-
-        return $first + $rest;
     }
 
     // Em todo lugar, o tipo do nó da árvore no banco e a volta ao subsite.

@@ -121,7 +121,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 46,
+            "displayOrder": 47,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "cityCall"
@@ -191,7 +191,7 @@
             "maxSize": 450,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 70,
+            "displayOrder": 71,
             "fieldOptions": [],
             "config": {
               "entityField": "longDescription"
@@ -208,7 +208,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 47,
+            "displayOrder": 48,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -227,12 +227,11 @@
             "fieldOptions": [
               "Lésbica",
               "Gay",
+              "Heterossexual",
               "Bissexual",
               "Assexual",
-              "Panssexual",
-              "Heterossexual",
-              "Prefiro não declarar:Não desejo informar",
-              "Outra:Outro"
+              "Outra",
+              "Prefere não responder"
             ],
             "config": {
               "entityField": "orientacaoSexual",
@@ -284,7 +283,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 32,
+            "displayOrder": 33,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -299,7 +298,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 36,
+            "displayOrder": 37,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -329,7 +328,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 43,
+            "displayOrder": 44,
             "fieldOptions": [
               "Estado",
               "Distrito Federal"
@@ -352,7 +351,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 48,
+            "displayOrder": 49,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -372,7 +371,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 50,
+            "displayOrder": 51,
             "fieldOptions": [],
             "config": "",
             "categories": [],
@@ -408,7 +407,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "mdc-atuacao",
-            "displayOrder": 54,
+            "displayOrder": 55,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -457,7 +456,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 69,
+            "displayOrder": 70,
             "fieldOptions": [],
             "config": "",
             "categories": [],
@@ -519,7 +518,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 55,
+            "displayOrder": 56,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -534,30 +533,10 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 71,
+            "displayOrder": 72,
             "fieldOptions": [],
             "config": {
               "entityField": "instagram"
-            },
-            "categories": [],
-            "registrationRanges": [],
-            "proponentTypes": [],
-            "conditional": false
-          },
-          "FIELD(9p)": {
-            "step": "STEP(7f)",
-            "title": "Trata-se de pessoa pertencente a povos ou comunidades tradicionais?",
-            "description": "",
-            "maxSize": 0,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 26,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
-            "config": {
-              "viewMode": "radio"
             },
             "categories": [],
             "registrationRanges": [],
@@ -571,7 +550,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 73,
+            "displayOrder": 74,
             "fieldOptions": [],
             "config": {
               "entityField": "facebook"
@@ -588,7 +567,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 74,
+            "displayOrder": 75,
             "fieldOptions": [],
             "config": {
               "entityField": "vimeo"
@@ -605,7 +584,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 75,
+            "displayOrder": 76,
             "fieldOptions": [],
             "config": {
               "entityField": "youtube"
@@ -622,7 +601,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 76,
+            "displayOrder": 77,
             "fieldOptions": [],
             "config": {
               "entityField": "linkedin"
@@ -639,7 +618,7 @@
             "maxSize": 450,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 34,
+            "displayOrder": 35,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "knowledgeText"
@@ -653,19 +632,21 @@
           },
           "FIELD(9s)": {
             "step": "STEP(7f)",
-            "title": "Indique o tipo de deficiência:",
+            "title": "Você é uma pessoa com deficiência?",
             "description": "",
             "maxSize": null,
             "required": true,
             "fieldType": "agent-owner-field",
             "displayOrder": 25,
             "fieldOptions": [
-              "Física-motora:Física",
-              "Auditiva",
-              "Visual",
-              "Intelectual",
-              "Múltipla",
-              "Transtorno do Espectro Autista:TEA"
+              "Não",
+              "Sim, Auditiva",
+              "Sim, Física-motora",
+              "Sim, Intelectual",
+              "Sim, Múltipla",
+              "Sim, Transtorno do Espectro Autista",
+              "Sim, Visual",
+              "Sim, Outra"
             ],
             "config": {
               "entityField": "pessoaDeficiente"
@@ -673,9 +654,7 @@
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(9r)",
-            "conditionalValue": "Sim"
+            "conditional": false
           },
           "FIELD(9t)": {
             "step": "STEP(7g)",
@@ -684,7 +663,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 28,
+            "displayOrder": 29,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -699,7 +678,7 @@
             "maxSize": 0,
             "required": true,
             "fieldType": "number",
-            "displayOrder": 30,
+            "displayOrder": 31,
             "fieldOptions": [],
             "config": {
               "allowZero": "false",
@@ -719,7 +698,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "checkbox",
-            "displayOrder": 40,
+            "displayOrder": 41,
             "fieldOptions": [],
             "config": {
               "mdcRole": "prize-id-missing"
@@ -757,7 +736,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 77,
+            "displayOrder": 78,
             "fieldOptions": [],
             "config": {
               "entityField": "spotify"
@@ -816,7 +795,7 @@
             "maxSize": 0,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 33,
+            "displayOrder": 34,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -837,7 +816,7 @@
             "maxSize": 0,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 37,
+            "displayOrder": 38,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -858,7 +837,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 78,
+            "displayOrder": 79,
             "fieldOptions": [],
             "config": {
               "entityField": "pinterest"
@@ -875,7 +854,7 @@
             "maxSize": 0,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 29,
+            "displayOrder": 30,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -896,7 +875,7 @@
             "maxSize": 0,
             "required": true,
             "fieldType": "checkboxes",
-            "displayOrder": 38,
+            "displayOrder": 39,
             "fieldOptions": [
               "Edital Prêmio Mestre Duda 2007",
               "Edital Prêmio Mestre Humberto de Maracanã 2008",
@@ -924,7 +903,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "text",
-            "displayOrder": 39,
+            "displayOrder": 40,
             "fieldOptions": [],
             "config": {
               "mdcRole": "prize-id"
@@ -943,7 +922,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 79,
+            "displayOrder": 80,
             "fieldOptions": [],
             "config": {
               "entityField": "tiktok"
@@ -960,7 +939,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 72,
+            "displayOrder": 73,
             "fieldOptions": [],
             "config": {
               "entityField": "twitter"
@@ -977,7 +956,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 82,
+            "displayOrder": 83,
             "fieldOptions": [],
             "config": {
               "entityField": "@gallery",
@@ -997,7 +976,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 85,
+            "displayOrder": 86,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1012,7 +991,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "checkbox",
-            "displayOrder": 86,
+            "displayOrder": 87,
             "fieldOptions": [],
             "config": {
               "viewMode": "select"
@@ -1031,11 +1010,11 @@
             "fieldType": "agent-owner-field",
             "displayOrder": 23,
             "fieldOptions": [
-              "Branca:Pessoa branca",
-              "Preta:Pessoa preta",
-              "Parda:Pessoa parda",
-              "Amarela:Pessoa amarela",
-              "Indígena:Pessoa indígena"
+              "Branca",
+              "Preta",
+              "Amarela",
+              "Parda",
+              "Indígena"
             ],
             "config": {
               "entityField": "raca",
@@ -1053,7 +1032,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 44,
+            "displayOrder": 45,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "stateCall"
@@ -1072,7 +1051,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 83,
+            "displayOrder": 84,
             "fieldOptions": [],
             "config": {
               "entityField": "@videos",
@@ -1092,7 +1071,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 60,
+            "displayOrder": 61,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1107,7 +1086,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 61,
+            "displayOrder": 62,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1128,7 +1107,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 62,
+            "displayOrder": 63,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "festivityName"
@@ -1147,7 +1126,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "municipio",
-            "displayOrder": 65,
+            "displayOrder": 66,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "festivityPlace"
@@ -1166,7 +1145,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 67,
+            "displayOrder": 68,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1188,7 +1167,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "mdc-festejo",
-            "displayOrder": 68,
+            "displayOrder": 69,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1205,7 +1184,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 42,
+            "displayOrder": 43,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1226,7 +1205,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 45,
+            "displayOrder": 46,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1247,7 +1226,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 51,
+            "displayOrder": 52,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1267,7 +1246,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 52,
+            "displayOrder": 53,
             "fieldOptions": [
               "Estado",
               "Distrito Federal",
@@ -1290,7 +1269,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 56,
+            "displayOrder": 57,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1311,7 +1290,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 57,
+            "displayOrder": 58,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "groupName"
@@ -1330,7 +1309,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "number",
-            "displayOrder": 58,
+            "displayOrder": 59,
             "fieldOptions": [],
             "config": {
               "allowZero": "true",
@@ -1350,7 +1329,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 59,
+            "displayOrder": 60,
             "fieldOptions": [
               "Sim",
               "Não"
@@ -1373,7 +1352,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "number",
-            "displayOrder": 63,
+            "displayOrder": 64,
             "fieldOptions": [],
             "config": {
               "allowZero": "true",
@@ -1393,7 +1372,7 @@
             "maxSize": 255,
             "required": true,
             "fieldType": "text",
-            "displayOrder": 66,
+            "displayOrder": 67,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "festivityAbroad"
@@ -1412,7 +1391,7 @@
             "maxSize": 56,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 64,
+            "displayOrder": 65,
             "fieldOptions": [
               "Brasil",
               "Outro país"
@@ -1452,7 +1431,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "date",
-            "displayOrder": 35,
+            "displayOrder": 36,
             "fieldOptions": [],
             "config": {
               "mdcPortfolio": "knowledgeDate"
@@ -1471,7 +1450,7 @@
             "maxSize": 0,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 84,
+            "displayOrder": 85,
             "fieldOptions": [],
             "config": {
               "entityField": "@links",
@@ -1528,7 +1507,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "agent-owner-field",
-            "displayOrder": 80,
+            "displayOrder": 81,
             "fieldOptions": [],
             "config": {
               "entityField": "fediverso"
@@ -1540,43 +1519,40 @@
           },
           "FIELD(9u)": {
             "step": "STEP(7f)",
-            "title": "Indique qual povo ou comunidade tradicional pertence:",
+            "title": "Trata-se de pessoa pertencente a povos ou comunidades tradicionais?",
             "description": "",
             "maxSize": null,
             "required": true,
             "fieldType": "agent-owner-field",
             "displayOrder": 27,
             "fieldOptions": [
+              "Não pertence a povos ou comunidades tradicionais.",
               "Andirobeiros",
               "Apanhadores de flores sempre vivas",
               "Benzedeiros",
               "Caatingueiros",
               "Caboclos",
               "Caiçaras",
-              "Castanheiras",
               "Catadores de mangaba",
               "Cipozeiros",
               "Comunidades de fundos e fechos de pasto",
-              "Extrativistas",
+              "Comunidades quilombolas",
               "Extrativistas costeiros e marinhos",
+              "Extrativistas",
               "Faxinalenses",
               "Geraizeiros",
               "Ilhéus",
-              "Isqueiros",
               "Morroquianos",
               "Pantaneiros",
               "Pescadores artesanais",
-              "Piaçaveiros",
-              "Povo Pomerano",
+              "Povo pomerano",
               "Povos ciganos",
               "Povos e comunidades de terreiro/povos e comunidades de matriz africana",
               "Povos indígenas",
               "Quebradeiras de coco babaçu",
-              "Quilombolas",
               "Raizeiros",
               "Retireiros do Araguaia",
               "Ribeirinhos",
-              "Seringueiros",
               "Vazanteiros",
               "Veredeiros"
             ],
@@ -1586,9 +1562,7 @@
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
-            "conditional": true,
-            "conditionalField": "FIELD(9p)",
-            "conditionalValue": "Sim"
+            "conditional": false
           },
           "FIELD(lr)": {
             "step": "STEP(7i)",
@@ -1597,7 +1571,7 @@
             "maxSize": null,
             "required": false,
             "fieldType": "section",
-            "displayOrder": 53,
+            "displayOrder": 54,
             "fieldOptions": [],
             "config": [],
             "categories": [],
@@ -1612,7 +1586,7 @@
             "maxSize": null,
             "required": true,
             "fieldType": "select",
-            "displayOrder": 49,
+            "displayOrder": 50,
             "fieldOptions": [
               "Previdenciário",
               "Social",
@@ -1679,13 +1653,13 @@
             "fieldType": "agent-owner-field",
             "displayOrder": 19,
             "fieldOptions": [
-              "Mulher cisgênero:Mulher cisgênera",
+              "Prefiro não declarar",
               "Homem cisgênero",
-              "Mulher trans:Mulher transgênera",
-              "Homem trans:Homem transgênero",
-              "Não binário:Pessoa não binária",
+              "Mulher cisgênero",
+              "Homem trans",
+              "Mulher trans",
               "Travesti",
-              "Prefiro não declarar:Não desejo informar",
+              "Não binário",
               "Outro"
             ],
             "config": {
@@ -1697,20 +1671,17 @@
             "proponentTypes": [],
             "conditional": false
           },
-          "FIELD(9r)": {
+          "FIELD(12l)": {
             "step": "STEP(7f)",
-            "title": "Você é uma pessoa com deficiência?",
+            "title": "Não encontrou seu povo ou comunidade tradicional? Informe qual:",
             "description": "",
-            "maxSize": 0,
-            "required": true,
-            "fieldType": "select",
-            "displayOrder": 24,
-            "fieldOptions": [
-              "Sim",
-              "Não"
-            ],
+            "maxSize": null,
+            "required": false,
+            "fieldType": "agent-owner-field",
+            "displayOrder": 28,
+            "fieldOptions": [],
             "config": {
-              "viewMode": "radio"
+              "entityField": "comunidadesTradicionalOutros"
             },
             "categories": [],
             "registrationRanges": [],
@@ -1724,7 +1695,7 @@
             "title": "Currículo/portfólio já existente (opcional)",
             "description": "",
             "required": false,
-            "displayOrder": 81,
+            "displayOrder": 82,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1738,7 +1709,7 @@
             "title": "Comprovação reconhecimento",
             "description": "(ex.: declaração da comunidade/grupo)",
             "required": true,
-            "displayOrder": 31,
+            "displayOrder": 32,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1758,7 +1729,7 @@
             "title": "Comprovação notório saber",
             "description": "",
             "required": true,
-            "displayOrder": 36,
+            "displayOrder": 37,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],
@@ -1779,7 +1750,7 @@
             "title": "Comprovação premiação",
             "description": "(ex.: certificado ou resultado publicado do edital)",
             "required": true,
-            "displayOrder": 41,
+            "displayOrder": 42,
             "categories": [],
             "registrationRanges": [],
             "proponentTypes": [],

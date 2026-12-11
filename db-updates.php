@@ -526,16 +526,17 @@ return [
             isset($byEntityField[$key]) ? $ids[] = (int) $byEntityField[$key]['id'] : $missing[] = $key;
         }
 
-        // Pergunta de sim ou não de que o campo do agente depende.
+        // A pergunta da deficiência e a da comunidade ou, quando dependem de um Sim ou Não, a desse Sim ou Não.
         foreach (['pessoaDeficiente', 'comunidadesTradicional'] as $key) {
-            $parent = $byEntityField[$key]['conditional_field'] ?? '';
+            $row = $byEntityField[$key] ?? null;
 
-            if (!($byEntityField[$key]['conditional'] ?? false) || !preg_match('/^field_(\d+)$/', (string) $parent, $match)) {
+            if ($row && !$row['conditional']) {
+                $ids[] = (int) $row['id'];
+            } elseif ($row && preg_match('/^field_(\d+)$/', (string) $row['conditional_field'], $match)) {
+                $ids[] = (int) $match[1];
+            } else {
                 $missing[] = $key;
-                continue;
             }
-
-            $ids[] = (int) $match[1];
         }
 
         if ($ids) {
@@ -2036,21 +2037,28 @@ return [
         ];
 
         foreach ([$masters, $festivity] as $opportunity) {
-            $field = $conn->fetchOne(
-                "SELECT id FROM registration_field_configuration
+            $row = $conn->fetchAssociative(
+                "SELECT id, field_options FROM registration_field_configuration
                   WHERE opportunity_id = :id AND field_type = 'agent-owner-field' AND config::jsonb ->> 'entityField' = 'genero'
                   ORDER BY id LIMIT 1",
                 ['id' => $opportunity->id]
             );
 
-            if (!$field) {
+            if (!$row) {
                 $app->log->warning("mdc: pergunta de gênero não achada na oportunidade {$opportunity->id}");
 
                 return false;
             }
 
-            $conn->transactional(function () use ($conn, $opportunity, $field, $options, $values) {
-                $conn->executeStatement('UPDATE registration_field_configuration SET field_options = :options WHERE id = :id', ['options' => $options, 'id' => $field]);
+            $field = $row['id'];
+            // As opções mudam só quando têm um valor fora da lista do agente.
+            $current = array_map(fn ($option) => explode(':', (string) $option, 2)[0], json_decode((string) $row['field_options'], true) ?: []);
+            $outdated = (bool) array_intersect($current, array_keys($values));
+
+            $conn->transactional(function () use ($conn, $opportunity, $field, $options, $values, $outdated) {
+                if ($outdated) {
+                    $conn->executeStatement('UPDATE registration_field_configuration SET field_options = :options WHERE id = :id', ['options' => $options, 'id' => $field]);
+                }
 
                 foreach ($values as $old => $new) {
                     $params = ['opportunity' => $opportunity->id, 'old' => $old, 'new' => $new];
@@ -2397,5 +2405,147 @@ return [
         $conn->executeStatement('DELETE FROM job WHERE name = ?', [ReleaseStaleDrafts::SLUG]);
         ReleaseStaleDrafts::schedule();
         $conn->executeStatement('UPDATE job SET subsite_id = ? WHERE name = ? AND status = 0', [$subsite->id, RefreshTreeCopies::SLUG]);
+    },
+
+    // Os marcadores sociais das mestras e dos festejos usam a lista do perfil no padrão SNIIC. Deficiência e
+    // comunidade tradicional ficam numa pergunta só, no lugar do Sim ou Não, e entra a comunidade fora da lista. Só
+    // nas duas oportunidades do programa; sem uma delas, sem a lista ou sem um marcador, fica pendente.
+    'mdc: põe os marcadores sociais das mestras e dos festejos na lista do perfil' => function () {
+        $masters = (new Services\FixedOpportunity)->get();
+        $festivity = (new Services\FestivityOpportunity)->get();
+
+        if (!$masters || !$festivity) {
+            return false;
+        }
+
+        $app = App::i();
+        $conn = $app->conn;
+        $markers = ['genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'];
+        $standard = APPLICATION_PATH . 'plugins/SNIICDataStandard/agent-types.php';
+        $definitions = is_file($standard) ? (include $standard)['metadata'] ?? [] : [];
+        $options = [];
+
+        // As opções como a configuração do campo no core monta, sem a opção vazia.
+        foreach ($markers as $key) {
+            $list = [];
+
+            foreach ($definitions[$key]['options'] ?? [] as $value => $label) {
+                if ((string) $value !== '') {
+                    $list[] = is_string($value) && $value !== $label ? "{$value}:{$label}" : $label;
+                }
+            }
+
+            if (!$list) {
+                $app->log->warning("mdc: lista do padrão SNIIC do marcador social {$key} não achada");
+                return false;
+            }
+
+            $options[$key] = json_encode($list, JSON_UNESCAPED_UNICODE);
+        }
+
+        $forms = [];
+
+        foreach ([$masters, $festivity] as $opportunity) {
+            $params = ['opportunity' => $opportunity->id];
+            $rows = $conn->fetchAllAssociative(
+                'SELECT id, display_order, field_type, title, required, conditional, conditional_field, config
+                   FROM registration_field_configuration WHERE opportunity_id = :opportunity ORDER BY display_order, id',
+                $params
+            );
+            $byId = array_column($rows, null, 'id');
+            $fields = [];
+            $parents = [];
+
+            foreach ($rows as $row) {
+                $config = json_decode((string) $row['config'], true);
+
+                if ($row['field_type'] === 'agent-owner-field' && is_array($config) && is_string($config['entityField'] ?? null)) {
+                    $fields[$config['entityField']] ??= $row;
+                }
+            }
+
+            foreach ($markers as $key) {
+                if (!isset($fields[$key])) {
+                    $app->log->warning("mdc: pergunta do marcador social {$key} não achada na oportunidade {$opportunity->id}");
+                    return false;
+                }
+            }
+
+            // O Sim ou Não de que a deficiência e a comunidade dependem, sem condição própria e sem outra pergunta.
+            foreach (['pessoaDeficiente', 'comunidadesTradicional'] as $key) {
+                $field = $fields[$key];
+                $match = [];
+                $parent = $field['conditional'] && preg_match('/^field_(\d+)$/', (string) $field['conditional_field'], $match)
+                    ? $byId[(int) $match[1]] ?? null
+                    : null;
+
+                if (!$parent || $parent['field_type'] !== 'select') {
+                    continue;
+                }
+
+                $name = "field_{$parent['id']}";
+                $dependents = count(array_filter($rows, fn ($row) => $row['conditional_field'] === $name))
+                    + (int) $conn->fetchOne('SELECT count(*) FROM registration_file_configuration WHERE opportunity_id = :opportunity AND conditional_field = :name', [...$params, 'name' => $name]);
+
+                if ($parent['conditional'] || $dependents !== 1) {
+                    $app->log->warning("mdc: o Sim ou Não do marcador social {$key} tem condição ou outras perguntas na oportunidade {$opportunity->id}");
+                    return false;
+                }
+
+                $parents[$key] = $parent;
+            }
+
+            $forms[] = [$opportunity, $fields, $parents];
+        }
+
+        $conn->transactional(function () use ($conn, $options, $forms) {
+            foreach ($forms as [$opportunity, $fields, $parents]) {
+                $params = ['opportunity' => $opportunity->id];
+
+                foreach ($options as $key => $list) {
+                    $conn->executeStatement(
+                        'UPDATE registration_field_configuration SET field_options = :options WHERE opportunity_id = :opportunity AND id = :id',
+                        [...$params, 'id' => $fields[$key]['id'], 'options' => $list]
+                    );
+                }
+
+                // A pergunta do marcador fica com o título e a obrigatoriedade do Sim ou Não, que sai.
+                foreach ($parents as $key => $parent) {
+                    $conn->executeStatement(
+                        'UPDATE registration_field_configuration
+                            SET title = :title, required = :required, conditional = FALSE, conditional_field = NULL, conditional_value = NULL
+                          WHERE opportunity_id = :opportunity AND id = :id',
+                        [...$params, 'id' => $fields[$key]['id'], 'title' => $parent['title'], 'required' => $parent['required']],
+                        ['required' => ParameterType::BOOLEAN]
+                    );
+                    $conn->executeStatement('DELETE FROM registration_field_configuration WHERE opportunity_id = :opportunity AND id = :id', [...$params, 'id' => $parent['id']]);
+                }
+
+                if (isset($fields['comunidadesTradicionalOutros'])) {
+                    continue;
+                }
+
+                // A comunidade fora da lista entra logo depois da comunidade; o que vem depois desce uma posição.
+                $community = $fields['comunidadesTradicional'];
+                $order = (int) $community['display_order'] + 1;
+                $conn->executeStatement('UPDATE registration_field_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', [...$params, 'order' => $order]);
+                $conn->executeStatement('UPDATE registration_file_configuration SET display_order = display_order + 1 WHERE opportunity_id = :opportunity AND display_order >= :order', [...$params, 'order' => $order]);
+                $conn->executeStatement(
+                    "INSERT INTO registration_field_configuration
+                        (id, opportunity_id, step_id, title, description, categories, required, field_type, field_options, max_size,
+                         display_order, config, conditional, conditional_field, conditional_value, registration_ranges, proponent_types)
+                     SELECT nextval('registration_field_configuration_id_seq'), opportunity_id, step_id, :title, '', categories, FALSE,
+                         'agent-owner-field', '[]', NULL, :order, :config, FALSE, NULL, NULL, registration_ranges, proponent_types
+                     FROM registration_field_configuration WHERE opportunity_id = :opportunity AND id = :community",
+                    [
+                        ...$params,
+                        'community' => $community['id'],
+                        'title' => i::__('Não encontrou seu povo ou comunidade tradicional? Informe qual:'),
+                        'order' => $order,
+                        'config' => json_encode(['entityField' => 'comunidadesTradicionalOutros']),
+                    ]
+                );
+            }
+        });
     },
 ];
