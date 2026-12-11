@@ -5,6 +5,7 @@ namespace Tests\MDC;
 use MapasCulturais\Entities\Opportunity;
 use MDC\Jobs\RefreshTreeCopies;
 use MDC\Jobs\ReleaseStaleDrafts;
+use MDC\Entities\Node;
 use MDC\Plugin;
 use MDC\Services\ActingField;
 use MDC\Services\FixedOpportunity;
@@ -15,13 +16,16 @@ use Tests\Traits\RequestFactory;
 use Tests\Traits\UserDirector;
 
 /**
- * O plugin liga no subsite dos Mestres e na linha de comando; fora, na requisição web, fica só a volta ao subsite.
+ * O plugin liga no subsite dos Mestres, no job dele e nos db-updates; fora, fica só a volta ao subsite.
  */
 class OnlyInTheSubsiteTest extends TestCase
 {
+    use CapturesLog;
+    use CreatesSubsites;
     use OpportunityBuilder;
     use OutsideTheSubsite;
     use RequestFactory;
+    use RunsDbUpdate;
     use UserDirector;
 
     /** Os ganchos do plugin em qualquer lugar: as pastas, o tipo do nó da árvore e a volta ao subsite. */
@@ -48,15 +52,21 @@ class OnlyInTheSubsiteTest extends TestCase
         return isset($this->app->getRegisteredRegistrationFieldTypes()[ActingField::SLUG]);
     }
 
-    /** O plugin como numa requisição web. */
-    private function onTheWeb(): Plugin
+    /** O plugin como no processo dos db-updates. */
+    private function inTheDbUpdates(): Plugin
     {
         return new class extends Plugin {
-            protected static function onTheCommandLine(): bool
+            protected static function inTheDbUpdates(): bool
             {
-                return false;
+                return true;
             }
         };
+    }
+
+    /** Os subsites dos jobs do programa agendados. */
+    private function jobSubsites(string $slug): array
+    {
+        return array_map('intval', $this->app->conn->fetchFirstColumn('SELECT subsite_id FROM job WHERE name = ?', [$slug]));
     }
 
     /** Liga o plugin, como no boot, e devolve quantos ganchos ele acrescentou. */
@@ -93,11 +103,12 @@ class OnlyInTheSubsiteTest extends TestCase
             ->getInstance();
     }
 
+    // Também na linha de comando: o job de outro subsite sobe com o tema dele.
     function testOnAnotherSiteOnlyTheWayBackIsOn()
     {
         $this->forgetTheProgramType();
 
-        $hooks = $this->onAnotherSite(fn () => $this->boot(fn () => $this->onTheWeb()));
+        $hooks = $this->onAnotherSite(fn () => $this->boot(fn () => new Plugin()));
 
         $this->assertSame(self::OFF_HOOKS, $hooks, 'As pastas do plugin, o tipo do nó da árvore e os quatro ganchos da volta');
         $this->assertFalse($this->offersTheProgramType(), 'Sem os tipos de campo do programa');
@@ -108,7 +119,7 @@ class OnlyInTheSubsiteTest extends TestCase
     {
         $this->forgetTheProgramType();
 
-        $this->assertSame(self::OFF_HOOKS, $this->boot(fn () => $this->onTheWeb()), 'As regras de tela ficam no tema');
+        $this->assertSame(self::OFF_HOOKS, $this->boot(fn () => new Plugin()), 'As regras de tela ficam no tema');
         $this->assertTrue($this->offersTheProgramType());
     }
 
@@ -116,16 +127,79 @@ class OnlyInTheSubsiteTest extends TestCase
     {
         $this->forgetTheProgramType();
 
-        $this->assertSame(self::OFF_HOOKS, $this->outsideTheSubsite(fn () => $this->boot(fn () => $this->onTheWeb())), 'Com a view trocada pela da tela embutida');
+        $this->assertSame(self::OFF_HOOKS, $this->outsideTheSubsite(fn () => $this->boot(fn () => new Plugin())), 'Com a view trocada pela da tela embutida');
         $this->assertTrue($this->offersTheProgramType());
     }
 
-    function testOnTheCommandLineThePluginTurnsOn()
+    function testInTheDbUpdatesOnlyTheRegistrationTurnsOn()
     {
         $this->forgetTheProgramType();
 
-        $this->assertSame(self::OFF_HOOKS, $this->onAnotherSite(fn () => $this->boot(fn () => new Plugin())), 'Em qualquer domínio');
+        $this->assertSame(self::OFF_HOOKS, $this->onAnotherSite(fn () => $this->boot(fn () => $this->inTheDbUpdates())), 'Sem os ganchos do tema');
         $this->assertTrue($this->offersTheProgramType());
+    }
+
+    function testAMastersJobRegistersTheProgramOnce()
+    {
+        $this->forgetTheProgramType();
+
+        $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
+        $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
+
+        $this->assertTrue($this->offersTheProgramType());
+    }
+
+    function testTheBridgeOnlyServesTheEmbeddedScreenOfTheSubsite()
+    {
+        $this->assertFalse(Plugin::needsTheBridge(), 'Na tela dos Mestres, o tema liga');
+        $this->assertTrue($this->outsideTheSubsite(fn () => Plugin::needsTheBridge()), 'Na tela embutida do subsite');
+        $this->assertFalse($this->onAnotherSite(fn () => Plugin::needsTheBridge()), 'Fora do subsite, nem na linha de comando');
+    }
+
+    function testTheProgramJobsAreScheduledInTheMastersSubsite()
+    {
+        $this->createSubsite('Pnab');
+        $masters = $this->createSubsite('MestresDaCultura');
+
+        $this->assertTrue(ReleaseStaleDrafts::schedule());
+        $this->assertTrue(RefreshTreeCopies::queueAll());
+
+        $this->assertSame([$masters], $this->jobSubsites(ReleaseStaleDrafts::SLUG));
+        $this->assertSame(array_fill(0, count(Node::TREES), $masters), $this->jobSubsites(RefreshTreeCopies::SLUG));
+    }
+
+    function testTheUpdateMovesTheProgramJobsToTheMastersSubsite()
+    {
+        $this->login($this->userDirector->createUser('saasSuperAdmin'));
+        $other = $this->createSubsite('Pnab');
+        $this->createSubsite('MestresDaCultura');
+        $this->app->conn->insert('job', ['id' => 'preso', 'name' => ReleaseStaleDrafts::SLUG, 'iterations' => 1, 'iterations_count' => 0, 'interval_string' => '', 'create_timestamp' => date('Y-m-d H:i:s'), 'next_execution_timestamp' => date('Y-m-d H:i:s'), 'metadata' => '{}', 'status' => 1, 'subsite_id' => $other]);
+        $this->app->conn->insert('job', ['id' => 'pendente', 'name' => RefreshTreeCopies::SLUG, 'iterations' => 1, 'iterations_count' => 0, 'interval_string' => '', 'create_timestamp' => date('Y-m-d H:i:s'), 'next_execution_timestamp' => date('Y-m-d H:i:s'), 'metadata' => '{}', 'status' => 0, 'subsite_id' => $other]);
+        $masters = Plugin::subsite()->id;
+
+        $this->runUpdate('mdc: leva os jobs do programa para o subsite dos Mestres', $this->createOpportunity());
+
+        $this->assertSame([$masters], $this->jobSubsites(ReleaseStaleDrafts::SLUG), 'A devolução presa é agendada de novo nos Mestres');
+        $this->assertSame(0, (int) $this->app->conn->fetchOne('SELECT status FROM job WHERE name = ?', [ReleaseStaleDrafts::SLUG]));
+        $this->assertSame([$masters], $this->jobSubsites(RefreshTreeCopies::SLUG), 'O recálculo pendente muda de subsite');
+    }
+
+    function testAnInactiveMastersSubsiteIsNotUsed()
+    {
+        $inactive = $this->createSubsite('MestresDaCultura');
+        $this->app->conn->update('subsite', ['status' => 0], ['id' => $inactive]);
+
+        $this->assertNull(Plugin::subsite());
+    }
+
+    function testWithoutTheMastersSubsiteTheProgramJobsWait()
+    {
+        $this->createSubsite('Pnab');
+
+        $this->assertFalse(ReleaseStaleDrafts::schedule());
+        $this->assertFalse(RefreshTreeCopies::queueAll());
+        $this->assertSame([], $this->jobSubsites(ReleaseStaleDrafts::SLUG));
+        $this->assertSame([], $this->jobSubsites(RefreshTreeCopies::SLUG));
     }
 
     function testOnAnotherSiteTheNoticeIsCreatedAsInTheCore()
@@ -133,7 +207,7 @@ class OnlyInTheSubsiteTest extends TestCase
         $manager = $this->userDirector->createUser('saasSuperAdmin');
         $this->login($manager);
         $this->app->config[FixedOpportunity::CONFIG_KEY] = $this->createOpportunity()->id;
-        $this->onAnotherSite(fn () => $this->boot(fn () => $this->onTheWeb()));
+        $this->onAnotherSite(fn () => $this->boot(fn () => new Plugin()));
 
         $this->login($this->app->repo('User')->find($manager->id));
         $this->app->reset();

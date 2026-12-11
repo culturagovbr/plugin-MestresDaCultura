@@ -21,6 +21,7 @@ use Tests\Traits\UserDirector;
 // desabilitado que recebe a correção reenviada e o que deixou o rascunho parado. As avaliações enviadas não mudam.
 class ModerationQueueTest extends TestCase
 {
+    use CreatesSubsites;
     use MastersAsProgram;
     use OpportunityBuilder;
     use RunsJobs;
@@ -394,6 +395,7 @@ class ModerationQueueTest extends TestCase
     // O job é diário, e agendar de novo não cria um segundo.
     function testTheStaleDraftsJobRunsDaily()
     {
+        $this->createSubsite('MestresDaCultura');
         ReleaseStaleDrafts::schedule();
         ReleaseStaleDrafts::schedule();
 

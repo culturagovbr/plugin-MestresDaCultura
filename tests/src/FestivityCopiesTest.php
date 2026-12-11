@@ -4,6 +4,7 @@ namespace Tests\MDC;
 
 use MapasCulturais\Entities\Event;
 use MDC\Entities\Node;
+use MDC\Jobs\RefreshTreeCopies;
 use MDC\Services\ApprovedVersion;
 use MDC\Services\FestivityClassificationField;
 use MDC\Services\FestivityEconomyField;
@@ -22,6 +23,7 @@ class FestivityCopiesTest extends TestCase
 {
     use BuildsFestivities;
     use CapturesLog;
+    use CreatesSubsites;
     use OpportunityBuilder;
     use RequestFactory;
     use RunsDbUpdate;
@@ -200,7 +202,16 @@ class FestivityCopiesTest extends TestCase
     {
         $this->app->conn->update('mdc_tree_node', ['name' => 'Carnaval de Rua'], ['id' => $this->node(self::CLASSIFICATION, 'Carnaval')->id]);
 
+        $masters = $this->createSubsite('MestresDaCultura');
+
         $this->runUpdate(self::REFRESH, $this->opportunityBuilder->getInstance());
+        $jobs = $this->app->repo('Job')->findBy(['type' => RefreshTreeCopies::SLUG]);
+
+        $this->assertSame(array_fill(0, count(Node::TREES), $masters), array_map(fn ($job) => $job->subsite->id, $jobs), 'Um job por árvore, no subsite dos Mestres');
+
+        foreach ($jobs as $job) {
+            $job->execute();
+        }
 
         $this->assertSame(['Carnaval de Rua'], (array) $this->event()->{FestivityFields::TYPOLOGIES});
     }
