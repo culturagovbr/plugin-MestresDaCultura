@@ -145,26 +145,16 @@ class Plugin extends \MapasCulturais\Plugin
         return $first + $rest;
     }
 
-    // No subsite dos Mestres e na linha de comando, todos os ganchos; fora, só o tipo do nó da árvore no banco e a
-    // volta ao subsite.
+    // Em todo lugar, o tipo do nó da árvore no banco e a volta ao subsite.
     function _init()
     {
         Hooks\Tree::registerTreeNodeObjectType();
         Hooks\SubsiteIsolation::keepTheProgramOnItsSite($this);
 
-        if (static::isOn()) {
-            $this->hookTheProgram();
-        }
-
         // Sem o tema dos Mestres na tela (job, linha de comando e tela embutida do subsite), liga os ganchos do tema.
         if (!self::isTheme() && (static::onTheCommandLine() || self::inTheSubsite())) {
             \MestresDaCultura\Theme::hookTheProgram($this);
         }
-    }
-
-    private function hookTheProgram(): void
-    {
-        Hooks\RegistrationForm::register($this);
     }
 
     static function isTheOnlyRegistrationOfTheUser(Registration $registration): bool
