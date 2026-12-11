@@ -30,7 +30,6 @@ $statement = i::__('Rede Nacional de Mestras e Mestres das Culturas Tradicionais
             <p class="mdc-certificate__full-name"><?= $e($certificate['fullName']) ?></p>
             <p class="mdc-certificate__network-id"><?= $e(sprintf(i::__('ID: %s'), $certificate['networkId'])) ?></p>
             <p class="mdc-certificate__value mdc-certificate__value--city"><?= $e($certificate['city']) ?></p>
-            <p class="mdc-certificate__value mdc-certificate__value--cpf"><?= $e($certificate['cpf']) ?></p>
             <p class="mdc-certificate__value mdc-certificate__value--issued"><?= $e($certificate['issuedAt']) ?></p>
         </div>
 
