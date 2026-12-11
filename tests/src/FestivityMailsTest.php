@@ -106,6 +106,23 @@ class FestivityMailsTest extends TestCase
         }
     }
 
+    // Os e-mails de aprovação chamam de declaração o documento do selo, com o link para ele.
+    function testTheApprovalMailsCallTheDocumentADeclaration()
+    {
+        $params = ['userName' => 'Ana', 'registrationNumber' => 'on-1', 'registrationLink' => 'https://x.test', 'certificateLink' => 'https://declaracao.test/1'];
+        $texts = [
+            Moderation::MAIL_APPROVED => 'A sua declaração de Mestra e Mestre das Culturas Tradicionais e Populares já está disponível: <a href="https://declaracao.test/1">veja e imprima a declaração</a>.',
+            ProgramMails::FESTIVITY_TEMPLATES[Moderation::MAIL_APPROVED] => 'A declaração do festejo já está disponível: <a href="https://declaracao.test/1">veja e imprima a declaração</a>.',
+        ];
+
+        foreach ($texts as $template => $text) {
+            $body = $this->app->renderMailerTemplate($template, $params)['body'];
+
+            $this->assertStringContainsString($text, $body, $template);
+            $this->assertDoesNotMatchRegularExpression('/certificad/iu', strip_tags($body), "{$template} não fala em certificado");
+        }
+    }
+
     function testTheModerationMailsAndNoticesOfAFestivityAreTheFestivityOnes()
     {
         $valuer = $this->userDirector->createUser();
