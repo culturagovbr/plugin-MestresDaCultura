@@ -74,6 +74,15 @@ class SocialMarkersTest extends TestCase
         $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity), 'Rodar de novo não reclama');
     }
 
+    function testAMarkerWithoutTheYesOrNoBecomesRequired()
+    {
+        $id = (int) substr($this->opportunityBuilder->getFieldName('comunidade', $this->opportunity), 6);
+        $this->app->conn->executeStatement('UPDATE registration_field_configuration SET conditional = FALSE, conditional_field = NULL, conditional_value = NULL WHERE id = :id', ['id' => $id]);
+
+        $this->assertSame([], $this->runUpdate(self::UPDATE, $this->opportunity));
+        $this->assertSame(['comunidade' => true, 'povos' => false, 'pcd' => true], $this->required(['comunidade', 'povos', 'pcd']));
+    }
+
     function testAMissingMarkerIsReported()
     {
         $id = (int) substr($this->opportunityBuilder->getFieldName('comunidade', $this->opportunity), 6);

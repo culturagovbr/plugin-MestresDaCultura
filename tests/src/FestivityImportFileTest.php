@@ -364,7 +364,7 @@ class FestivityImportFileTest extends TestCase
         sort($orders);
         $this->assertSame(range(3, 11), $orders, 'Os campos do realizador nas posições 3 a 11');
         $this->assertEqualsCanonicalizing(
-            ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional'],
+            ['nomeCompleto', 'dataDeNascimento', 'emailPrivado', 'telefone1', 'genero', 'orientacaoSexual', 'raca', 'pessoaDeficiente', 'comunidadesTradicional', 'comunidadesTradicionalOutros'],
             array_keys($profile),
             'Os dados da pessoa responsável, no perfil'
         );

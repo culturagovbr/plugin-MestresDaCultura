@@ -2,12 +2,9 @@
 
 namespace Tests\MDC;
 
-use MapasCulturais\Entities\Agent;
 use MapasCulturais\Entities\Event;
-use MDC\Plugin;
 use MDC\Services\MasterPublicData;
 use MDC\Services\ProgramSeal;
-use MestresDaCultura\Hooks\Masters;
 use Tests\Abstract\TestCase;
 use Tests\Builders\SealBuilder;
 use Tests\Traits\UserDirector;
@@ -69,24 +66,6 @@ class OutsideTheSubsiteTest extends TestCase
 
             $this->assertTrue($apply(), "No subsite dos Mestres, {$hook} fica fechado");
             $this->assertFalse($this->outsideTheSubsite($apply), "Fora dele, {$hook} segue o core");
-        }
-    }
-
-    function testTheProfileKeepsTheCoreCommunities()
-    {
-        $definition = $this->app->getRegisteredMetadataByMetakey('comunidadesTradicional', Agent::class);
-        $original = $definition->options;
-        $core = array_diff_key($original, array_flip(Plugin::TRADITIONAL_COMMUNITIES));
-
-        try {
-            $definition->options = $core;
-            $this->outsideTheSubsite(fn () => Masters::addTheProgramCommunities());
-            $this->assertSame($core, $definition->options, 'Fora do subsite dos Mestres, a lista é a do core');
-
-            Masters::addTheProgramCommunities();
-            $this->assertEmpty(array_diff(Plugin::TRADITIONAL_COMMUNITIES, array_keys($definition->options)), 'No subsite, com as do programa');
-        } finally {
-            $definition->options = $original;
         }
     }
 
