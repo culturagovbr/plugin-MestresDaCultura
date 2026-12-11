@@ -72,6 +72,28 @@ class FestivityProfile
         ];
     }
 
+    /**
+     * Dados do certificado do festejo no ar e com o selo: nome, ID, local, a emissão do selo e a página dele. Nada do
+     * responsável.
+     */
+    function certificateOf(Event $event): ?array
+    {
+        $relation = $event->status === Event::STATUS_ENABLED ? $this->festivitySeal->relationOf($event) : null;
+
+        if (!$relation) {
+            return null;
+        }
+
+        return [
+            'variant' => 'festivity',
+            'name' => (string) $event->name,
+            'networkId' => (string) $event->id,
+            'city' => implode(', ', array_filter([$event->{FestivityFields::CITY}, $event->{FestivityFields::UF}])),
+            'issuedAt' => $relation->createTimestamp->format('d/m/Y'),
+            'profileUrl' => $event->singleUrl,
+        ];
+    }
+
     /** @return array<string, list<string>> tipologia => subtipologias, de "Tipologia › Subtipologia" */
     private function subtypologies(array $values): array
     {
