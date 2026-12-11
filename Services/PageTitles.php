@@ -28,7 +28,7 @@ class PageTitles
             'mdc.portfolio' => i::__('Portfólio'),
             'mdc.myFestivities' => i::__('Meus festejos'),
             'panel.my-account' => i::__('Conta e Privacidade'),
-            'seal.sealRelation' => i::__('Certificado'),
+            'seal.sealRelation' => i::__('Declaração'),
             'auth.index' => i::__('Entrar'),
             'auth.register' => i::__('Criar conta'),
             'faq.index' => i::__('Dúvidas frequentes'),
