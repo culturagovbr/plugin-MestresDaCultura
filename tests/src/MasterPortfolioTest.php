@@ -330,9 +330,11 @@ class MasterPortfolioTest extends TestCase
         $this->assertSame(200, $this->app->response->getStatusCode());
         $this->assertStringContainsString('<vue-qrcode value="' . htmlspecialchars($agent->singleUrl, ENT_QUOTES) . '"', $certificate, 'O QR code leva ao perfil');
 
-        foreach (['Mestra Joaquina do Barro', 'Joaquina Nome Civil', 'ID: ' . $agent->id, 'Cunha, SP', '529.982.247-25', (new \DateTimeImmutable('today'))->format('d/m/Y')] as $value) {
+        foreach (['Mestra Joaquina do Barro', 'Joaquina Nome Civil', 'ID: ' . $agent->id, 'Cunha, SP', (new \DateTimeImmutable('today'))->format('d/m/Y')] as $value) {
             $this->assertStringContainsString($value, $certificate);
         }
+
+        $this->assertStringNotContainsString(self::PRIVATE_AGENT['cpf'], $certificate, 'O certificado não mostra o CPF');
     }
 
     function testTheCardIsIssuedOnTheLastApproval()
