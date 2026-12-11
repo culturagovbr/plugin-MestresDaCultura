@@ -139,7 +139,7 @@ class MasterPortfolio
 
     /**
      * O certificado da mestra ou do mestre, aberto a qualquer pessoa: os dados da carteirinha do cadastro no ar com o
-     * selo do programa; null sem eles.
+     * selo do programa, emitido na data do selo; null sem eles.
      *
      * @return ?array<string, mixed> o de cardOf
      */
@@ -148,9 +148,10 @@ class MasterPortfolio
         $opportunity = $this->opportunity->isConfigured() ? $this->opportunity->get() : null;
         $registration = $opportunity ? MasterProfile::publicRegistrationOf($agent, $opportunity) : null;
 
-        return $registration && ApprovedVersion::isPublic($registration) && $this->seal->isGivenTo($agent->id)
-            ? $this->card($registration)
-            : null;
+        $relation = $registration && ApprovedVersion::isPublic($registration) ? $this->seal->relationOfAgent($agent) : null;
+        $card = $relation ? $this->card($registration) : null;
+
+        return $card ? ['issuedAt' => $relation->createTimestamp->format('d/m/Y')] + $card : null;
     }
 
     private function card(Registration $registration): ?array
