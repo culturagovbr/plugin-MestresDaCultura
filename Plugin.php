@@ -8,6 +8,7 @@ use MapasCulturais\Definitions\RegistrationFieldType;
 use MapasCulturais\Entities\Event;
 use MapasCulturais\Entities\Registration;
 use MapasCulturais\Entities\Space;
+use MapasCulturais\Entities\Subsite;
 use MapasCulturais\i;
 
 // O autoloader tem mapa plano e registra temas antes de plugins: repetir `MestresDaCultura` faria
@@ -45,10 +46,10 @@ class Plugin extends \MapasCulturais\Plugin
         }
     }
 
-    // O plugin liga no subsite dos Mestres e na linha de comando (db-updates, jobs e rotinas).
+    // O registro do programa liga no subsite dos Mestres, também no job dele, e no processo dos db-updates.
     static function isOn(): bool
     {
-        return self::inTheSubsite() || static::onTheCommandLine();
+        return self::inTheSubsite() || static::inTheDbUpdates();
     }
 
     // O tema do subsite da requisição é o dos Mestres, também nas telas embutidas, que trocam a view.
@@ -56,18 +57,45 @@ class Plugin extends \MapasCulturais\Plugin
     {
         $app = App::i();
 
-        return is_a(($app->subsite?->namespace ?? $app->config['themes.active']) . '\Theme', \MestresDaCultura\Theme::class, true);
+        return self::isTheMastersNamespace($app->subsite?->namespace ?? $app->config['themes.active']);
     }
 
-    protected static function onTheCommandLine(): bool
+    // O primeiro subsite ativo com o tema dos Mestres, onde os jobs do programa rodam.
+    static function subsite(): ?Subsite
     {
-        return PHP_SAPI === 'cli';
+        foreach (App::i()->repo('Subsite')->findBy(['status' => Subsite::STATUS_ENABLED], ['id' => 'ASC']) as $subsite) {
+            if (self::isTheMastersNamespace($subsite->namespace)) {
+                return $subsite;
+            }
+        }
+
+        return null;
     }
 
-    // Controller, tipos de campo, jobs, metadados e grupos de arquivo do programa.
+    private static function isTheMastersNamespace(?string $namespace): bool
+    {
+        return $namespace && is_a($namespace . '\Theme', \MestresDaCultura\Theme::class, true);
+    }
+
+    protected static function inTheDbUpdates(): bool
+    {
+        return defined('DB_UPDATES_FILE');
+    }
+
+    // Na tela embutida do subsite, os ganchos do tema ligam pelo plugin.
+    static function needsTheBridge(): bool
+    {
+        return !self::isTheme() && self::inTheSubsite();
+    }
+
+    // Controller, tipos de campo, jobs, metadados e grupos de arquivo do programa, uma vez por processo.
     private function registerTheProgram(): void
     {
         $app = App::i();
+
+        if (isset($app->getRegisteredControllers()['mdc'])) {
+            return;
+        }
 
         $app->registerController('mdc', Controller::class);
         foreach ([...Services\OwnFields::TYPES, Services\FestivityField::class] as $type) {
@@ -151,8 +179,7 @@ class Plugin extends \MapasCulturais\Plugin
         Hooks\Tree::registerTreeNodeObjectType();
         Hooks\SubsiteIsolation::keepTheProgramOnItsSite($this);
 
-        // Sem o tema dos Mestres na tela (job, linha de comando e tela embutida do subsite), liga os ganchos do tema.
-        if (!self::isTheme() && (static::onTheCommandLine() || self::inTheSubsite())) {
+        if (self::needsTheBridge()) {
             \MestresDaCultura\Theme::hookTheProgram($this);
         }
     }

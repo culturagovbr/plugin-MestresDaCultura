@@ -5,6 +5,7 @@ namespace MDC\Jobs;
 use MapasCulturais\App;
 use MapasCulturais\Definitions\JobType;
 use MapasCulturais\Entities\Job;
+use MDC\Plugin;
 use MDC\Services\ModerationQueue;
 
 /** Uma vez por dia, os rascunhos de moderação parados voltam para a fila (ver Services\ModerationQueue). */
@@ -21,9 +22,16 @@ class ReleaseStaleDrafts extends JobType
         return self::SLUG;
     }
 
-    static function schedule(): void
+    // Agenda no subsite dos Mestres; sem ele, não agenda.
+    static function schedule(): bool
     {
-        App::i()->enqueueJob(self::SLUG, [], 'tomorrow 03:00', '+1 day', self::ITERATIONS);
+        if (!$subsite = Plugin::subsite()) {
+            return false;
+        }
+
+        App::i()->enqueueJob(self::SLUG, [], 'tomorrow 03:00', '+1 day', self::ITERATIONS, subsite: $subsite);
+
+        return true;
     }
 
     // Um erro não tira o job da fila: ele tenta de novo no dia seguinte.

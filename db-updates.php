@@ -8,6 +8,7 @@ use MapasCulturais\i;
 use MDC\Entities\Node;
 use MDC\Jobs\RefreshTreeCopies;
 use MDC\Jobs\ReleaseStaleDrafts;
+use MDC\Plugin;
 use MDC\Services;
 
 use function MapasCulturais\__column_exists;
@@ -218,8 +219,9 @@ return [
         }
     },
 
+    // Sem o subsite dos Mestres, fica pendente.
     'mdc: agenda a devolução diária dos rascunhos de moderação parados' => function () {
-        ReleaseStaleDrafts::schedule();
+        return ReleaseStaleDrafts::schedule();
     },
 
     // Publica os dados dos mestres já aprovados, como numa aprovação nova; sem a oportunidade do programa, fica pendente.
@@ -1997,17 +1999,10 @@ return [
         (new Services\MasterPublicData)->refreshActing($opportunity);
     },
 
-    // As cópias das mestras no ar e dos festejos publicados, lidas na árvore atual de cada uma.
+    // As cópias das mestras no ar e dos festejos publicados, lidas na árvore atual de cada uma, num job do subsite dos
+    // Mestres; sem o subsite, fica pendente.
     'mdc: recalcula as cópias das mestras e dos festejos pela árvore atual' => function () {
-        try {
-            foreach (Node::TREES as $tree) {
-                RefreshTreeCopies::refresh($tree);
-            }
-        } catch (\Throwable $e) {
-            App::i()->log->error('MDC: o recálculo das cópias pela árvore atual falhou; nova tentativa na próxima subida: ' . $e->getMessage());
-
-            return false;
-        }
+        return RefreshTreeCopies::queueAll();
     },
 
     // Pergunta de gênero das mestras e dos festejos com o valor da lista do agente, nas respostas e nas cópias do agente.
@@ -2389,5 +2384,18 @@ return [
                 'role' => '%"mdcRole":"' . Services\FestivityFields::VIDEO_ROLE . '"%',
             ]
         );
+    },
+
+    // Os jobs do programa passam a rodar no subsite dos Mestres: a devolução diária é agendada de novo e os recálculos
+    // pendentes mudam de subsite. Sem o subsite, fica pendente.
+    'mdc: leva os jobs do programa para o subsite dos Mestres' => function () {
+        if (!$subsite = Plugin::subsite()) {
+            return false;
+        }
+
+        $conn = App::i()->conn;
+        $conn->executeStatement('DELETE FROM job WHERE name = ?', [ReleaseStaleDrafts::SLUG]);
+        ReleaseStaleDrafts::schedule();
+        $conn->executeStatement('UPDATE job SET subsite_id = ? WHERE name = ? AND status = 0', [$subsite->id, RefreshTreeCopies::SLUG]);
     },
 ];
