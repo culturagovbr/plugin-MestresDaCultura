@@ -52,12 +52,12 @@ class Plugin extends \MapasCulturais\Plugin
         return self::inTheSubsite() || static::inTheDbUpdates();
     }
 
-    // O tema do subsite da requisição é o dos Mestres, também nas telas embutidas, que trocam a view.
+    // O tema do subsite da requisição ou do job é o dos Mestres, também nas telas embutidas, que trocam a view.
     static function inTheSubsite(): bool
     {
         $app = App::i();
 
-        return self::isTheMastersNamespace($app->subsite?->namespace ?? $app->config['themes.active']);
+        return self::isTheMastersNamespace($app->subsite ? $app->subsite->namespace : $app->config['themes.active']);
     }
 
     // O primeiro subsite ativo com o tema dos Mestres, onde os jobs do programa rodam.
