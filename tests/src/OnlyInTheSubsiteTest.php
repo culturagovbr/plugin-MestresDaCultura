@@ -3,6 +3,7 @@
 namespace Tests\MDC;
 
 use MapasCulturais\Entities\Opportunity;
+use MapasCulturais\Entities\Subsite;
 use MDC\Jobs\RefreshTreeCopies;
 use MDC\Jobs\ReleaseStaleDrafts;
 use MDC\Entities\Node;
@@ -91,6 +92,20 @@ class OnlyInTheSubsiteTest extends TestCase
         }
     }
 
+    /** Roda `$run` como o cron roda o job de um subsite: o tema do site principal e o subsite do job. */
+    private function inTheJobOf(int $subsiteId, callable $run): mixed
+    {
+        $set = fn (?Subsite $subsite) => (fn () => $this->subsite = $subsite)->call($this->app);
+        $before = (fn () => $this->subsite)->call($this->app);
+        $set($this->app->em->getReference(Subsite::class, $subsiteId));
+
+        try {
+            return $this->onAnotherSite($run);
+        } finally {
+            $set($before);
+        }
+    }
+
     private function createOpportunity(): Opportunity
     {
         return $this->opportunityBuilder
@@ -142,11 +157,26 @@ class OnlyInTheSubsiteTest extends TestCase
     function testAMastersJobRegistersTheProgramOnce()
     {
         $this->forgetTheProgramType();
+        $masters = $this->createSubsite('MestresDaCultura');
 
-        $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
-        $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
+        $this->inTheJobOf($masters, function () {
+            $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
+            $this->app->applyHookBoundTo($this->app, 'app.executeJob:before');
+        });
 
         $this->assertTrue($this->offersTheProgramType());
+        $this->assertNotNull($this->app->getRegisteredJobType(ReleaseStaleDrafts::SLUG), 'Com o tipo do job registrado');
+    }
+
+    function testAnotherSubsiteJobLeavesTheProgramOff()
+    {
+        $this->forgetTheProgramType();
+        $other = $this->createSubsite('Pnab');
+
+        $this->inTheJobOf($other, fn () => $this->app->applyHookBoundTo($this->app, 'app.executeJob:before'));
+
+        $this->assertFalse($this->offersTheProgramType());
+        $this->assertNull($this->app->getRegisteredJobType(ReleaseStaleDrafts::SLUG));
     }
 
     function testTheBridgeOnlyServesTheEmbeddedScreenOfTheSubsite()
