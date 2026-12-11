@@ -194,6 +194,19 @@ class MasterPortfolioTest extends TestCase
         $this->assertSame(['Instagram' => 'joaquinadobarro'], $portfolio['networks']);
     }
 
+    function testTheProfileGoesOnlyInTheQrCode()
+    {
+        $registration = $this->approved();
+        [, $body] = $this->open($registration->id);
+        $sheets = substr($body, (int) strpos($body, 'mdc-portfolio__sheets'));
+        $sheets = substr($sheets, 0, (int) strpos($sheets, '<main-footer'));
+
+        $this->assertStringContainsString('<mdc-portfolio-pages profile-url="' . htmlspecialchars($registration->owner->singleUrl, ENT_QUOTES) . '"', $body, 'O QR code leva ao perfil');
+        $this->assertStringContainsString('mdc-portfolio__qrcode', $sheets, 'O QR code vai na folha "Quem é"');
+        $this->assertStringNotContainsString('Perfil completo e atualizado em', $sheets, 'O endereço do perfil sai do rodapé');
+        $this->assertStringContainsString('barra-assinaturas', $sheets, 'O rodapé é a régua de logos');
+    }
+
     function testNoPrivateDataNorUnlistedQuestionGoesOut()
     {
         $registration = $this->approved();
