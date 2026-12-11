@@ -11,6 +11,8 @@ const CONTAINERS = [
     '.mdc-portfolio__path', '.mdc-portfolio__path > li', '.mdc-portfolio__photos', '.mdc-portfolio__columns',
     '.mdc-portfolio__columns > div', '.mdc-portfolio__list',
 ].join(', ');
+// Blocos que descem inteiros para a folha seguinte, a não ser que passem de meia folha.
+const KEEP = '.mdc-portfolio__facts, .mdc-portfolio__acting, .mdc-portfolio__network, .mdc-portfolio__tags';
 // Títulos que seguem junto do que vem depois deles.
 const HEADINGS = 'h2, h3, .mdc-portfolio__segment';
 // O que não é conteúdo da folha.
@@ -19,10 +21,10 @@ const FIXED = '.mdc-portfolio__art, .mdc-portfolio__footer';
 const STAYS = '.mdc-portfolio__profile';
 // Parágrafos que podem ser divididos entre duas folhas.
 const SPLITTABLE = '.mdc-portfolio__story > p';
-// Artes de fundo, que ficam atrás dos títulos.
-const BACKDROPS = '.mdc-portfolio__art--blob, .mdc-portfolio__art--weave';
 // O que a arte da folha não pode cobrir.
 const TEXT = 'h2, h3, p, li, figure';
+// Artes da faixa azul da biografia; as demais saem se encostam nela.
+const BAND_ARTS = '.mdc-portfolio__art--swirl, .mdc-portfolio__art--star-light, .mdc-portfolio__art--star-sky';
 // Medidos pela caixa inteira; os demais, pelas linhas de texto.
 const BOXES = 'figure';
 
@@ -42,8 +44,11 @@ function parts(parent) {
     return [...parent.children].filter((child) => !child.matches(FIXED) && !child.matches(STAYS));
 }
 
+// Blocos inteiros que passam de meia folha quando a folha começa a ser dividida.
+const OPEN = new WeakSet();
+
 function isContainer(part) {
-    return part.matches(CONTAINERS) && part.children.length > 0;
+    return part.matches(CONTAINERS) && part.children.length > 0 && (!part.matches(KEEP) || OPEN.has(part));
 }
 
 // Onde termina o conteúdo do pedaço, sem a sobra de uma coluna esticada.
@@ -160,10 +165,21 @@ function splitText(part, sheet, next, copies) {
     return true;
 }
 
+// O título que ficou no fim do contêiner, sem o conteúdo que desceu para a folha seguinte.
+function orphanHeading(sheet, copies) {
+    return [...sheet.querySelectorAll(HEADINGS)].find((heading) => {
+        const parent = heading.parentElement;
+        const after = [...parent.children].slice([...parent.children].indexOf(heading) + 1);
+
+        return (parent === sheet || copies.has(parent)) && after.every((child) => child.matches(FIXED) || child.matches(STAYS));
+    });
+}
+
 // Passa para uma folha nova o que não cabe na folha.
 function paginate(sheet) {
     let next = null;
     const copies = new Map();
+    sheet.querySelectorAll(KEEP).forEach((block) => block.getBoundingClientRect().height > SHEET_HEIGHT / 2 && OPEN.add(block));
 
     while (!fits(sheet) && parts(sheet).length) {
         const part = lastPart(sheet);
@@ -178,9 +194,9 @@ function paginate(sheet) {
             move(part, sheet, next, copies);
         }
 
-        const heading = lastPart(sheet);
+        let heading;
 
-        if (heading?.matches(HEADINGS) && leaves(sheet) > 1) {
+        while ((heading = orphanHeading(sheet, copies)) && leaves(sheet) > 1) {
             move(heading, sheet, next, copies);
         }
     }
@@ -190,21 +206,11 @@ function paginate(sheet) {
     }
 }
 
-// A biografia que passa do bloco azul vai para a largura da folha.
-function fitStory(sheet) {
-    const story = sheet.querySelector('.mdc-portfolio__sheet--short .mdc-portfolio__story');
-    const blob = sheet.querySelector(':scope > .mdc-portfolio__art--blob');
-
-    if (story && blob && story.lastElementChild.getBoundingClientRect().bottom > blob.getBoundingClientRect().bottom) {
-        sheet.classList.replace('mdc-portfolio__sheet--short', 'mdc-portfolio__sheet--long');
-    }
-}
-
 function overlaps(a, b) {
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-// Tira da folha a arte que cobre algum texto, menos as de fundo.
+// Tira da folha a arte que cobre algum texto ou a faixa azul da biografia.
 function clearArts(sheet) {
     const range = document.createRange();
     const texts = [...sheet.querySelectorAll(TEXT)].filter((text) => !text.closest(FIXED)).flatMap((text) => {
@@ -217,9 +223,11 @@ function clearArts(sheet) {
         return [...range.getClientRects()];
     });
 
+    const band = sheet.querySelector(':scope > .mdc-portfolio__story')?.getBoundingClientRect();
+
     sheet.querySelectorAll(':scope > .mdc-portfolio__art').forEach((art) => {
         const box = art.getBoundingClientRect();
-        art.hidden = !art.matches(BACKDROPS) && texts.some((text) => overlaps(box, text));
+        art.hidden = texts.some((text) => overlaps(box, text)) || (!art.matches(BAND_ARTS) && !!band && overlaps(box, band));
     });
 }
 
@@ -229,7 +237,6 @@ function paginateAll(sheets) {
     let sheet = sheets.querySelector('.mdc-portfolio__sheet')?.nextElementSibling;
 
     while (sheet) {
-        fitStory(sheet);
         paginate(sheet);
         clearArts(sheet);
         sheet = sheet.nextElementSibling;

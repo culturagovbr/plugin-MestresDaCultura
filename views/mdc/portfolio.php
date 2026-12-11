@@ -9,7 +9,6 @@
  */
 
 use MapasCulturais\i;
-use MDC\Services\MasterPortfolio;
 
 $this->import('mdc-certificate-actions mdc-portfolio-pages');
 
@@ -29,7 +28,6 @@ $cover_footer = '<footer class="mdc-portfolio__footer mdc-portfolio__footer--dar
     . $e($this->asset('img/barra-assinaturas-escura.png', false)) . '" alt="'
     . $e(i::__('Sistema Nacional de Cultura, Ministério da Cultura e Governo do Brasil')) . '"></footer>';
 
-$short = mb_strlen($portfolio['story']) <= MasterPortfolio::SHORT_STORY;
 $name_size = match (true) {
     mb_strlen($portfolio['name']) > 40 => ' class="mdc-portfolio__longer-name"',
     mb_strlen($portfolio['name']) > 18 => ' class="mdc-portfolio__long-name"',
@@ -96,8 +94,8 @@ $network = function () use ($portfolio, $e): void { ?>
             <?= $cover_footer ?>
         </section>
 
-        <section class="mdc-portfolio__sheet <?= $short ? 'mdc-portfolio__sheet--short' : 'mdc-portfolio__sheet--long' ?>">
-            <?= $art('trama', 'weave') . $art('bloco', 'blob') . ($short ? $art('circulos', 'circles') . $art('estrela', 'star-rust') . $art('seixo', 'pebble-ochre') : '') ?>
+        <section class="mdc-portfolio__sheet mdc-portfolio__sheet--story">
+            <?= $art('espiral', 'swirl') . $art('estrela-clara', 'star-light') . $art('estrela-azul', 'star-sky') . $art('circulos', 'circles') ?>
 
             <div class="mdc-portfolio__story">
                 <h2><?= $portfolio['story'] ? i::__('Quem é') : $e($portfolio['name']) ?></h2>
