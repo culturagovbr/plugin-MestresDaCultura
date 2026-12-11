@@ -20,7 +20,7 @@ class MasterPortfolio
     private const PHOTO = 'galleryFull';
 
     // Até quantas letras a biografia cabe no bloco de destaque.
-    const SHORT_STORY = 420;
+    const SHORT_STORY = 450;
 
     // Validade da carteirinha, contada da emissão.
     const CARD_VALIDITY = '+2 years';
