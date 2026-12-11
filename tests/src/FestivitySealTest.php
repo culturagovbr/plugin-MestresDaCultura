@@ -92,4 +92,36 @@ class FestivitySealTest extends TestCase
         $this->app->run($this->requestFactory->GET('seal', 'sealRelation', [$relation->id]), false);
         $this->assertSame(200, $this->app->response->getStatusCode(), 'O certificado abre');
     }
+
+    // O certificado do festejo traz nome, ID, local, emissão do selo e QR code da página, sem dado do responsável.
+    function testTheCertificateShowsTheFestivityOnItsArtWithoutTheResponsible()
+    {
+        $event = $this->draft();
+        $this->complete($event);
+        $event->owner->cpf = '529.982.247-25';
+        $this->asSystem(fn () => $event->owner->save(true));
+        $event = $this->publishThroughApproval($event);
+        $relation = $this->relation($event);
+        $this->app->conn->executeStatement('UPDATE seal_relation SET create_timestamp = ? WHERE id = ?', ['2026-01-15 10:30:00', $relation->id]);
+        $this->app->em->clear();
+        $this->logout();
+
+        $this->app->reset();
+        $this->app->run($this->requestFactory->GET('seal', 'sealRelation', [$relation->id]), false);
+        $body = (string) $this->app->response->getBody();
+        $certificate = substr($body, (int) strpos($body, 'mdc-certificate__sheet'));
+
+        $this->assertSame(200, $this->app->response->getStatusCode());
+        $this->assertStringContainsString('mdc-certificate--festivity', $body);
+        $this->assertStringContainsString('fundo-festejo', $certificate);
+        $this->assertStringContainsString('<vue-qrcode value="' . htmlspecialchars($event->singleUrl, ENT_QUOTES) . '"', $certificate, 'O QR code leva à página do festejo');
+
+        foreach (['Samba de Roda de Santa Bárbara', 'ID: ' . $event->id, 'Cachoeira, BA', 'mdc-certificate__value--issued">15/01/2026'] as $value) {
+            $this->assertStringContainsString($value, $certificate);
+        }
+
+        foreach (['529.982.247-25', 'Celina Pereira dos Santos', 'mdc-certificate__full-name'] as $hidden) {
+            $this->assertStringNotContainsString($hidden, $certificate);
+        }
+    }
 }

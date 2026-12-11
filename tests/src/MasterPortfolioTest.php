@@ -320,6 +320,8 @@ class MasterPortfolioTest extends TestCase
         $registration = $this->approved();
         $agent = $registration->owner;
         $relation = (new ProgramSeal)->relationOfAgent($agent);
+        $this->app->conn->executeStatement('UPDATE seal_relation SET create_timestamp = ? WHERE id = ?', ['2026-01-15 10:30:00', $relation->id]);
+        $this->app->em->clear();
         $this->logout();
 
         $this->app->reset();
@@ -330,7 +332,7 @@ class MasterPortfolioTest extends TestCase
         $this->assertSame(200, $this->app->response->getStatusCode());
         $this->assertStringContainsString('<vue-qrcode value="' . htmlspecialchars($agent->singleUrl, ENT_QUOTES) . '"', $certificate, 'O QR code leva ao perfil');
 
-        foreach (['Mestra Joaquina do Barro', 'Joaquina Nome Civil', 'ID: ' . $agent->id, 'Cunha, SP', (new \DateTimeImmutable('today'))->format('d/m/Y')] as $value) {
+        foreach (['Mestra Joaquina do Barro', 'Joaquina Nome Civil', 'ID: ' . $agent->id, 'Cunha, SP', 'mdc-certificate__value--issued">15/01/2026'] as $value) {
             $this->assertStringContainsString($value, $certificate);
         }
 
