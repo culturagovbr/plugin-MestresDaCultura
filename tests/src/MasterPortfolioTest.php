@@ -309,6 +309,38 @@ class MasterPortfolioTest extends TestCase
         $this->assertStringNotContainsString(self::PRIVATE_AGENT['cpf'], $certificate, 'O certificado não mostra o CPF');
     }
 
+    // O nome e o nome completo saem inteiros, na faixa de tamanho do comprimento deles.
+    function testTheCertificateFitsLongNames()
+    {
+        $registration = $this->approved();
+        $agent = $registration->owner;
+        $relation = (new ProgramSeal)->relationOfAgent($agent);
+        $cases = [
+            [str_repeat('M', 34), str_repeat('N', 45), 'mdc-certificate__name"', 'mdc-certificate__full-name"'],
+            [str_repeat('M', 35), str_repeat('N', 46), 'mdc-certificate__name mdc-certificate__name--long"', 'mdc-certificate__full-name mdc-certificate__full-name--long"'],
+            [str_repeat('Ç', 49), str_repeat('Ç', 56), 'mdc-certificate__name mdc-certificate__name--longest"', 'mdc-certificate__full-name mdc-certificate__full-name--longer"'],
+            [str_repeat('Ã', 255), str_repeat('Ã', 135), 'mdc-certificate__name mdc-certificate__name--max"', 'mdc-certificate__full-name mdc-certificate__full-name--max"'],
+        ];
+
+        foreach ($cases as [$name, $fullName, $nameClass, $fullNameClass]) {
+            $this->app->disableAccessControl();
+            $agent->{MasterPublicData::KNOWN_AS} = $name;
+            $agent->nomeCompleto = $fullName;
+            $agent->save(true);
+            $this->app->enableAccessControl();
+            $this->app->em->clear();
+            $this->logout();
+
+            $this->app->reset();
+            $this->app->run($this->requestFactory->GET('seal', 'sealRelation', [$relation->id]), false);
+            $body = (string) $this->app->response->getBody();
+
+            $this->assertStringContainsString("{$nameClass}>{$name}</h1>", $body);
+            $this->assertStringContainsString("{$fullNameClass}>{$fullName}</p>", $body);
+            $agent = $this->app->repo('Agent')->find($agent->id);
+        }
+    }
+
     function testTheCardIsIssuedOnTheLastApproval()
     {
         $registration = $this->approved();

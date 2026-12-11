@@ -124,4 +124,25 @@ class FestivitySealTest extends TestCase
             $this->assertStringNotContainsString($hidden, $certificate);
         }
     }
+
+    // O nome do festejo sai inteiro, até os 255 caracteres do campo, na faixa de tamanho do comprimento dele.
+    function testTheCertificateFitsLongFestivityNames()
+    {
+        $event = $this->draft();
+        $this->complete($event);
+        $event = $this->publishThroughApproval($event);
+        $relation = $this->relation($event);
+
+        foreach ([[34, ''], [35, ' mdc-certificate__name--long'], [49, ' mdc-certificate__name--longest'], [255, ' mdc-certificate__name--max']] as [$length, $class]) {
+            $name = str_repeat('Ç', $length);
+            $this->app->conn->executeStatement('UPDATE event SET name = ? WHERE id = ?', [$name, $event->id]);
+            $this->app->em->clear();
+            $this->logout();
+
+            $this->app->reset();
+            $this->app->run($this->requestFactory->GET('seal', 'sealRelation', [$relation->id]), false);
+
+            $this->assertStringContainsString("<h1 class=\"mdc-certificate__name{$class}\">{$name}</h1>", (string) $this->app->response->getBody());
+        }
+    }
 }
