@@ -18,11 +18,15 @@ $app->hook('template(seal.sealRelation.head):end', function () {
 
 $e = fn ($text): string => htmlspecialchars((string) $text, ENT_QUOTES);
 $festivity = ($certificate['variant'] ?? '') === 'festivity';
-$length = mb_strlen((string) $certificate['name']);
-[$long, $longer, $longest] = $festivity ? [31, 41, 69] : [18, 26, 34];
-$size = $length > $longest ? ' mdc-certificate__name--longest' : ($length > $longer ? ' mdc-certificate__name--longer' : ($length > $long ? ' mdc-certificate__name--long' : ''));
+// A faixa de tamanho do texto: a maior cujo limite de caracteres ele passa.
+$size = function (string $class, $text, array $limits): string {
+    $passed = array_filter($limits, fn (int $limit): bool => mb_strlen((string) $text) > $limit);
+
+    return $passed ? " {$class}--" . array_key_last($passed) : '';
+};
+$nameSize = $size('mdc-certificate__name', $certificate['name'], $festivity ? ['long' => 34, 'longer' => 42, 'longest' => 48, 'max' => 198] : ['long' => 34, 'longer' => 40, 'longest' => 48, 'max' => 184]);
 $art = $festivity ? 'img/certificado/fundo-festejo.png' : 'img/certificado/fundo.png';
-$statement = $festivity ? i::__('Festejos Populares do Brasil. O Ministério da Cultura, por meio da Secretaria de Cidadania e Diversidade Cultural, declara que este Festejo integra o Cadastro Nacional do Programa Festejos Populares do Brasil (Portaria MinC nº 281/2026), de acordo com os critérios e normativas da Política Nacional para as Culturas Tradicionais e Populares (Decreto nº 12.981/2026).') : i::__('Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares. O Ministério da Cultura - MinC, por meio da Diretoria de Promoção das Culturas Tradicionais e Populares - DPCTP da Secretaria de Cidadania e Diversidade Cultural - SCDC, declara que a Mestra/Mestre integra a Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares (Portaria MinC nº 283/2026), de acordo com os critérios e normativas da Política Nacional para as Culturas Tradicionais e Populares (Decreto nº 12.981/2026).');
+$statement = $festivity ? i::__('Festejos Populares do Brasil. O Ministério da Cultura, por meio da Secretaria de Cidadania e Diversidade Cultural, declara o registro desta expressão cultural no cadastro nacional do Programa Festejos Populares do Brasil (Portaria MinC nº 281/2026), de acordo com os critérios e normativas da Política Nacional para as Culturas Tradicionais e Populares (Decreto nº 12.981/2026).') : i::__('Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares. O Ministério da Cultura, por meio da Secretaria de Cidadania e Diversidade Cultural, declara sua adesão à Rede Nacional de Mestras e Mestres das Culturas Tradicionais e Populares (Portaria MinC nº 283/2026), de acordo com os critérios e normativas da Política Nacional para as Culturas Tradicionais e Populares (Decreto nº 12.981/2026).');
 ?>
 <div class="main-app mdc-certificate<?= $festivity ? ' mdc-certificate--festivity' : '' ?>">
     <div class="mdc-certificate__sheet">
@@ -30,9 +34,9 @@ $statement = $festivity ? i::__('Festejos Populares do Brasil. O Ministério da 
 
         <?php // `v-pre`: o texto da pessoa sai como está, sem passar pelo Vue. ?>
         <div v-pre>
-            <h1 class="mdc-certificate__name<?= $size ?>"><?= $e($certificate['name']) ?></h1>
+            <h1 class="mdc-certificate__name<?= $nameSize ?>"><?= $e($certificate['name']) ?></h1>
             <?php if (!$festivity): ?>
-                <p class="mdc-certificate__full-name"><?= $e($certificate['fullName']) ?></p>
+                <p class="mdc-certificate__full-name<?= $size('mdc-certificate__full-name', $certificate['fullName'], ['long' => 45, 'longer' => 55, 'max' => 134]) ?>"><?= $e($certificate['fullName']) ?></p>
             <?php endif ?>
             <p class="mdc-certificate__network-id"><?= $e(sprintf(i::__('ID: %s'), $certificate['networkId'])) ?></p>
             <p class="mdc-certificate__value mdc-certificate__value--city"><?= $e($certificate['city']) ?></p>
