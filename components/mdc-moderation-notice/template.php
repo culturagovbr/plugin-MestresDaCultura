@@ -30,14 +30,6 @@ $this->import('
                 </a>
             </footer>
 
-            <footer v-if="moderation.cardUrl" class="mdc-moderation-notice__footer">
-                <p class="mdc-moderation-notice__note">{{ say('carteirinha nota') }}</p>
-                <a class="button button--primary-outline button--icon" :href="moderation.cardUrl" target="_blank" rel="noopener">
-                    <mc-icon name="mdc-id-card"></mc-icon> {{ say('gerar carteirinha') }}
-                    <span class="sr-only">{{ text('nova aba') }}</span>
-                </a>
-            </footer>
-
             <footer v-if="moderation.portfolioUrl" class="mdc-moderation-notice__footer">
                 <p class="mdc-moderation-notice__note">{{ say('portfólio nota') }}</p>
                 <a class="button button--primary-outline button--icon" :href="moderation.portfolioUrl" target="_blank" rel="noopener">

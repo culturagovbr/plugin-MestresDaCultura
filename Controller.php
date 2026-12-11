@@ -277,26 +277,6 @@ class Controller extends \MapasCulturais\Controller
         $this->render('portfolio', ['portfolio' => $portfolio]);
     }
 
-    // `/minha-carteirinha/{número da inscrição}/`: a carteirinha, com o mesmo acesso do portfólio.
-    function GET_idCard()
-    {
-        $app = App::i();
-
-        if (!Plugin::isTheme()) {
-            $app->pass();
-        }
-
-        $this->requireAuthentication();
-
-        $card = (new MasterPortfolio)->cardOf($app->user, $this->requestedRegistration());
-
-        if (!$card) {
-            $app->pass();
-        }
-
-        $this->render('id-card', ['card' => $card]);
-    }
-
     private function requestedRegistration(): ?Registration
     {
         $id = (int) ($this->data['id'] ?? 0);
