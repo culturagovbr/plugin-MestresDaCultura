@@ -166,12 +166,12 @@ class FestivityModerationTest extends TestCase
         $texts = require "{$component}/texts.php";
         $template = file_get_contents("{$component}/template.php");
 
-        // As chaves do aviso, lidas do template; a carteirinha e o portfólio são só das mestras.
+        // As chaves do aviso, lidas do template; o portfólio é só das mestras.
         preg_match_all("/say\\('([^']+)'\\)/", $template, $said);
         preg_match_all("/say\\(moderation\\.onTheAir \\? '([^']+)' : '([^']+)'\\)/", $template, $onTheAir);
         $keys = array_diff(
             array_unique([...$said[1], ...$onTheAir[1], ...$onTheAir[2], 'atualização available', 'atualização open', 'atualização sent', 'atualização closed']),
-            ['carteirinha nota', 'gerar carteirinha', 'portfólio nota', 'gerar portfólio']
+            ['portfólio nota', 'gerar portfólio']
         );
         $this->assertContains('aprovado texto', $keys);
 
