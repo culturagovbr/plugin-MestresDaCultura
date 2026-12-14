@@ -1,0 +1,37 @@
+<?php
+
+use MapasCulturais\i;
+
+return [
+    'vazia' => i::__('Nenhum período na agenda ainda.'),
+    'carregando' => i::__('Carregando os seus locais...'),
+    'falha leitura' => i::__('Não foi possível carregar os seus locais. Cadastre um local novo ou recarregue a página.'),
+    'novo periodo' => i::__('Adicionar período'),
+    'inicio' => i::__('Data de início'),
+    'fim' => i::__('Data de fim (se durar mais de um dia)'),
+    'horario inicio' => i::__('Horário de início'),
+    'horario fim' => i::__('Horário de término'),
+    'local' => i::__('Local'),
+    'escolha o local' => i::__('Escolha o local'),
+    'novo local' => i::__('Cadastrar um novo local'),
+    'nome do local' => i::__('Nome do local'),
+    'nome do local dica' => i::__('Ex.: Praça da Matriz, Terreiro de São Jorge, Rua do Rosário'),
+    'cancelar' => i::__('Cancelar'),
+    'adicionar' => i::__('Adicionar à agenda'),
+    'remover' => i::__('Remover'),
+    'local removido' => i::__('Local indisponível: remova o período e escolha outro local.'),
+    'local indisponivel' => i::__('Local indisponível'),
+    'cidade fora da lista' => i::__('Escolha o município na lista do estado.'),
+    'dica adicionar' => i::__('O período só entra na agenda ao clicar em "Adicionar à agenda".'),
+    'de a' => i::__('%s a %s'),
+    'das as' => i::__('das %s às %s'),
+    'a partir das' => i::__('a partir das %s'),
+    'falta data' => i::__('Informe a data e o horário de início.'),
+    'fim antes' => i::__('A data de fim é antes da de início.'),
+    'termino igual' => i::__('O término é igual ao início: informe outra hora ou deixe o término em branco.'),
+    'falta local' => i::__('Escolha o local ou cadastre um novo.'),
+    'falta endereco' => i::__('Informe o nome do local, o estado e o município.'),
+    'local sem endereco' => i::__('Este local não tem estado e município: escolha outro ou cadastre um local novo.'),
+    'adicionado' => i::__('Período adicionado: %s'),
+    'removido' => i::__('Período removido: %s'),
+];

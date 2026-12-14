@@ -1,0 +1,42 @@
+import { patchTemplate } from './patch-template';
+
+// O "?" que abre e fecha a nota de uma pergunta ou de um anexo nos formulários do programa.
+const button = `<button v-if="mdcHelp" type="button" class="mdc-help" :aria-expanded="mdcHelpOpen ? 'true' : 'false'"`
+    + ` :aria-controls="mdcHelpId" :title="mdcHelp.label" :aria-label="mdcHelp.label" @click.prevent.stop="mdcHelpOpen = !mdcHelpOpen">?</button>`;
+
+// A nota só aparece aberta quando há o "?".
+const note = `:class="{ 'mdc-help-text': mdcHelp }" :id="mdcHelp ? mdcHelpId : null" v-if="(!mdcHelp || mdcHelpOpen) && `;
+
+export const REQUIRED = [/(class="required">[^<]*<\/span>)/g, `$1${button}`];
+
+export const BUTTON = button;
+
+export const NOTE = note;
+
+// Troca os trechos do template do componente e acrescenta o estado do "?", uma vez só.
+export function patchHelp(name, replacements, hasNote, idOf) {
+    if (app.component(name)?.mdcHelpPatched) {
+        return;
+    }
+
+    const component = patchTemplate(name, replacements, {
+        data() {
+            return { mdcHelpOpen: false };
+        },
+
+        computed: {
+            // A configuração do "?"; null fora dos formulários do programa ou sem nota.
+            mdcHelp() {
+                return ($MAPAS.config.mdcFieldHelp && hasNote(this)) ? $MAPAS.config.mdcFieldHelp : null;
+            },
+
+            mdcHelpId() {
+                return `${idOf(this)}-ajuda`;
+            },
+        },
+    });
+
+    if (component) {
+        component.mdcHelpPatched = true;
+    }
+}
