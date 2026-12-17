@@ -75,7 +75,7 @@ $network = function () use ($portfolio, $e): void { ?>
     <div v-pre class="mdc-portfolio__sheets">
         <section class="mdc-portfolio__sheet mdc-portfolio__sheet--cover">
             <?= $art('espiral', 'spiral') ?>
-            <?= $art('seixo-claro', 'pebble') . $art('estrela-azul', 'star-blue') . $art('estrela-clara', 'star') ?>
+            <?= $art('estrela-azul', 'star-blue') . $art('estrela-clara', 'star') ?>
             <?php if ($portfolio['photo']): ?>
                 <div class="mdc-portfolio__portrait"><img src="<?= $e($portfolio['photo']) ?>" alt="<?= $e($portfolio['name']) ?>"></div>
             <?php endif ?>
